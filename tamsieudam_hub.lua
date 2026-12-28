@@ -198,7 +198,7 @@ Auth_CreateKeyWindow = function(__up)
                 if _pc2 == 5200002 then
                     r2 = __up[2][1]
                     r1 = r2.CreateUI
-                    r8 = { Title = "RealKid HUB", Subtitle = "Xin Chào Anh Em" }
+                    r8 = { Title = "tâm siêu dâm hub", Subtitle = "Xin Chào Anh Em" }
                     r11 = {}
                     r14 = __up[3][1]
                     r11.BaseURL = r14
@@ -239,7 +239,7 @@ Auth_CreateKeyWindow = function(__up)
             if _pc == 5200002 then
                 r2 = __up[2][1]
                 r1 = r2.CreateUI
-                r8 = { Title = "RealKid HUB", Subtitle = "Xin Chào Anh Em" }
+                r8 = { Title = "tâm siêu dâm hub", Subtitle = "Xin Chào Anh Em" }
                 r11 = {}
                 r14 = __up[3][1]
                 r11.BaseURL = r14
@@ -4696,7 +4696,7 @@ L1_Helper_1242 = function(__up)
         r2 = r2(r3, "StarterGui")
         r4 = r2
         r3 = r4.SetCore
-        r6 = { Title = "RealKid Hub" }
+        r6 = { Title = "tâm siêu dâm hub" }
         r5 = __up[1][1]
         r6.Text = r5
         r6.Duration = 5
@@ -30038,7 +30038,7 @@ Hop_InitServerHopTab = function(__up)
                     _R[47] = _R[45]
                     _R[47], _R[48] = _R[47].MakeWindow, _R[47]
                     _R[49] = {
-                        Title = "RealKid Hub",
+                        Title = "tâm siêu dâm hub",
                         SubTitle = "Menu Hop",
                         ScriptFolder = _R[46],
                     }
@@ -42727,7 +42727,7 @@ SeaEvent_Fn_772 = function(__up)
                 r3(r4, false)
                 r3 = __up[2][1]
                 r3, r4 = r3.Notify, r3
-                r5 = { Title = "RealKid Hub Craft" }
+                r5 = { Title = "tâm siêu dâm hub Craft" }
                 r7 = __up[3][1]("Đã có Shark Anchor hoặc Monster Magnet. Đã dừng tự chế.")
                 r5.Text = r7
                 r5.Duration = 5
@@ -83697,7 +83697,7 @@ ESP_Fn_3592 = function(__up)
                 elseif _pc2 == 21400125 then
                     r13 = __up[2][1]
                     r13, r14 = r13.Notify, r13
-                    r15 = { Title = "RealKid Hub" }
+                    r15 = { Title = "tâm siêu dâm hub" }
                     r17 = __up[3][1]("Đang hop server tìm berry")
                     r15.Text = r17
                     r15.Image = "rbxassetid://96220014754961"
@@ -113703,7 +113703,7 @@ Hub_Main = function(__up)
         _R[512] = game
         _R[512], _R[513] = _R[512].HttpGet, _R[512]
         _R[511] = loadstring
-        _R[512] = table.pack(_R[512](_R[513], "https://cdnrealkidhub.pages.dev/UINIU.LUA"))
+        _R[512] = table.pack(_R[512](_R[513], "https://raw.githubusercontent.com/duongrrr/RealKidHub/refs/heads/main/UINIU.LUA"))
         _R[511] = _R[511](table.unpack(_R[512], 1, _R[512].n))
         _R[511] = _R[511]()
         _R[87] = _R[511]
@@ -114242,9 +114242,9 @@ Hub_Main = function(__up)
         _R[515] = _R[87]
         _R[515], _R[516] = _R[515].CreateWindow, _R[515]
         _R[517] = {
-            Name = "RealKid Hub",
+            Name = "tâm siêu dâm <font color=\"#FFD700\">hub</font>",
             Subtitle = "Blox Fruits",
-            Theme = "Ice",
+            Theme = "Gold",
         }
         _R[522] = Enum.KeyCode["LeftControl"]
         _R[517].ToggleKey = _R[522]
@@ -121493,7 +121493,7 @@ Hub_Main = function(__up)
         _R[649] = _R[98]
         _R[649], _R[650] = _R[649].Notify, _R[649]
         _R[651] = { Title = "Script Đã Tải Xong" }
-        _R[653] = _R[92]("Thank For Used RealKid Hub")
+        _R[653] = _R[92]("Thank For Used tâm siêu dâm hub")
         _R[651].Text = _R[653]
         _R[651].Image = "rbxassetid://96220014754961"
         _R[651].Duration = 5
