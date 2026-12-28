@@ -8,7 +8,7 @@ local Library = { Controls = {}, Flags = {}, Windows = {}, Version = "2.0" }
 
 local AVATAR_FALLBACK = "rbxassetid://96220014754961"
 local AVATAR_URL = "https://raw.githubusercontent.com/duongrrr/RealKidHub/refs/heads/main/avatar.png"
-local AVATAR_FILE = "tamsieudam_hub_avatar.png"
+local AVATAR_FILE = "tamsieudam_hub_avatar_v2.png"
 local MENU_AVATAR = AVATAR_FALLBACK
 do
 	local getAsset = getcustomasset or getsynasset
