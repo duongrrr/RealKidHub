@@ -6,6 +6,30 @@ local CoreGui = game:GetService("CoreGui")
 
 local Library = { Controls = {}, Flags = {}, Windows = {}, Version = "2.0" }
 
+local AVATAR_FALLBACK = "rbxassetid://96220014754961"
+local AVATAR_URL = "https://raw.githubusercontent.com/duongrrr/RealKidHub/refs/heads/main/avatar.png"
+local AVATAR_FILE = "tamsieudam_hub_avatar.png"
+local MENU_AVATAR = AVATAR_FALLBACK
+do
+	local getAsset = getcustomasset or getsynasset
+	if getAsset and writefile and isfile then
+		local ok, asset = pcall(function()
+			if not isfile(AVATAR_FILE) then
+				local data = game:HttpGet(AVATAR_URL)
+				if data and #data > 100 then
+					writefile(AVATAR_FILE, data)
+				end
+			end
+			if isfile(AVATAR_FILE) then
+				return getAsset(AVATAR_FILE)
+			end
+		end)
+		if ok and type(asset) == "string" and asset ~= "" then
+			MENU_AVATAR = asset
+		end
+	end
+end
+
 local Theme = {
 	Background = Color3.fromRGB(27, 30, 36),
 	Sidebar = Color3.fromRGB(33, 37, 44),
@@ -230,7 +254,7 @@ end
 
 function Library:CreateWindow(o)
 	o = o or {}
-	local name = o.Name or "realkidHub"
+	local name = o.Name or "tâm siêu dâm hub"
 	local subtitle = o.Subtitle or "premium"
 	local themePair = Library.Themes[o.Theme or "Violet"] or Library.Themes.Violet
 	local accent = o.Accent or themePair[1]
@@ -627,7 +651,8 @@ function Library:CreateWindow(o)
 	corner(new("ImageLabel", {
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
-		Image = "rbxassetid://96220014754961",
+		Image = MENU_AVATAR,
+		ScaleType = Enum.ScaleType.Crop,
 		Parent = logo,
 	}), 999)
 
@@ -1122,7 +1147,8 @@ function Library:CreateWindow(o)
 	corner(new("ImageLabel", {
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
-		Image = "rbxassetid://96220014754961",
+		Image = MENU_AVATAR,
+		ScaleType = Enum.ScaleType.Crop,
 		Parent = fab,
 	}), 999)
 
@@ -1323,7 +1349,7 @@ function Library:CreateWindow(o)
 		if writefile then local ok, err = pcall(function()
 			if isfolder and makefolder and not isfolder("RealKidUi") then makefolder("RealKidUi") end
 			writefile(scaleConfigPath, tostring(preferredScale))
-		end); if not ok then warn("[RealKid UI] Save scale failed", err) end end
+		end); if not ok then warn("[tâm siêu dâm hub] Save scale failed", err) end end
 	end)
 
 	local function attach(api, parent, scroller)

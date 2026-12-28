@@ -346,7 +346,7 @@ Auth_HandleLoaderError = function(__up)
                 end
             elseif _pc == 5200043 then
                 r6 = print
-                r6("[RealKid Auth] loader_error")
+                r6("[tâm siêu dâm hub Auth] loader_error")
                 r6 = __up[13][1]
                 r6()
                 r6 = __up[8][1]
@@ -709,7 +709,7 @@ Auth_Helper_257 = function(__up)
             __up[5][1] = r3
         else
             r3 = print
-            r3("[RealKid Auth] key_save_failed")
+            r3("[tâm siêu dâm hub Auth] key_save_failed")
         end
         return
     end
@@ -727,7 +727,7 @@ Auth_Helper_608 = function(__up)
         if not r2 then
             __up[15][1] = true
             r7 = print
-            r7("[RealKid Auth] ui_load_failed; run the loader again to retry")
+            r7("[tâm siêu dâm hub Auth] ui_load_failed; run the loader again to retry")
         end
         return
     end
@@ -1360,7 +1360,7 @@ Auth_LoadSavedKey = function(__up)
                 end
             elseif _pc == 16300408 then
                 r3 = print
-                r3("[RealKid Auth] key_read_failed")
+                r3("[tâm siêu dâm hub Auth] key_read_failed")
                 r3 = __up[9][1]
                 r3("KIỂM TRA", "❌ Chưa đọc được key đã lưu. Bạn có thể nhập key để tiếp tục.")
                 _pc = 16300336
@@ -1511,7 +1511,7 @@ Auth_OnAuthSuccess = function(__up)
                 __up[12][1] = true
                 __up[13][1] = false
                 r4 = __up[14][1]
-                r4("✅ THÀNH CÔNG!", "🚀 Đang tải dữ liệu RealKid Hub...")
+                r4("✅ THÀNH CÔNG!", "🚀 Đang tải dữ liệu tâm siêu dâm hub...")
                 if arg2 then
                     _pc = 3300160
                 else
@@ -1937,7 +1937,7 @@ Auth_OnVerifyKeyClick = function(__up)
                     _pc = 16300225
                 end
             elseif _pc == 16300225 then
-                r8 = "⏳ RealKid Hub đang kiểm tra Key..."
+                r8 = "⏳ tâm siêu dâm hub đang kiểm tra Key..."
                 _pc = 16300119
             elseif _pc == 16300119 then
                 arg1(r7, r8)
@@ -1965,7 +1965,7 @@ Auth_OnVerifyKeyClick = function(__up)
                 r10 = __up[4][1]
                 r10()
                 r10 = __up[5][1]
-                r10("❌ Vui lòng nhập Key để vào RealKid Hub!")
+                r10("❌ Vui lòng nhập Key để vào tâm siêu dâm hub!")
                 return
             elseif _pc == 16300061 then
                 return
@@ -15431,7 +15431,7 @@ Loader_Layer1Bootstrap = function(...)
                             _pc = 12802764
                         elseif _pc == 12802976 then
                             _R[4] = print
-                            _R[4]("[RealKid Auth] Authentication stopped; run the loader again to retry")
+                            _R[4]("[tâm siêu dâm hub Auth] Authentication stopped; run the loader again to retry")
                             _R[3] = _R[0]
                             _pc = 12808930
                         elseif _pc == 12802984 then
@@ -17193,7 +17193,7 @@ Loader_Layer1Bootstrap = function(...)
                             _pc = 12809555
                         elseif _pc == 12809544 then
                             _R[4] = print
-                            _R[4]("[RealKid Auth] Authentication is already running")
+                            _R[4]("[tâm siêu dâm hub Auth] Authentication is already running")
                             _pc = 12809555
                         elseif _pc == 12809550 then
                             _pc = 12809555
@@ -18916,17 +18916,17 @@ Hub_Entrypoint = function(...)
             _C2[1] = _C2[1] + 11028268
             _C2[1] = _C2[1] ~= 536753622
             if _C2[1] then
-                _C1[1]("[RealKid] Script is already running")
+                _C1[1]("[tâm siêu dâm hub] Script is already running")
                 return
             else
                 _C1[1] = print
-                _C1[1]("[RealKid] Script is already running")
+                _C1[1]("[tâm siêu dâm hub] Script is already running")
                 return
             end
         end
     else
         _C1[1] = print
-        _C1[1]("[RealKid] Script is already running")
+        _C1[1]("[tâm siêu dâm hub] Script is already running")
         return
     end
 end
@@ -30885,7 +30885,7 @@ Route_Sea1ColosseumCrowdFavorite = function(__up)
             r29[5] = r23
             r29[6] = r24
             r29[7] = r26
-            return __up[4][1](nil, r29, "RealKid Hub • Báo cáo tài khoản")
+            return __up[4][1](nil, r29, "tâm siêu dâm hub • Báo cáo tài khoản")
         else
             return false, "Dữ liệu nhân vật chưa tải"
         end
@@ -80326,7 +80326,7 @@ Fruit_Fn_4480 = function(__up)
                     end
                     r5 = r5(r6, r4)
                     if r5 then
-                        return __up[2][1]("🍎 Đã cất trái: " .. arg1 .. "\nĐộ hiếm: " .. r4, nil, "RealKid Hub • Trái đã cất")
+                        return __up[2][1]("🍎 Đã cất trái: " .. arg1 .. "\nĐộ hiếm: " .. r4, nil, "tâm siêu dâm hub • Trái đã cất")
                     else
                         return false
                     end
@@ -85168,7 +85168,7 @@ ServerHop_Fn_6816 = function(__up)
         else
             r9 = {}
             v6 = r9
-            r9.username = "RealKid Hub"
+            r9.username = "tâm siêu dâm hub"
             v6.avatar_url = "https://tr.rbxcdn.com/180DAY-d5470ba3b1b29648c7ac8e16fb89ce36/150/150/Image/Png/noFilter"
             r9 = {}
             r10 = {}
@@ -85180,7 +85180,7 @@ ServerHop_Fn_6816 = function(__up)
             else
                 r8 = r9
                 r9 = r10
-                r10 = "RealKid Hub Notification"
+                r10 = "tâm siêu dâm hub Notification"
             end
             r9.title = r10
             r9.color = 39423
@@ -85227,7 +85227,7 @@ ServerHop_Fn_6816 = function(__up)
                 r10[3] = r14
             end
             r9.fields = r10
-            r12 = { text = "RealKid Hub" }
+            r12 = { text = "tâm siêu dâm hub" }
             r9.footer = r12
             r14 = os.date
             r14 = r14("!%Y-%m-%dT%H:%M:%SZ")
@@ -98656,7 +98656,7 @@ OnBtn_CopyConfig = function(__up)
         r3 = __up[2][1]
         r3, r4 = r3.Notify, r3
         r5 = { Title = "Thành Công" }
-        r7 = __up[3][1]("Đã copy config. Dán vào executor trước khi chạy RealKid.")
+        r7 = __up[3][1]("Đã copy config. Dán vào executor trước khi chạy tâm siêu dâm hub.")
         r5.Text = r7
         r5.Duration = 5
         r3(r4, r5)
@@ -98845,7 +98845,7 @@ OnUI_AutoLoadScript = function(arg1)
                     break
                 end
             elseif _pc2 == 21400024 then
-                r3 = "repeat task.wait() until game:IsLoaded()\nlocal player=game:GetService(\"Players\").LocalPlayer or game:GetService(\"Players\").PlayerAdded:Wait()\nlocal configPath=\"RealKidHub/save2/\"..player.Name..\".json\"\nlocal ok,config=pcall(function() return game:GetService(\"HttpService\"):JSONDecode(readfile(configPath)) end)\nif not ok or type(config)~=\"table\" or config.auto_load_script~=true then return end\nloadstring(game:HttpGet(\"https://raw.githubusercontent.com/realkidhub/realkid/refs/heads/main/main.lua\"))()"
+                r3 = "repeat task.wait() until game:IsLoaded()\nlocal player=game:GetService(\"Players\").LocalPlayer or game:GetService(\"Players\").PlayerAdded:Wait()\nlocal configPath=\"RealKidHub/save2/\"..player.Name..\".json\"\nlocal ok,config=pcall(function() return game:GetService(\"HttpService\"):JSONDecode(readfile(configPath)) end)\nif not ok or type(config)~=\"table\" or config.auto_load_script~=true then return end\nloadstring(game:HttpGet(\"https://raw.githubusercontent.com/duongrrr/RealKidHub/refs/heads/main/tamsieudam_hub.lua\"))()"
                 r2(r3)
                 break
             else
@@ -114037,7 +114037,7 @@ Hub_Main = function(__up)
         _R[89]["Tự Động Đổi"] = "Automatically trade"
         _R[89]["Đổi vật phẩm"] = "Exchange items"
         _R[89]["Nói chuyện"] = "Talk"
-        _R[89]["Copy config. Dán vào executor trước khi chạy RealKid."] = "Copy your config. Paste it into the executor before running RealKid."
+        _R[89]["Copy config. Dán vào executor trước khi chạy tâm siêu dâm hub."] = "Copy your config. Paste it into the executor before running tâm siêu dâm hub."
         _R[89]["Xóa toàn bộ cài đặt đã lưu trước đó"] = "Delete all previously saved settings"
         _R[89]["Tự động xóa lava"] = "Automatically remove lava"
         _R[89]["Dùng Cổng Dịch Chuyển"] = "Use portals for travel"
@@ -121002,7 +121002,7 @@ Hub_Main = function(__up)
         _R[521], _R[522] = _R[521].Button, _R[521]
         _R[523] = {
             Name = "Copy Config",
-            Desc = "Copy config. Dán vào executor trước khi chạy RealKid.",
+            Desc = "Copy config. Dán vào executor trước khi chạy tâm siêu dâm hub.",
         }
         _R[525] = OnBtn_CopyConfig({ { _R[88] }, { _R[98] }, { _R[92] } })
         _R[523].Callback = _R[525]
