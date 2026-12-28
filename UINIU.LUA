@@ -353,7 +353,14 @@ function Library:CreateWindow(o)
 	local mainScale = new("UIScale", { Name = "DeviceScale", Parent = holder })
 	local viewportConnection
 	local function updateScale()
-		local viewport = workspace.CurrentCamera.ViewportSize
+		local camera = workspace.CurrentCamera
+		if not camera then
+			return
+		end
+		local viewport = camera.ViewportSize
+		if not viewport or viewport.X <= 0 or viewport.Y <= 0 then
+			return
+		end
 		local scale = isTouchDevice and preferredScale or preferredScale * math.min(1, viewport.X / 1280, viewport.Y / 720)
 		mainScale.Scale = math.max(0.45, math.min(scale, (viewport.X - 24) / W, (viewport.Y - 24) / H))
 		local dx = math.max(0, (viewport.X - W * mainScale.Scale) / 2)
@@ -616,13 +623,18 @@ function Library:CreateWindow(o)
 	end
 
 	function Window:SetEffect(effectName)
-		fx.Name = effectName
+		fx.Name = effectName or "None"
 		if Window.Open then
 			applyEffect()
 		end
 	end
 
 	function Window:SetEffectOption(key, value)
+		if key == "Amount" then
+			value = math.max(0, tonumber(value) or fx.Amount)
+		elseif key == "Speed" then
+			value = math.max(0.1, tonumber(value) or fx.Speed)
+		end
 		fx[key] = value
 		scheduleEffect()
 	end
@@ -996,6 +1008,9 @@ function Library:CreateWindow(o)
 				statusIndex += 1
 				tween(statusLbl, 0.15, { TextTransparency = 1 })
 				task.wait(0.16)
+				if not Window.Alive then
+					break
+				end
 				renderStatus()
 				tween(statusLbl, 0.2, { TextTransparency = 0 })
 			end
@@ -1003,10 +1018,13 @@ function Library:CreateWindow(o)
 		rotating = false
 	end
 	function Window:SetStatus(key, text)
+		if not Window.Alive then
+			return
+		end
 		for i, s in ipairs(statusList) do
 			if s.key == key then
 				if text then
-					s.text = text
+					s.text = tostring(text)
 				else
 					table.remove(statusList, i)
 				end
@@ -1016,7 +1034,7 @@ function Library:CreateWindow(o)
 			end
 		end
 		if text then
-			table.insert(statusList, { key = key, text = text })
+			table.insert(statusList, { key = key, text = tostring(text) })
 			statusIndex = #statusList
 			if #statusList > 1 and not rotating then
 				rotating = true
@@ -1114,12 +1132,15 @@ function Library:CreateWindow(o)
 	end
 
 	function Window:Notify(arg)
-		local n = arg or {}
+		if not Window.Alive then
+			return
+		end
+		local n = type(arg) == "table" and arg or { Content = arg ~= nil and tostring(arg) or "" }
 		local item = {
 			Title = tostring(n.Title or "Notice"),
 			Content = tostring(n.Content or n.Text or ""),
 			Type = n.Type or "Info",
-			Duration = n.Duration or 3.5,
+			Duration = tonumber(n.Duration) or 3.5,
 		}
 		if #noteQueue >= 5 then
 			table.remove(noteQueue, 1)
@@ -1225,16 +1246,23 @@ function Library:CreateWindow(o)
 	end
 
 	function Window:SetToggleKey(key)
+		if typeof(key) ~= "EnumItem" and not (type(key) == "table" and key.Name) then
+			return
+		end
 		toggleKey = key
 		if not isTouchDevice then
-			hint.Text = key.Name .. " to toggle"
+			hint.Text = tostring(key.Name) .. " to toggle"
 		end
 	end
 
 	function Window:SetOpacity(t)
-		baseTransparency = t
+		t = tonumber(t)
+		if not t then
+			return
+		end
+		baseTransparency = math.clamp(t, 0, 1)
 		if Window.Open and not Window.Busy then
-			holder.BackgroundTransparency = t
+			holder.BackgroundTransparency = baseTransparency
 		end
 	end
 
@@ -1260,13 +1288,17 @@ function Library:CreateWindow(o)
 	end
 
 	function Window:SetAccent(c1, c2)
+		if not c1 then
+			return
+		end
+		c2 = c2 or c1
 		accent, accent2 = c1, c2
 		for _, r in ipairs(accentRefs) do
-			if r[1].Parent then
+			if r[1] and r[1].Parent then
 				r[1][r[2]] = (r[3] == 2) and accent2 or accent
 			end
 		end
-		if Window.Current then
+		if Window.Current and Window.Current.IconLabel then
 			Window.Current.IconLabel.ImageColor3 = accent
 		end
 		renderStatus()
@@ -1285,10 +1317,16 @@ function Library:CreateWindow(o)
 			return
 		end
 		Window.Alive = false
+		dotPulse:Cancel()
 		if viewportConnection then viewportConnection:Disconnect() end
-		table.remove(Library.Windows, table.find(Library.Windows, Window))
+		local idx = table.find(Library.Windows, Window)
+		if idx then
+			table.remove(Library.Windows, idx)
+		end
 		for _, c in ipairs(Window.Connections) do
-			c:Disconnect()
+			if c then
+				c:Disconnect()
+			end
 		end
 		stopEffect()
 		gui:Destroy()
@@ -1344,7 +1382,10 @@ function Library:CreateWindow(o)
 		mainScale.Scale = scale
 	end, function(_, cancelled)
 		if cancelled or not Window.Alive or mainScale.Scale == resizeScale then return end
-		local viewport = workspace.CurrentCamera.ViewportSize
+		local camera = workspace.CurrentCamera
+		if not camera then return end
+		local viewport = camera.ViewportSize
+		if not viewport or viewport.X <= 0 or viewport.Y <= 0 then return end
 		preferredScale = mainScale.Scale / (isTouchDevice and 1 or math.min(1, viewport.X / 1280, viewport.Y / 720))
 		if writefile then local ok, err = pcall(function()
 			if isfolder and makefolder and not isfolder("RealKidUi") then makefolder("RealKidUi") end
@@ -1440,7 +1481,7 @@ function Library:CreateWindow(o)
 					tween(f, 0.08, { BackgroundTransparency = press })
 					local c
 					c = input.Changed:Connect(function()
-						if input.UserInputState == Enum.UserInputState.End then
+						if input.UserInputState == Enum.UserInputState.End or input.UserInputState == Enum.UserInputState.Cancel then
 							c:Disconnect()
 							tween(f, 0.16, { BackgroundTransparency = rest })
 						end
@@ -1501,6 +1542,7 @@ function Library:CreateWindow(o)
 		end
 
 		function api:AddParagraph(o2)
+			o2 = opts(o2)
 			local frame = elementFrame(0)
 			frame.AutomaticSize = Enum.AutomaticSize.Y
 			frame:SetAttribute("RealKidParagraphText", o2.Text or "")
@@ -1512,6 +1554,7 @@ function Library:CreateWindow(o)
 				TextSize = 12, TextWrapped = true, LayoutOrder = 1, Size = UDim2.new(1, 0, 0, 0),
 				AutomaticSize = Enum.AutomaticSize.Y, Parent = frame })
 			return { Instance = frame, Set = function(_, text)
+				text = tostring(text or "")
 				if Window.Alive and body.Text ~= text then body.Text = text end
 			end }
 		end
@@ -1531,7 +1574,7 @@ function Library:CreateWindow(o)
 			pad(l, 2, 2, 2, 2)
 			local obj = {}
 			function obj:Set(t)
-				l.Text = t
+				l.Text = tostring(t or "")
 			end
 			return obj
 		end
@@ -1596,7 +1639,7 @@ function Library:CreateWindow(o)
 				task.spawn(cb)
 			end
 			function obj:SetText(t)
-				nameLbl.Text = t
+				nameLbl.Text = tostring(t or "")
 			end
 			return obj
 		end
@@ -1681,8 +1724,10 @@ function Library:CreateWindow(o)
 			local o2 = opts(arg)
 			local cb = o2.Callback or function() end
 			local min, max = o2.Min or 0, o2.Max or 100
-			local inc = o2.Increment or 1
-			local value = math.clamp(o2.Default or min, min, max)
+			if min > max then min, max = max, min end
+			local inc = o2.Increment or o2.Increase or 1
+			if type(inc) ~= "number" or inc <= 0 then inc = 1 end
+			local value = math.clamp(tonumber(o2.Default) or min, min, max)
 			local f = elementFrame(54, false, o2.Name or "Slider")
 
 			label({
@@ -1776,6 +1821,10 @@ function Library:CreateWindow(o)
 
 			local obj = {}
 			function obj:Set(v, silent)
+				v = tonumber(v)
+				if not v then
+					return
+				end
 				v = snap(v)
 				local changed = v ~= value
 				value = v
@@ -1816,9 +1865,18 @@ function Library:CreateWindow(o)
 			local options = o2.Options or {}
 			local multi = o2.MultiSelect
 			local current = o2.Default
-			if multi and type(current) ~= "table" then current = {} end
+			if multi and type(current) ~= "table" then
+				current = current == nil and {} or { current }
+			end
 			local function selectionText()
-				if multi then return #current > 0 and table.concat(current, ", ") or "none" end
+				if multi then
+					if type(current) ~= "table" then return "none" end
+					local parts = {}
+					for i, item in ipairs(current) do
+						parts[i] = tostring(item)
+					end
+					return #parts > 0 and table.concat(parts, ", ") or "none"
+				end
 				return current ~= nil and tostring(current) or "none"
 			end
 			local open = false
@@ -1886,7 +1944,7 @@ function Library:CreateWindow(o)
 
 			local function highlight()
 				for opt, b in pairs(buttons) do
-					local on = multi and table.find(current, opt) or opt == current
+					local on = multi and (type(current) == "table" and table.find(current, opt) ~= nil) or opt == current
 					tween(b, 0.14, { BackgroundTransparency = on and 0.15 or 1, TextColor3 = on and Theme.Text or Theme.SubText })
 				end
 			end
@@ -1923,7 +1981,7 @@ function Library:CreateWindow(o)
 					buttons[opt] = b
 					b.MouseButton1Click:Connect(function()
 						if multi then
-							local values = table.clone(current)
+							local values = type(current) == "table" and table.clone(current) or {}
 							local index = table.find(values, opt)
 							if index then table.remove(values, index) else table.insert(values, opt) end
 							obj:Set(values)
@@ -1940,6 +1998,9 @@ function Library:CreateWindow(o)
 			end
 
 			function obj:Set(v, silent)
+				if multi and type(v) ~= "table" then
+					v = v == nil and {} or { v }
+				end
 				current = v
 				valLabel.Text = selectionText()
 				highlight()
@@ -1962,6 +2023,7 @@ function Library:CreateWindow(o)
 
 			build()
 			setFlag(o2, current)
+			if o2.Flag then Library.Controls[o2.Flag] = obj end
 			return obj
 		end
 
@@ -1985,7 +2047,7 @@ function Library:CreateWindow(o)
 				BackgroundTransparency = 0.2,
 				BorderSizePixel = 0,
 				ClearTextOnFocus = false,
-				Text = o2.Default or "",
+				Text = tostring(o2.Default or ""),
 				PlaceholderText = o2.Placeholder or "type here",
 				PlaceholderColor3 = Theme.SubText,
 				Font = Theme.Font,
@@ -2008,6 +2070,7 @@ function Library:CreateWindow(o)
 			end)
 			local obj = {}
 			function obj:Set(t)
+				t = tostring(t or "")
 				box.Text = t
 				setFlag(o2, t)
 			end
@@ -2015,6 +2078,7 @@ function Library:CreateWindow(o)
 				return box.Text
 			end
 			setFlag(o2, box.Text)
+			if o2.Flag then Library.Controls[o2.Flag] = obj end
 			return obj
 		end
 
@@ -2022,6 +2086,7 @@ function Library:CreateWindow(o)
 			local o2 = opts(arg)
 			local cb = o2.Callback or function() end
 			local key = o2.Default or Enum.KeyCode.E
+			local keyText = (typeof(key) == "EnumItem" or (type(key) == "table" and key.Name)) and tostring(key.Name) or tostring(key)
 			local listening = false
 			local f, s = elementFrame(38, false, o2.Name or "Keybind")
 			label({
@@ -2039,7 +2104,7 @@ function Library:CreateWindow(o)
 				BackgroundColor3 = Theme.Background,
 				BackgroundTransparency = 0.2,
 				AutoButtonColor = false,
-				Text = key.Name,
+				Text = keyText,
 				Font = Theme.FontBold,
 				TextSize = 11,
 				TextColor3 = Theme.Text,
@@ -2079,21 +2144,32 @@ function Library:CreateWindow(o)
 			end)
 			local obj = {}
 			function obj:Set(k)
-				key = k
-				btn.Text = k.Name
-				setFlag(o2, k)
+				if type(k) == "string" then
+					local ok, enumKey = pcall(function()
+						return Enum.KeyCode[k]
+					end)
+					if ok and enumKey then
+						k = enumKey
+					end
+				end
+				if typeof(k) == "EnumItem" or (type(k) == "table" and k.Name) then
+					key = k
+					btn.Text = tostring(k.Name)
+					setFlag(o2, k)
+				end
 			end
 			function obj:Get()
 				return key
 			end
 			setFlag(o2, key)
+			if o2.Flag then Library.Controls[o2.Flag] = obj end
 			return obj
 		end
 
 		function api:ColorPicker(arg)
 			local o2 = opts(arg)
 			local cb = o2.Callback or function() end
-			local color = o2.Default or Color3.fromRGB(255, 255, 255)
+			local color = typeof(o2.Default) == "Color3" and o2.Default or Color3.fromRGB(255, 255, 255)
 			local h, sat, val = color:ToHSV()
 			local open = false
 			local f, s = elementFrame(38, false, o2.Name or "ColorPicker")
@@ -2224,6 +2300,9 @@ function Library:CreateWindow(o)
 			end)
 
 			function obj:Set(c, silent)
+				if typeof(c) ~= "Color3" then
+					return
+				end
 				h, sat, val = c:ToHSV()
 				render(not silent)
 			end
@@ -2232,6 +2311,7 @@ function Library:CreateWindow(o)
 			end
 
 			render(false)
+			if o2.Flag then Library.Controls[o2.Flag] = obj end
 			return obj
 		end
 	end
@@ -2339,7 +2419,7 @@ function Library:CreateWindow(o)
 	end
 
 	function Window:SelectTab(tab)
-		if Window.Current == tab then
+		if not tab or not tab.Page or Window.Current == tab then
 			return
 		end
 		if Window.Current then
@@ -2400,7 +2480,7 @@ function Library:CreateWindow(o)
 					searchRows[count] = row
 					connect(button.Activated, function()
 						local target = row.Entry
-						if not target.Frame.Parent then return end
+						if not target or not target.Frame.Parent then return end
 						for _, tab in ipairs(Window.Tabs) do
 							if tab.Page == target.Page then
 								Window:SelectTab(tab)

@@ -19452,7 +19452,8 @@ Plain_Farm_TweenHRPSync = function(__up)
             b()
             return
         end
-        if(k.Position-P.Position).Magnitude>u then
+        local maxDesync = u or 200
+        if(k.Position-P.Position).Magnitude>maxDesync then
             S=__up[5][1]
             __up[5][1]=nil
             if S then
@@ -22837,14 +22838,45 @@ Farm_Fn_7241 = function(__up)
                         _pc3 = 21400079
                     elseif _pc3 == 21400079 then
                         r3(r4)
-                        r3 = replicated.Modules["Net"]["RE/RegisterAttack"]
-                        r3, r4 = r3.FireServer, r3
-                        r3(r4, 0.1)
-                        r3 = __up[2][1]
-                        r3, r4 = r3.RemoteEvent, r3
-                        r3 = r3(r4, "RegisterHit", true)
-                        r3, r4 = r3.FireServer, r3
-                        r3(r4, arg1)
+                        local char = plr.Character
+                        local equipped = char and char:FindFirstChildOfClass("Tool")
+                        if not equipped then
+                            if _G.SelectWeapon and _G.SelectWeapon ~= "" then
+                                pcall(EquipWeapon, _G.SelectWeapon)
+                                equipped = char and char:FindFirstChildOfClass("Tool")
+                            end
+                            if not equipped then
+                                local bp = plr:FindFirstChild("Backpack")
+                                if bp then
+                                    for _, tool in ipairs(bp:GetChildren()) do
+                                        if tool:IsA("Tool") then
+                                            pcall(EquipWeapon, tool.Name)
+                                            break
+                                        end
+                                    end
+                                end
+                            end
+                        end
+                        local targetModel = arg1:FindFirstAncestorOfClass("Model") or arg1.Parent
+                        local mods = replicated:FindFirstChild("Modules")
+                        local netFolder = mods and mods:FindFirstChild("Net")
+                        local regAtk = netFolder and netFolder:FindFirstChild("RE/RegisterAttack")
+                        if regAtk then
+                            pcall(function()
+                                regAtk:FireServer(0)
+                            end)
+                        end
+                        if __up[2][1] and __up[2][1].RemoteEvent then
+                            pcall(function()
+                                __up[2][1]:RemoteEvent("RegisterHit", true):FireServer(arg1, { { targetModel, arg1 } })
+                            end)
+                        end
+                        pcall(function()
+                            local t = plr.Character and plr.Character:FindFirstChildOfClass("Tool")
+                            if t then
+                                t:Activate()
+                            end
+                        end)
                         return true
                     elseif _pc3 == 12700033 then
                         r3 = _tp
@@ -24355,7 +24387,7 @@ Fn_PortalCooldown = function(__up)
                 elseif _pc2 == 21400006 then
                     r6 = getgenv
                     r6 = r6()
-                    r6 = r6.TweenSpeed
+                    r6 = math.max(tonumber(r6.TweenSpeed) or 200, 1)
                     r7 = arg2.Position
                     __up[2][1] = r7
                     if __up[3][1] then
@@ -24410,7 +24442,7 @@ Fn_PortalCooldown = function(__up)
         else
             r6 = getgenv
             r6 = r6()
-            r6 = r6.TweenSpeed
+            r6 = math.max(tonumber(r6.TweenSpeed) or 200, 1)
             r7 = arg2.Position
             __up[2][1] = r7
             if __up[3][1] then
@@ -24480,9 +24512,9 @@ Fn_QuestNeta = function(__up)
                 r5 = r2.ID
                 r6 = r2.NameQuest
                 r8 = r2.Mob
-                r7 = __up[1][1](r8)
-                r9 = r3
                 r14 = __up[2][1][r2.NameQuest]
+                r7 = __up[1][1](r8) or r14
+                r9 = r3
                 r9[1] = r4
                 r9[2] = r5
                 r9[3] = r6
@@ -28236,7 +28268,14 @@ Fn__tp = function(__up)
                                 r72 = tick
                                 r72 = r72()
                                 if r72 < __up[2][1] then
-                                    _pc = 18407629
+                                    local ch = plr.Character
+                                    local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+                                    local destPos = (typeof(arg1) == "CFrame" and arg1.Position) or (typeof(arg1) == "Vector3" and arg1) or nil
+                                    if not arg2 and hrp and destPos and (hrp.Position - destPos).Magnitude <= 25 then
+                                        _pc = 18407604
+                                    else
+                                        _pc = 18407629
+                                    end
                                 else
                                     _pc = 18407604
                                 end
@@ -28948,6 +28987,10 @@ Fn__tp = function(__up)
                             elseif _pc == 21406384 then
                                 __up[6][1]()
                                 _C21[1].CFrame = arg1
+                                if __up[9][1] then
+                                    __up[9][1].CFrame = arg1
+                                end
+                                __up[2][1] = 0
                                 _pc = 21401798
                             elseif _pc == 21406403 then
                                 r80 = (v17.Position - v53).Magnitude
@@ -54897,6 +54940,17 @@ RaceV4_Fn_2382 = function(__up)
             r6, r7 = r6.FindFirstChild, r6
             r8 = __up[1][1].GiftConfig["FOLDER"]
             r6 = r6(r7, r8)
+            local now = os.clock()
+            local bl = __up[1][1].GiftBlacklist
+            if type(bl) ~= "table" then
+                bl = {}
+                __up[1][1].GiftBlacklist = bl
+            end
+            for k, exp in pairs(bl) do
+                if type(exp) ~= "number" or now >= exp or not k or not k.Parent then
+                    bl[k] = nil
+                end
+            end
             r7 = __up[1][1].Gift
             local _pc2
             if r7 then
@@ -54906,7 +54960,7 @@ RaceV4_Fn_2382 = function(__up)
             end
             while _pc2 do
                 if _pc2 == 18400507 then
-                    if r7.Parent then
+                    if r7.Parent and not bl[r7] then
                         _pc2 = 18400474
                     else
                         _pc2 = 22800775
@@ -54916,7 +54970,8 @@ RaceV4_Fn_2382 = function(__up)
                     r8, r9 = r8.GetAttribute, r8
                     r10 = __up[1][1].GiftConfig["ATTRIBUTES"].State
                     r8 = r8(r9, r10)
-                    if r8 == __up[1][1].GiftConfig["STATES"].Broken then
+                    local cachedCore = r7:FindFirstChild(__up[1][1].GiftConfig["CORE"])
+                    if r8 == __up[1][1].GiftConfig["STATES"].Broken or not (cachedCore and cachedCore:IsA("BasePart")) then
                         _pc2 = 22800775
                     else
                         _pc2 = 18400500
@@ -54975,7 +55030,7 @@ RaceV4_Fn_2382 = function(__up)
                     r13 = v3
                     r13, r14 = r13.IsA, r13
                     r13 = r13(r14, "Model")
-                    if r13 then
+                    if r13 and not bl[v3] then
                         _pc2 = 22800543
                     else
                         _pc2 = 22800431
@@ -55022,18 +55077,44 @@ RaceV4_Fn_2382 = function(__up)
                 end
             end
             if r6 then
+                local core = r6:FindFirstChild(__up[1][1].GiftConfig["CORE"])
+                if not (core and core:IsA("BasePart")) then
+                    __up[1][1].Gift = nil
+                    __up[1][1].GiftHit = nil
+                    __up[1][1].GiftAttemptId = nil
+                    __up[1][1].GiftAttemptAt = nil
+                    __up[1][1].GiftLastHits = nil
+                    __up[1][1].SetBusy(false, false)
+                    return false
+                end
+                local curHits = tonumber(r6:GetAttribute(__up[1][1].GiftConfig["ATTRIBUTES"].Hits)) or 0
+                local dist = (arg1.Position - core.Position).Magnitude
+                if dist <= 15 then
+                    if __up[1][1].GiftAttemptId ~= r6 then
+                        __up[1][1].GiftAttemptId = r6
+                        __up[1][1].GiftAttemptAt = now
+                        __up[1][1].GiftLastHits = curHits
+                    elseif curHits > (__up[1][1].GiftLastHits or 0) then
+                        __up[1][1].GiftLastHits = curHits
+                        __up[1][1].GiftAttemptAt = now
+                    elseif (now - (__up[1][1].GiftAttemptAt or now)) >= 6 then
+                        bl[r6] = now + 15
+                        __up[1][1].Gift = nil
+                        __up[1][1].GiftHit = nil
+                        __up[1][1].GiftAttemptId = nil
+                        __up[1][1].GiftAttemptAt = nil
+                        __up[1][1].GiftLastHits = nil
+                        return __up[1][1].FarmGift(arg1)
+                    end
+                else
+                    __up[1][1].GiftAttemptId = r6
+                    __up[1][1].GiftAttemptAt = now
+                    __up[1][1].GiftLastHits = curHits
+                end
                 r7 = __up[1][1].SetBusy
                 r7(true, false)
                 r7 = __up[1][1].Status
-                r8 = tostring
-                r9 = r6
-                r9, r10 = r9.GetAttribute, r9
-                r11 = __up[1][1].GiftConfig["ATTRIBUTES"].Hits
-                r9 = r9(r10, r11)
-                if not r9 then
-                    r9 = 0
-                end
-                r8 = r8(r9)
+                r8 = tostring(curHits)
                 r11 = r8 .. "/" .. __up[1][1].GiftConfig["HITS_TO_BREAK"]
                 r7("Gift", r11)
                 local _pc3
@@ -55045,11 +55126,10 @@ RaceV4_Fn_2382 = function(__up)
                 while _pc3 do
                     if _pc3 == 21400303 then
                         r7 = __up[1][1].GiftHit
-                        r7, r8 = r7.IsDescendantOf, r7
-                        r7 = r7(r8, r6)
-                        if r7 then
+                        if r7.Parent and r7:IsDescendantOf(r6) then
                             break
                         else
+                            __up[1][1].GiftHit = nil
                             _pc3 = 21400054
                         end
                     elseif _pc3 == 21400054 then
@@ -55093,46 +55173,30 @@ RaceV4_Fn_2382 = function(__up)
                         break
                     end
                 end
-                r6, r7 = r6.FindFirstChild, r6
-                r8 = __up[1][1].GiftConfig["CORE"]
-                r6 = r6(r7, r8)
-                local _pc3
-                if r6 then
-                    _pc3 = 12700107
-                else
-                    _pc3 = 12700121
-                end
-                while _pc3 do
-                    if _pc3 == 12700107 then
-                        if (arg1.Position - r6.Position).Magnitude > 12 then
-                            _pc3 = 12700211
-                        else
-                            _pc3 = 12700121
-                        end
-                    elseif _pc3 == 12700121 then
-                        if __up[1][1].GiftHit then
-                            _pc3 = 12700141
-                        else
-                            break
-                        end
-                    elseif _pc3 == 12700141 then
-                        r6 = __up[4][1].Handlers["HitHiddenPart"]
-                        r7 = __up[1][1].GiftHit
-                        r6(r7)
-                        break
-                    elseif _pc3 == 12700211 then
-                        r7 = _tp
-                        r8 = r6.CFrame
-                        r9 = CFrame.new
-                        r9 = r9(0, 3, 6)
-                        r7(r8 * r9)
-                        break
-                    else
-                        break
+                if not __up[1][1].GiftHit then
+                    local hb = r6:FindFirstChild("Hitbox")
+                    if hb and hb:IsA("BasePart") then
+                        __up[1][1].GiftHit = hb
+                    elseif r6.PrimaryPart and r6.PrimaryPart:IsA("BasePart") then
+                        __up[1][1].GiftHit = r6.PrimaryPart
+                    elseif core and core:IsA("BasePart") then
+                        __up[1][1].GiftHit = core
                     end
+                end
+                if dist > 12 then
+                    _tp(core.CFrame * CFrame.new(0, 3, 6))
+                end
+                if dist <= 15 and __up[1][1].GiftHit then
+                    __up[4][1].Handlers["HitHiddenPart"](__up[1][1].GiftHit)
                 end
                 return true
             else
+                __up[1][1].Gift = nil
+                __up[1][1].GiftHit = nil
+                __up[1][1].GiftAttemptId = nil
+                __up[1][1].GiftAttemptAt = nil
+                __up[1][1].GiftLastHits = nil
+                __up[1][1].SetBusy(false, false)
                 return false
             end
         end
@@ -68359,6 +68423,9 @@ RaceV4_Fn_7189 = function(__up)
             if r14 == "number" then
                 if v7 - v5 > 120 then
                     return false
+                elseif (v7 - v5) > 10 and (_G.AutoChristmasGiftHunt or _G.AutoChristmasDeliveries or _G.AutoChristmasKrampus or _G.AutoChristmasSummon or _G.AutoChristmasRestock or _G.AutoChristmasWinterRandom) then
+                    __up[1][1].SetBusy(false, false)
+                    return false
                 elseif v5 > v7 + v6 then
                     if __up[1][1].HourlyAt ~= v7 then
                         return false
@@ -68378,6 +68445,7 @@ RaceV4_Fn_7189 = function(__up)
                                 if _pc5 == 12700322 then
                                     return true
                                 elseif _pc5 == 12700373 then
+                                    __up[1][1].SetBusy(true, false)
                                     r14 = _tp
                                     r15 = CFrame.new
                                     r15 = table.pack(r15(r17))
@@ -68386,27 +68454,31 @@ RaceV4_Fn_7189 = function(__up)
                                 elseif _pc5 == 12700380 then
                                     return true
                                 elseif _pc5 == 12700430 then
-                                    r17 = __up[1][1].SetBusy
-                                    r17(true, false)
+                                    local otherChristmasActive = _G.AutoChristmasGiftHunt or _G.AutoChristmasDeliveries or _G.AutoChristmasKrampus or _G.AutoChristmasSummon or _G.AutoChristmasRestock or _G.AutoChristmasWinterRandom
+                                    if (v7 - v5) > 10 and otherChristmasActive then
+                                        __up[1][1].SetBusy(false, false)
+                                        return false
+                                    end
                                     r17 = __up[1][1].Status
                                     r19 = math.max
                                     r21 = math.ceil
                                     r21 = table.pack(r21(v7 - v5))
                                     r19 = table.pack(r19(0, table.unpack(r21, 1, r21.n)))
                                     r17("HourlyWait", table.unpack(r19, 1, r19.n))
-                                    r21 = plr.Character
-                                    r21, r22 = r21.FindFirstChildOfClass, r21
-                                    r17 = v8.Position
-                                    r18 = Vector3.new
-                                    r20 = arg1.Size["Y"] / 2
-                                    r21 = r21(r22, "Humanoid")
-                                    r20 = r20 + r21.HipHeight
-                                    r18 = r18(0, r20, 0)
-                                    r17 = r17 + r18
+                                    local ch = plr.Character
+                                    local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+                                    local hip = hum and hum.HipHeight or 2
+                                    r17 = v8.Position + Vector3.new(0, arg1.Size["Y"] / 2 + hip, 0)
                                     if (arg1.Position - r17).Magnitude > 4 then
                                         _pc5 = 12700373
                                     else
-                                        _pc5 = 12700380
+                                        if (v7 - v5) <= 10 then
+                                            __up[1][1].SetBusy(true, false)
+                                            _pc5 = 12700380
+                                        else
+                                            __up[1][1].SetBusy(false, false)
+                                            return false
+                                        end
                                     end
                                 elseif _pc5 == 12700439 then
                                     __up[1][1].HourlyAt = nil
@@ -68818,6 +68890,7 @@ RaceV4_Fn_7189 = function(__up)
                             if _pc4 == 12700322 then
                                 return true
                             elseif _pc4 == 12700373 then
+                                __up[1][1].SetBusy(true, false)
                                 r14 = _tp
                                 r15 = CFrame.new
                                 r15 = table.pack(r15(r17))
@@ -68826,27 +68899,31 @@ RaceV4_Fn_7189 = function(__up)
                             elseif _pc4 == 12700380 then
                                 return true
                             elseif _pc4 == 12700430 then
-                                r17 = __up[1][1].SetBusy
-                                r17(true, false)
+                                local otherChristmasActive = _G.AutoChristmasGiftHunt or _G.AutoChristmasDeliveries or _G.AutoChristmasKrampus or _G.AutoChristmasSummon or _G.AutoChristmasRestock or _G.AutoChristmasWinterRandom
+                                if (v7 - v5) > 10 and otherChristmasActive then
+                                    __up[1][1].SetBusy(false, false)
+                                    return false
+                                end
                                 r17 = __up[1][1].Status
                                 r19 = math.max
                                 r21 = math.ceil
                                 r21 = table.pack(r21(v7 - v5))
                                 r19 = table.pack(r19(0, table.unpack(r21, 1, r21.n)))
                                 r17("HourlyWait", table.unpack(r19, 1, r19.n))
-                                r21 = plr.Character
-                                r21, r22 = r21.FindFirstChildOfClass, r21
-                                r17 = v8.Position
-                                r18 = Vector3.new
-                                r20 = arg1.Size["Y"] / 2
-                                r21 = r21(r22, "Humanoid")
-                                r20 = r20 + r21.HipHeight
-                                r18 = r18(0, r20, 0)
-                                r17 = r17 + r18
+                                local ch = plr.Character
+                                local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+                                local hip = hum and hum.HipHeight or 2
+                                r17 = v8.Position + Vector3.new(0, arg1.Size["Y"] / 2 + hip, 0)
                                 if (arg1.Position - r17).Magnitude > 4 then
                                     _pc4 = 12700373
                                 else
-                                    _pc4 = 12700380
+                                    if (v7 - v5) <= 10 then
+                                        __up[1][1].SetBusy(true, false)
+                                        _pc4 = 12700380
+                                    else
+                                        __up[1][1].SetBusy(false, false)
+                                        return false
+                                    end
                                 end
                             elseif _pc4 == 12700439 then
                                 __up[1][1].HourlyAt = nil
@@ -73600,6 +73677,7 @@ RaceV4_Fn_9381 = function(__up)
                                 r37 = 0
                                 _pc = 12700544
                             elseif _pc == 12700766 then
+                                __up[1][1].SetBusy(false, false)
                                 r34 = __up[1][1].Status
                                 r36 = __up[1][1].SantaConfig["NPC"]
                                 r34("Loading", r36)
@@ -73876,6 +73954,7 @@ RaceV4_Fn_9381 = function(__up)
                                 if r34 >= r35 then
                                     _pc = 12702337
                                 else
+                                    __up[1][1].SetBusy(false, false)
                                     _pc = 12702791
                                 end
                             elseif _pc == 12704985 then
@@ -75026,6 +75105,7 @@ RaceV4_Fn_9381 = function(__up)
                                     _pc = 12705443
                                 end
                             elseif _pc == 21405457 then
+                                __up[1][1].SetBusy(false, false)
                                 r34 = __up[1][1].Status
                                 r34("BossWait")
                                 _pc = 21404710
@@ -78884,6 +78964,7 @@ Fn___RKCompactEsp = function()
     v7 = r15
     r15 = Util_Fn_10081({ { v4 } })
     v8 = r15
+    v5 = Color3.new(0.6980392336845398, 0.8039215803146362, 0.8352941274642944)
     r15 = ESP_Fn_581({ { v4 }, { v5 } })
     v9 = r15
     r15 = Plain_ESP_UpdateCategory({ { v8 }, { v6 }, { v9 }, { v4 } })
@@ -78915,7 +78996,6 @@ Fn___RKCompactEsp = function()
     LegenSword = r15
     r15 = ESP_Fn_6085({ { v10 }, { v2 }, { v7 }, { v6 }, { v11 } })
     ChestEsp = r15
-    v5 = Color3.new(0.6980392336845398, 0.8039215803146362, 0.8352941274642944)
     return
 end
 
@@ -82403,10 +82483,10 @@ Combat_Fn_7812 = function(__up)
         r32, r33 = r32.WaitForChild, r32
         r32 = r32(r33, "Net")
         r32, r33 = r32.WaitForChild, r32
-        r32 = r32(r33, "RE/ShootGunEvent")
+        r32 = r32(r33, "RE/ShootGunEvent", 5)
         v3 = r32
         r31, r32 = r31.WaitForChild, r31
-        r31 = r31(r32, "Validator2")
+        r31 = r31(r32, "Validator2", 5)
         v4 = r31
         r31 = require
         r31 = r31(v2)
@@ -82418,11 +82498,11 @@ Combat_Fn_7812 = function(__up)
         get_Monster = r31
         r31 = workspace
         r31, r32 = r31.WaitForChild, r31
-        r31 = r31(r32, "Enemies")
+        r31 = r31(r32, "Enemies", 5)
         v8 = r31
         r31 = workspace
         r31, r32 = r31.WaitForChild, r31
-        r31 = r31(r32, "Characters")
+        r31 = r31(r32, "Characters", 5)
         v9 = r31
         r31 = SeaEvent_Fn_4234({ __up[1], { v9 }, { v8 } })
         v10 = r31
@@ -82454,6 +82534,7 @@ Combat_Fn_7812 = function(__up)
         v16 = r31
         r31 = RunSer.Heartbeat
         r31, r32 = r31.Connect, r31
+        v14 = 0.05
         r33 = Combat_Fn_9335({ __up[1], _C13, { v16 }, { v10 }, { v11 }, _C15, { v14 }, { v2 }, { v5 } })
         r31(r32, r33)
         _C17[1] = 362384187
@@ -82515,7 +82596,6 @@ Combat_Fn_7812 = function(__up)
         _C29[1] = bit32.bxor(_C29[1], bit32.bxor(__vm_key__, 1497266434))
         r40(r41, r42)
         __up[3][1] = __vm_key_w - 3308001951
-        v14 = 0.05
         return
     end
 end
@@ -82761,46 +82841,21 @@ Fn_UseGlobalSkills = function(__up)
 end
 
 Fn_weaponSc = function(arg1)
-    local _tfor_fn, _tfor_st, _tfor_var = {}, {}, {}
-    local v2, v3, r4, r5, r6, r9, r10
-    r5 = plr.Backpack
-    r5, r6 = r5.GetChildren, r5
-    r4 = pairs
-    r5 = table.pack(r5(r6))
-    r4, r5, r6 = r4(table.unpack(r5, 1, r5.n))
-    _tfor_fn[4], _tfor_st[4], _tfor_var[4] = r4, r5, r6
-    local _pc = 22800083
-    while _pc do
-        if _pc == 22800083 then
-            local _tv1, _tv2 = _tfor_fn[4](_tfor_st[4], _tfor_var[4]); _tfor_var[4] = _tv1
-            if _tfor_var[4] ~= nil then
-                v2, v3 = _tv1, _tv2
-                _pc = 22800063
-            else
+    local char = plr.Character
+    if char then
+        for _, v in pairs(char:GetChildren()) do
+            if v:IsA("Tool") and v.ToolTip == arg1 then
+                return
+            end
+        end
+    end
+    local bp = plr:FindFirstChild("Backpack")
+    if bp then
+        for _, v in pairs(bp:GetChildren()) do
+            if v:IsA("Tool") and v.ToolTip == arg1 then
+                EquipWeapon(v.Name)
                 break
             end
-        elseif _pc == 22800063 then
-            r9 = v3
-            r9, r10 = r9.IsA, r9
-            r9 = r9(r10, "Tool")
-            if r9 then
-                _pc = 22800045
-            else
-                _pc = 22800083
-            end
-        elseif _pc == 22800045 then
-            if v3.ToolTip == arg1 then
-                _pc = 22800033
-            else
-                _pc = 22800083
-            end
-        elseif _pc == 22800033 then
-            r9 = EquipWeapon
-            r10 = v3.Name
-            r9(r10)
-            _pc = 22800083
-        else
-            break
         end
     end
     return
@@ -101738,6 +101793,11 @@ OnUI_SelectedFarmTarget = function(arg1)
     local r2
     r2 = _G
     r2.SelectedFarmTarget = arg1
+    if r2.AutoFarmGeneral == true then
+        r2.Level = arg1 == "Auto Level"
+        r2.Auto_Cake_Prince = arg1 == "Cake Prince"
+        r2.AutoFarm_Bone = arg1 == "Bones"
+    end
     return
 end
 
@@ -104622,7 +104682,10 @@ Util_Fn_2724 = function()
                 break
             end
         elseif _pc == 21400006 then
-            v2()
+            local _okCb, _errCb = pcall(v2)
+            if not _okCb then
+                warn("[tamsieudam_hub] PendingConfigCallback error:", _errCb)
+            end
             _pc = 21400004
         else
             break
@@ -106409,6 +106472,9 @@ Util_Fn_4957 = function(__up)
                 r2, r3 = r3, r2
                 _pc = 22800067
             elseif _pc == 22800067 then
+                if __up[1][1].Enabled and not __up[1][1].Enabled() and __up[1][1].Busy then
+                    __up[1][1].SetBusy(false, false)
+                end
                 if r3 then
                     _pc = 22800153
                 else
@@ -109472,8 +109538,11 @@ Util_Fn_7147 = function(__up)
         local v1, r2, r3
         r2 = __up[1][1]
         r2, r3 = r2.WaitForChild, r2
-        r2 = r2(r3, "RF/JobToolAbilities")
+        r2 = r2(r3, "RF/JobToolAbilities", 5)
         v1 = r2
+        if not v1 then
+            return
+        end
         local _pc = 22800001
         while _pc do
             if _pc == 22800001 then
@@ -113444,6 +113513,8 @@ Hub_Main = function(__up)
         _R[71] = {}
         _R[525] = Util_Fn_7418({ { _R[71] }, _C[68], _C[69], _C[70] })
         _R[72] = _R[525]
+        _R[61] = 2.5
+        _R[62] = 200
         _R[525] = Util_Fn_5456({ _C[70], _C[69], _C[68], { _R[72] }, { _R[67] }, { _R[62] }, _C[55], _C[57], _C[59] })
         _R[73] = _R[525]
         _R[525] = pcall
@@ -113712,8 +113783,6 @@ Hub_Main = function(__up)
         _R[512] = getgenv
         _R[512] = _R[512]()
         _R[512] = _R[512].Flags
-        _R[61] = 2.5
-        _R[62] = 200
         if not (_R[512]) then
             _R[512] = {}
         end
@@ -114237,6 +114306,7 @@ Hub_Main = function(__up)
         _R[512] = UI_Fn_7006({ { _R[94] }, { _R[88] }, _C[95] })
         _R[96] = _R[512]
         _C[95][1] = bit32.bxor(_C[95][1], __vm_key__ - 3743029867)
+        _R[97] = bit32.bxor(arg1, 1293159781)
         _R[515] = UI_NormalizeControlConfig({ { _R[96] }, { _R[38] }, _C[55], { _R[72] }, _C[57], _C[60], { _R[87] }, { _R[97] } })
         _R[501] = _R[515]
         _R[515] = _R[87]
@@ -114270,7 +114340,6 @@ Hub_Main = function(__up)
         _R[523] = _R[523]()
         _R[523] = _R[523].Flags["TweenSpeedV4"]
         _R[522] = _R[522](_R[523])
-        _R[97] = bit32.bxor(arg1, 1293159781)
         if _R[522] then
             _R[511] = _R[520]
             _R[512] = _R[521]
@@ -114291,7 +114360,7 @@ Hub_Main = function(__up)
         _R[512] = _R[511]
         _R[512], _R[513] = _R[512].AddParagraph, _R[512]
         _R[514] = {
-            Title = "ReadKid Hub | Community",
+            Title = "tâm siêu dâm hub | Community",
             Text = "Join our discord community to receive information about the next update",
         }
         _R[512](_R[513], _R[514])
@@ -115429,30 +115498,32 @@ Hub_Main = function(__up)
         _R[676], _R[677] = _R[501](52379004, "Toggle", _R[671])
         _R[668](_R[669], _R[677])
         if not Dungeons then
-            _R[511] = replicated.Modules["Net"]
-            _R[511], _R[512] = _R[511].WaitForChild, _R[511]
-            _R[511] = _R[511](_R[512], "RF/RequestBonusMomentReplication")
-            _R[132] = _R[511]
-            _R[511] = replicated.Modules["Net"]
-            _R[511], _R[512] = _R[511].WaitForChild, _R[511]
-            _R[511] = _R[511](_R[512], "RF/RequestNextRaidHint")
-            _R[133] = _R[511]
-            _R[511] = require
-            _R[512] = replicated.Controllers["BonusMomentsController"]
-            _R[511] = _R[511](_R[512])
-            _R[134] = _R[511]
-            _R[511] = require
-            _R[512] = replicated.DialogueController
-            _R[511] = _R[511](_R[512])
-            _R[135] = _R[511]
-            _R[511] = require
-            _R[512] = replicated.ClientComponents["PodiumClient"]
-            _R[511] = _R[511](_R[512])
-            _R[136] = _R[511]
-            _R[511] = replicated.Remotes
-            _R[511], _R[512] = _R[511].WaitForChild, _R[511]
-            _R[511] = _R[511](_R[512], "BonusMomentsRemoteEvent")
-            _R[137] = _R[511]
+            local _bmMods = replicated:WaitForChild("Modules", 5)
+            _R[511] = _bmMods and _bmMods:WaitForChild("Net", 5) or nil
+            _R[132] = _R[511] and _R[511]:WaitForChild("RF/RequestBonusMomentReplication", 5) or nil
+            _R[133] = _R[511] and _R[511]:WaitForChild("RF/RequestNextRaidHint", 5) or nil
+            local _bmCtrls = replicated:WaitForChild("Controllers", 5)
+            local _bmCtrlMod = _bmCtrls and _bmCtrls:WaitForChild("BonusMomentsController", 5) or nil
+            local _ok134, _mod134 = false, nil
+            if _bmCtrlMod then
+                _ok134, _mod134 = pcall(require, _bmCtrlMod)
+            end
+            _R[134] = _ok134 and _mod134 or nil
+            local _dlgMod = replicated:WaitForChild("DialogueController", 5)
+            local _ok135, _mod135 = false, nil
+            if _dlgMod then
+                _ok135, _mod135 = pcall(require, _dlgMod)
+            end
+            _R[135] = _ok135 and _mod135 or nil
+            local _ccDir = replicated:WaitForChild("ClientComponents", 5)
+            local _podMod = _ccDir and _ccDir:WaitForChild("PodiumClient", 5) or nil
+            local _ok136, _mod136 = false, nil
+            if _podMod then
+                _ok136, _mod136 = pcall(require, _podMod)
+            end
+            _R[136] = _ok136 and _mod136 or nil
+            local _bmRems = replicated:WaitForChild("Remotes", 5)
+            _R[137] = _bmRems and _bmRems:WaitForChild("BonusMomentsRemoteEvent", 5) or nil
             _R[511] = task.spawn
             _R[512] = Util_Fn_1166({ { _R[100] }, { _R[131] }, { _R[98] }, { _R[132] } })
             _R[511](_R[512])
@@ -115575,10 +115646,12 @@ Hub_Main = function(__up)
             _R[218] = _R[538]
             _C[217][1] = bit32.bxor(_C[217][1], bit32.bor(__vm_key_w - 4188854014, 0))
             _R[98].SkipHiddenDialogue = _R[218]
-            _R[540] = _R[137].OnClientEvent
-            _R[540], _R[541] = _R[540].Connect, _R[540]
-            _R[542] = BonusMoment_Fn_4426({ { _R[203] }, _C[176], { _R[192] }, _C[193], _C[198], { _R[194] }, _C[209], _C[183], _C[201], { _R[202] }, { _R[136] } })
-            _R[540](_R[541], _R[542])
+            if _R[137] then
+                _R[540] = _R[137].OnClientEvent
+                _R[540], _R[541] = _R[540].Connect, _R[540]
+                _R[542] = BonusMoment_Fn_4426({ { _R[203] }, _C[176], { _R[192] }, _C[193], _C[198], { _R[194] }, _C[209], _C[183], _C[201], { _R[202] }, { _R[136] } })
+                _R[540](_R[541], _R[542])
+            end
             _R[540] = Fruit_Fn_4530({ { _R[215] }, { _R[136] }, { _R[202] }, { _R[42] }, { _R[203] } })
             _R[219] = _R[540]
             _R[540] = BonusMoment_Fn_5648({ { _R[134] }, { _R[42] }, _C[201], _C[138], { _R[137] }, _C[139], { _R[38] } })
@@ -115619,6 +115692,7 @@ Hub_Main = function(__up)
             _R[563] = BonusMoment_Fn_520({ { _R[42] }, _C[55], { _R[134] }, _C[188], { _R[38] }, { _R[215] } })
             _R[564] = BonusMoment_Fn_6186({ { _R[215] }, { _R[134] }, _C[212], { _R[42] } })
             _R[565] = Raid_Fn_2130({ _C[195], _C[196], { _R[42] }, _C[197], _C[198], _C[193], { _R[192] }, { _R[194] }, { _R[203] } })
+            _R[228] = _R[565]
             _C[29][1] = 361548195
             _R[566] = Sea1_InitBonusMomentHandlers({ { _R[42] }, { _R[216] }, { _R[215] }, { _R[134] }, { _R[203] }, { _R[218] }, { _R[38] }, _C[29] })
             _R[566] = _R[566](450819895)
@@ -116052,7 +116126,6 @@ Hub_Main = function(__up)
             _R[520] = Util_Fn_9232
             _R[519](_R[520])
             arg1 = bit32.bxor(arg1, 1164891421)
-            _R[228] = _R[565]
         end
         _R[511] = _R[503]
         _R[511], _R[512] = _R[511].Section, _R[511]
@@ -117356,44 +117429,26 @@ Hub_Main = function(__up)
         _R[590] = { Name = "Fishing/Slap Fish", Icon = "⚓" }
         _R[588] = _R[588](_R[589], _R[590])
         _R[508] = _R[588]
-        _R[588] = replicated
-        _R[588], _R[589] = _R[588].WaitForChild, _R[588]
-        _R[588] = _R[588](_R[589], "Modules")
-        _R[588], _R[589] = _R[588].WaitForChild, _R[588]
-        _R[588] = _R[588](_R[589], "Net")
-        _R[306] = _R[588]
-        _R[588] = replicated
-        _R[588], _R[589] = _R[588].WaitForChild, _R[588]
-        _R[588] = _R[588](_R[589], "FishReplicated")
-        _R[589] = _R[588]
-        _R[589], _R[590] = _R[589].FindFirstChild, _R[589]
-        _R[589] = _R[589](_R[590], "FishingRequest")
-        _R[307] = _R[589]
-        _R[588], _R[589] = _R[588].WaitForChild, _R[588]
-        _R[588] = _R[588](_R[589], "FishingClient")
-        _R[590] = _R[588]
-        _R[590], _R[591] = _R[590].WaitForChild, _R[590]
-        _R[589] = require
-        _R[590] = table.pack(_R[590](_R[591], "Config"))
-        _R[589] = _R[589](table.unpack(_R[590], 1, _R[590].n))
-        _R[308] = _R[589]
-        _R[589] = replicated
-        _R[589], _R[590] = _R[589].WaitForChild, _R[589]
-        _R[589] = _R[589](_R[590], "Util")
-        _R[591] = _R[589]
-        _R[591], _R[592] = _R[591].WaitForChild, _R[591]
-        _R[590] = require
-        _R[591] = table.pack(_R[591](_R[592], "GetWaterHeightAtLocation"))
-        _R[590] = _R[590](table.unpack(_R[591], 1, _R[591].n))
-        _R[309] = _R[590]
-        _R[590] = _R[306]
-        _R[590], _R[591] = _R[590].FindFirstChild, _R[590]
-        _R[590] = _R[590](_R[591], "RF/JobsRemoteFunction")
-        _R[310] = _R[590]
-        _R[590] = _R[306]
-        _R[590], _R[591] = _R[590].FindFirstChild, _R[590]
-        _R[590] = _R[590](_R[591], "RF/Craft")
-        _R[311] = _R[590]
+        local _fishMods = replicated:WaitForChild("Modules", 5)
+        _R[306] = _fishMods and _fishMods:WaitForChild("Net", 5) or nil
+        local _fishRep = replicated:WaitForChild("FishReplicated", 5)
+        _R[307] = _fishRep and _fishRep:FindFirstChild("FishingRequest") or nil
+        local _fishCli = _fishRep and _fishRep:WaitForChild("FishingClient", 5) or nil
+        local _fishCfgMod = _fishCli and _fishCli:WaitForChild("Config", 5) or nil
+        local _okFishCfg, _fishCfg = false, nil
+        if _fishCfgMod then
+            _okFishCfg, _fishCfg = pcall(require, _fishCfgMod)
+        end
+        _R[308] = (_okFishCfg and _fishCfg) or {}
+        local _utilDir = replicated:WaitForChild("Util", 5)
+        local _waterMod = _utilDir and _utilDir:WaitForChild("GetWaterHeightAtLocation", 5) or nil
+        local _okWater, _waterFn = false, nil
+        if _waterMod then
+            _okWater, _waterFn = pcall(require, _waterMod)
+        end
+        _R[309] = (_okWater and _waterFn) or function() return 0 end
+        _R[310] = _R[306] and _R[306]:FindFirstChild("RF/JobsRemoteFunction") or nil
+        _R[311] = _R[306] and _R[306]:FindFirstChild("RF/Craft") or nil
         _C[312][1] = bit32.bxor(_R[111], 96783510)
         _R[591] = RaceV4_Fn_7886({ { _R[310] }, { _R[311] }, _C[312] })
         _R[313] = _R[591]
@@ -117405,9 +117460,11 @@ Hub_Main = function(__up)
         _R[316] = _R[591]
         _R[591] = Util_Fn_2282({ { _R[307] } })
         _R[317] = _R[591]
-        _R[591] = task.spawn
-        _R[592] = Util_Fn_5290({ { _R[306] }, { _R[317] } })
-        _R[591](_R[592])
+        if _R[306] then
+            _R[591] = task.spawn
+            _R[592] = Util_Fn_5290({ { _R[306] }, { _R[317] } })
+            _R[591](_R[592])
+        end
         _R[591] = _G
         _R[593] = _R[586][1]
         _R[591].SelectedRod = _R[593]
@@ -117456,9 +117513,11 @@ Hub_Main = function(__up)
         _R[614].Callback = _R[616]
         _R[617], _R[618] = _R[501](52379004, "Toggle", _R[614])
         _R[611](_R[612], _R[618])
-        _R[619] = task.spawn
-        _R[620] = Util_Fn_7147({ { _R[306] } })
-        _R[619](_R[620])
+        if _R[306] then
+            _R[619] = task.spawn
+            _R[620] = Util_Fn_7147({ { _R[306] } })
+            _R[619](_R[620])
+        end
         _R[619] = _R[508]
         _R[619], _R[620] = _R[619].Toggle, _R[619]
         _R[622] = {
@@ -117530,10 +117589,10 @@ Hub_Main = function(__up)
         _R[660].Callback = _R[664]
         _R[665], _R[666] = _R[501](52379004, "Toggle", _R[660])
         _R[657](_R[658], _R[666])
+        _R[318] = Vector3.new(10273.720703125, -2156.578125, 9630.796875)
         _R[667] = task.spawn
         _R[668] = Util_Fn_4973({ { _R[318] } })
         _R[667](_R[668])
-        _R[318] = Vector3.new(10273.720703125, -2156.578125, 9630.796875)
         if _G.SlapDodgeConnection then
             _R[511] = _G.SlapDodgeConnection
             _R[511], _R[512] = _R[511].Disconnect, _R[511]
@@ -117910,6 +117969,7 @@ Hub_Main = function(__up)
             _R[512](_R[513], _R[521])
             _C[335][1] = 0
             _C[336][1] = false
+            _R[332] = Vector3.new(5714, 19, 254)
             _R[522] = task.spawn
             _R[523] = Util_Fn_6911({ _C[335], { _R[334] }, { _R[333] }, { _R[98] }, { _R[92] }, { _R[332] }, _C[336], { _R[38] } })
             _R[522](_R[523])
@@ -118002,7 +118062,6 @@ Hub_Main = function(__up)
             _R[563] = task.spawn
             _R[564] = SwordQuest_Fn_9112({ { _R[42] }, { _R[38] }, { _R[341] }, { _R[100] }, { _R[337] }, { _R[342] }, { _R[343] }, { _R[346] }, { _R[344] }, { _R[345] } })
             _R[563](_R[564])
-            _R[332] = Vector3.new(5714, 19, 254)
         end
         if World2 then
             _R[512] = _R[502]
@@ -118404,18 +118463,18 @@ Hub_Main = function(__up)
         _R[520] = task.spawn
         _R[521] = Util_Fn_3812({ { _R[360] }, { _R[358] }, { _R[359] } })
         _R[520](_R[521])
-        _R[520] = replicated
-        _R[520], _R[521] = _R[520].WaitForChild, _R[520]
-        _R[520] = _R[520](_R[521], "Controllers")
-        _R[520], _R[521] = _R[520].WaitForChild, _R[520]
-        _R[520] = _R[520](_R[521], "UI")
-        _R[520], _R[521] = _R[520].WaitForChild, _R[520]
-        _R[520] = _R[520](_R[521], "FruitShop")
-        _R[361] = _R[520]
-        _R[520] = pcall
-        _R[521] = Util_Fn_6453({ { _R[361] } })
-        _R[520], _R[521] = _R[520](_R[521])
-        _R[362] = _R[521]
+        local _fsCtrls = replicated:WaitForChild("Controllers", 5)
+        local _fsUi = _fsCtrls and _fsCtrls:WaitForChild("UI", 5) or nil
+        _R[361] = _fsUi and _fsUi:WaitForChild("FruitShop", 5) or nil
+        if _R[361] then
+            _R[520] = pcall
+            _R[521] = Util_Fn_6453({ { _R[361] } })
+            _R[520], _R[521] = _R[520](_R[521])
+            _R[362] = _R[521]
+        else
+            _R[520] = false
+            _R[362] = nil
+        end
         if _R[520] then
             _R[512] = _R[506]
             _R[512], _R[513] = _R[512].Button, _R[512]
@@ -118486,15 +118545,16 @@ Hub_Main = function(__up)
         _R[543](_R[544])
         _R[543] = {}
         DungeonTables = _R[543]
-        _R[544] = replicated
-        _R[544], _R[545] = _R[544].WaitForChild, _R[544]
-        _R[543] = require
-        _R[544] = table.pack(_R[544](_R[545], "Raids"))
-        _R[543] = _R[543](table.unpack(_R[544], 1, _R[544].n))
+        local _raidsMod = replicated:WaitForChild("Raids", 5)
+        local _okRaids, _raidsTbl = false, nil
+        if _raidsMod then
+            _okRaids, _raidsTbl = pcall(require, _raidsMod)
+        end
+        _R[543] = (_okRaids and type(_raidsTbl) == "table") and _raidsTbl or { raids = {}, advancedRaids = {} }
         _R[548] = {}
         _R[544] = ipairs
-        _R[549] = _R[543].raids
-        _R[550] = _R[543].advancedRaids
+        _R[549] = _R[543].raids or {}
+        _R[550] = _R[543].advancedRaids or {}
         _R[548][1] = _R[549]
         _R[548][2] = _R[550]
         _R[549], _R[550], _R[551] = _R[544](_R[548])
@@ -118904,29 +118964,33 @@ Hub_Main = function(__up)
         if World1 then
             _R[511] = _R[545]
             _R[512] = _R[561]
-            _R[514] = workspace._WorldOrigin["Locations"]
-            _R[514], _R[515] = _R[514].GetChildren, _R[514]
-            _R[513] = ipairs
-            _R[514] = table.pack(_R[514](_R[515]))
-            _R[513], _R[514], _R[515] = _R[513](table.unpack(_R[514], 1, _R[514].n))
-            _tfor_fn[513], _tfor_st[513], _tfor_var[513] = _R[513], _R[514], _R[515]
-            local _pc2 = 21416228
-            while _pc2 do
-                if _pc2 == 21416228 then
-                    local _tv1, _tv2 = _tfor_fn[513](_tfor_st[513], _tfor_var[513]); _tfor_var[513] = _tv1
-                    if _tfor_var[513] ~= nil then
-                        _R[21], _R[22] = _tv1, _tv2
-                        _pc2 = 21420660
+            local _wo1 = workspace:FindFirstChild("_WorldOrigin")
+            local _locs1 = _wo1 and _wo1:FindFirstChild("Locations")
+            if _locs1 then
+                _R[514] = _locs1
+                _R[514], _R[515] = _R[514].GetChildren, _R[514]
+                _R[513] = ipairs
+                _R[514] = table.pack(_R[514](_R[515]))
+                _R[513], _R[514], _R[515] = _R[513](table.unpack(_R[514], 1, _R[514].n))
+                _tfor_fn[513], _tfor_st[513], _tfor_var[513] = _R[513], _R[514], _R[515]
+                local _pc2 = 21416228
+                while _pc2 do
+                    if _pc2 == 21416228 then
+                        local _tv1, _tv2 = _tfor_fn[513](_tfor_st[513], _tfor_var[513]); _tfor_var[513] = _tv1
+                        if _tfor_var[513] ~= nil then
+                            _R[21], _R[22] = _tv1, _tv2
+                            _pc2 = 21420660
+                        else
+                            break
+                        end
+                    elseif _pc2 == 21420660 then
+                        _R[521] = _R[22].Name
+                        _R[522] = _R[22].CFrame
+                        _R[512][_R[521]] = _R[522]
+                        _pc2 = 21416228
                     else
                         break
                     end
-                elseif _pc2 == 21420660 then
-                    _R[521] = _R[22].Name
-                    _R[522] = _R[22].CFrame
-                    _R[512][_R[521]] = _R[522]
-                    _pc2 = 21416228
-                else
-                    break
                 end
             end
             _R[390] = _R[512]
@@ -118938,9 +119002,13 @@ Hub_Main = function(__up)
                 _R[514] = CFrame.new
                 _R[514] = _R[514](82.9490662, 18.0710983, 2834.98779)
                 _R[512]["First Spot"] = _R[514]
-                _R[519] = game.Workspace["_WorldOrigin"].Locations["Kingdom of Rose"].CFrame
+                local _wo2 = workspace:FindFirstChild("_WorldOrigin")
+                local _locs2 = _wo2 and _wo2:FindFirstChild("Locations")
+                local _kor = _locs2 and _locs2:FindFirstChild("Kingdom of Rose")
+                _R[519] = _kor and _kor.CFrame or CFrame.new(-429.54, 71.77, 1836.18)
                 _R[512]["Kingdom of Rose"] = _R[519]
-                _R[521] = game.Workspace["_WorldOrigin"].Locations["Dark Arena"].CFrame
+                local _da = _locs2 and _locs2:FindFirstChild("Dark Arena")
+                _R[521] = _da and _da.CFrame or CFrame.new(3948, 13, -3479)
                 _R[512]["Dark Ares"] = _R[521]
                 _R[520] = CFrame.new
                 _R[520] = _R[520](-390.096313, 331.886475, 673.464966)
@@ -119610,18 +119678,22 @@ Hub_Main = function(__up)
                 _C[407][1] = false
                 _R[696] = workspace
                 _R[696], _R[697] = _R[696].WaitForChild, _R[696]
-                _R[696] = _R[696](_R[697], "Characters")
+                _R[696] = _R[696](_R[697], "Characters", 5)
                 _R[697] = RaceV4_Fn_847({ _C[407], { _R[405] }, _C[406] })
                 _R[408] = _R[697]
-                _R[698] = _R[696]
-                _R[698], _R[699] = _R[698].GetChildren, _R[698]
-                _R[697] = pairs
-                _R[698] = table.pack(_R[698](_R[699]))
-                _R[697], _R[698], _R[699] = _R[697](table.unpack(_R[698], 1, _R[698].n))
                 _R[512] = _R[664]
                 _R[513] = _R[696]
-                _tfor_fn[514], _tfor_st[514], _tfor_var[514] = _R[697], _R[698], _R[699]
-                _pc = 12716189
+                if _R[696] then
+                    _R[698] = _R[696]
+                    _R[698], _R[699] = _R[698].GetChildren, _R[698]
+                    _R[697] = pairs
+                    _R[698] = table.pack(_R[698](_R[699]))
+                    _R[697], _R[698], _R[699] = _R[697](table.unpack(_R[698], 1, _R[698].n))
+                    _tfor_fn[514], _tfor_st[514], _tfor_var[514] = _R[697], _R[698], _R[699]
+                    _pc = 12716189
+                else
+                    _pc = 12707405
+                end
             elseif _pc == 12716189 then
                 local _tv1, _tv2 = _tfor_fn[514](_tfor_st[514], _tfor_var[514]); _tfor_var[514] = _tv1
                 if _tfor_var[514] ~= nil then
@@ -119631,10 +119703,12 @@ Hub_Main = function(__up)
                     _pc = 12707405
                 end
             elseif _pc == 12707405 then
-                _R[513] = _R[513].ChildAdded
-                _R[513], _R[514] = _R[513].Connect, _R[513]
-                _R[515] = Util_Fn_4703({ { _R[408] } })
-                _R[513](_R[514], _R[515])
+                if _R[513] then
+                    _R[513] = _R[513].ChildAdded
+                    _R[513], _R[514] = _R[513].Connect, _R[513]
+                    _R[515] = Util_Fn_4703({ { _R[408] } })
+                    _R[513](_R[514], _R[515])
+                end
                 _R[513] = Util_Fn_5848
                 _R[409] = _R[513]
                 _R[513] = _R[511]
@@ -119728,6 +119802,7 @@ Hub_Main = function(__up)
                 _R[417] = 500
                 _R[562] = Util_Fn_2087
                 _R[419] = _R[562]
+                _R[418] = 5
                 _R[562] = Route_Sea1FountainSewerGangs({ { _R[417] }, { _R[418] } })
                 _R[420] = _R[562]
                 _R[562] = task.spawn
@@ -119771,7 +119846,6 @@ Hub_Main = function(__up)
                 _R[580](_R[581], _R[587])
                 arg1 = bit32.bxor(arg1, 93015686)
                 _R[511] = _R[512]
-                _R[418] = 5
                 _pc = 12701346
             elseif _pc == 12701346 then
                 _R[421] = _R[511]
@@ -119825,6 +119899,7 @@ Hub_Main = function(__up)
             _R[428].Green = true
             _R[428].Purple = true
             _R[428].Red = true
+            _R[424] = 420
             _R[523] = task.spawn
             _R[524] = Util_Fn_2924({ _C[425], { _R[427] }, _C[422], _C[423], { _R[424] }, { _R[426] }, { _R[428] }, { _R[98] }, { _R[92] } })
             _R[523](_R[524])
@@ -120283,7 +120358,6 @@ Hub_Main = function(__up)
             _R[789] = Util_Fn_9817
             _R[788](_R[789])
             arg1 = bit32.bxor(arg1, 275587480)
-            _R[424] = 420
         end
         _R[512] = _R[511]
         _R[512], _R[513] = _R[512].Section, _R[512]
@@ -120506,6 +120580,7 @@ Hub_Main = function(__up)
         _R[527](_R[528], _R[536])
         _R[537] = Util_Fn_8999({ { _R[468] } })
         _R[473] = _R[537]
+        _R[474] = 2500
         _R[537] = task.spawn
         _R[538] = SeaEvent_Fn_5056({ { _R[474] }, { _R[473] }, { _R[468] }, { _R[98] }, { _R[92] } })
         _R[537](_R[538])
@@ -120590,7 +120665,6 @@ Hub_Main = function(__up)
         _R[591] = task.spawn
         _R[592] = Util_Fn_10182({ { _R[42] }, { _R[478] }, { _R[38] }, { _R[477] }, { _R[476] } })
         _R[591](_R[592])
-        _R[474] = 2500
         if World3 then
             _R[512] = _R[511]
             _R[512], _R[513] = _R[512].Section, _R[512]
@@ -121479,7 +121553,10 @@ Hub_Main = function(__up)
         _R[648](_R[649])
         _C[499][1] = 493525366
         _R[648] = Combat_Fn_7812({ { _R[38] }, { _R[42] }, _C[499] })
-        _R[648](209016350)
+        local _okCombat, _errCombat = pcall(_R[648], 209016350)
+        if not _okCombat then
+            warn("[tamsieudam_hub] Combat_Fn_7812 init failed:", _errCombat)
+        end
         _R[649] = task.wait
         _R[649]()
         _R[649] = getgenv
