@@ -85078,218 +85078,133 @@ end
 
 ServerHop_Fn_6271 = function(__up)
     return function()
-        local _tfor_fn, _tfor_st, _tfor_var = {}, {}, {}
-        local _C5 = { nil }
-        local _C7 = { nil }
-        local v1, v2, v3, v4, v6, v8, v9, r10, r11, r12, r13, r14, r15, r16, r17, r18
-        local r19, r20, r21, r22, r23, r27, r28, r29, r30, r31, r32, r34
-        r10 = __up[1][1]
-        r10, r11 = r10.Notify, r10
-        r12 = {
-            Title = "Đang quét",
-            Content = "Đang tải dữ liệu...",
-            Duration = 2,
+        local uiLib = __up[1][1]
+        local tabObj = __up[5][1]
+        local rawTarget = tostring(__up[4][1] or "")
+        pcall(function()
+            if uiLib and type(uiLib.Notify) == "function" then
+                uiLib:Notify({
+                    Title = "Đang quét",
+                    Content = "Đang tải danh sách server " .. rawTarget .. "...",
+                    Duration = 2,
+                })
+            end
+        end)
+        if type(__up[2][1]) == "table" then
+            for _, elem in ipairs(__up[2][1]) do
+                pcall(function()
+                    if elem and type(elem.Destroy) == "function" then elem:Destroy() end
+                end)
+            end
+        end
+        __up[2][1] = {}
+
+        local HttpService = game:GetService("HttpService")
+        local TeleportService = game:GetService("TeleportService")
+        local queryMap = {
+            ["Full Moon"] = { "FullMoon" },
+            ["Full Moon 5/5"] = { "FullMoon" },
+            ["Near Full Moon"] = { "FullMoon" },
+            ["Mirage Island"] = { "Mirage" },
+            ["MysticIsland"] = { "Mirage" },
+            ["Rip Indra"] = { "Rip Indra" },
+            ["rip_indra"] = { "Rip Indra" },
+            ["Rip_Indra"] = { "Rip Indra" },
+            ["Dough King"] = { "Dough King" },
+            ["Cake Prince"] = { "Cake Prince" },
+            ["Cake Queen"] = { "Cake Queen" },
+            ["Soul Reaper"] = { "Soul Reaper" },
+            ["Tyrant of Skies"] = { "Tyrant of the Skies" },
+            ["Tyrant of the Skies"] = { "Tyrant of the Skies" },
+            ["Darkbeard"] = { "Darkbeard" },
+            ["Cursed Captain"] = { "Cursed Captain" },
+            ["Haki Colors"] = { "Pure Red", "Snow White", "Winter Sky" },
+            ["Legendary Swords"] = { "Shizu", "Oroshi", "Saishi" },
         }
-        r10(r11, r12)
-        r10 = ipairs
-        r11 = __up[2][1]
-        r10, r11, r12 = r10(r11)
-        _tfor_fn[10], _tfor_st[10], _tfor_var[10] = r10, r11, r12
-        local _pc = 18400651
-        while _pc do
-            if _pc == 18400651 then
-                local _tv1, _tv2 = _tfor_fn[10](_tfor_st[10], _tfor_var[10]); _tfor_var[10] = _tv1
-                if _tfor_var[10] ~= nil then
-                    v1, v2 = _tv1, _tv2
-                    _pc = 18400658
-                else
-                    break
+        local queries = queryMap[rawTarget] or { rawTarget }
+        local reqFn = request or http_request or (syn and syn.request) or (fluxus and fluxus.request) or (http and http.request)
+        local function fetchJson(url)
+            local body = nil
+            if type(reqFn) == "function" then
+                local ok, res = pcall(reqFn, { Url = url, Method = "GET" })
+                if ok and type(res) == "table" and type(res.Body) == "string" then body = res.Body end
+            end
+            if not body then
+                local ok, res = pcall(function() return game:HttpGet(url) end)
+                if ok and type(res) == "string" then body = res end
+            end
+            if not body or body == "" then return nil end
+            local okJ, dec = pcall(function() return HttpService:JSONDecode(body) end)
+            return (okJ and type(dec) == "table") and dec or nil
+        end
+
+        local servers = {}
+        local seen = {}
+        for _, q in ipairs(queries) do
+            local url = "https://raw.banana-hub.xyz/api/data/recent?name=" .. HttpService:UrlEncode(q) .. "&limit=30"
+            local res = fetchJson(url)
+            if res and type(res.data) == "table" then
+                for _, row in ipairs(res.data) do
+                    if type(row) == "table" then
+                        local jid = tostring(row.jobid or row.jobId or "")
+                        local plrs = tonumber(row.Players or row.player_count) or 0
+                        local pid = tonumber(row.placeid or row.placeId) or game.PlaceId
+                        if #jid >= 32 and jid:match("^[0-9a-fA-F%-]+$") and plrs < 12 and jid ~= tostring(game.JobId) and not seen[jid] then
+                            seen[jid] = true
+                            table.insert(servers, {
+                                jobId = jid,
+                                placeId = pid,
+                                players = plrs,
+                                name = tostring(row.name or q),
+                            })
+                        end
+                    end
                 end
-            elseif _pc == 18400658 then
-                _C5[1] = 418470120
-                r15 = pcall
-                r16 = Util_Fn_9509({ { v2 }, _C5 })
-                _C5[1] = bit32.bxor(_C5[1], __vm_key_w - 2785532796)
-                r15(r16)
-                _pc = 18400651
-            else
-                break
             end
         end
-        r10 = {}
-        __up[2][1] = r10
-        r10 = __up[3][1](__up[4][1])
-        r11 = os.time
-        r11 = r11()
-        v8 = r11
-        local _pc
-        if #r10 > 0 then
-            _pc = 22800554
-        else
-            _pc = 21400600
+
+        if #servers == 0 then
+            pcall(function()
+                if uiLib and type(uiLib.Notify) == "function" then
+                    uiLib:Notify({
+                        Title = "Trống",
+                        Content = "Hiện chưa có server " .. rawTarget .. " còn chỗ trên Live API",
+                        Duration = 3,
+                    })
+                end
+            end)
+            return
         end
-        while _pc do
-            if _pc == 22800554 then
-                r13 = __up[5][1]
-                r13, r14 = r13.AddParagraph, r13
-                r11 = table.insert
-                r12 = __up[2][1]
-                r13 = table.pack(r13(r14, "Kết quả", "Tìm thấy " .. #r10 .. " server VIP"))
-                r11(r12, table.unpack(r13, 1, r13.n))
-                r10, r11 = ipairs, r10
-                r10, r11, r12 = r10(r11)
-                r13 = r12
-                r12 = r11
-                r11 = r10
-                r10 = 0
-                _tfor_fn[11], _tfor_st[11], _tfor_var[11] = r11, r12, r13
-                _pc = 21400498
-            elseif _pc == 21400498 then
-                local _tv1, _tv2 = _tfor_fn[11](_tfor_st[11], _tfor_var[11]); _tfor_var[11] = _tv1
-                if _tfor_var[11] ~= nil then
-                    v3, v4 = _tv1, _tv2
-                    _pc = 21400522
-                else
-                    _pc = 21400041
-                end
-            elseif _pc == 21400041 then
-                if r10 == 0 then
-                    _pc = 21400600
-                else
-                    break
-                end
-            elseif _pc == 21400600 then
-                r10 = __up[1][1]
-                r10, r11 = r10.Notify, r10
-                r12 = {
-                    Title = "Trống",
-                    Content = "Hiện tại không có server nào hoạt động",
-                    Duration = 3,
-                }
-                r10(r11, r12)
-                break
-            elseif _pc == 21400522 then
-                r16 = tostring
-                r17 = v4.jobId
-                if r17 then
-                    _pc = 21400483
-                else
-                    _pc = 21400505
-                end
-            elseif _pc == 21400505 then
-                r11 = r10
-                r10 = r16
-                r12 = ""
-                _pc = 21400467
-            elseif _pc == 21400483 then
-                r11 = r10
-                r10 = r16
-                r12 = r17
-                _pc = 21400467
-            elseif _pc == 21400467 then
-                r18 = r10(r12)
-                v6 = r18
-                if #r18 == 94 then
-                    _pc = 21400281
-                else
-                    _pc = 21400111
-                end
-            elseif _pc == 21400111 then
-                r10 = r11
-                _pc = 21400498
-            elseif _pc == 21400281 then
-                r10 = r11
-                r16 = v6
-                r16, r17 = r16.match, r16
-                r16 = r16(r17, "^REALKID_[A-Za-z0-9_-]+$")
-                if r16 then
-                    _pc = 21400177
-                else
-                    _pc = 21400498
-                end
-            elseif _pc == 21400177 then
-                v9 = r10 + 1
-                if v4.name == "Core" then
-                    _pc = 21400134
-                else
-                    _pc = 21400388
-                end
-            elseif _pc == 21400388 then
-                r15 = tostring
-                r16 = v4.name
-                if r16 then
-                    _pc = 21400252
-                else
-                    _pc = 21400185
-                end
-            elseif _pc == 21400185 then
-                r10 = r15
-                r11 = "Không xác định"
-                _pc = 21400137
-            elseif _pc == 21400252 then
-                r10 = r15
-                r11 = r16
-                _pc = 21400137
-            elseif _pc == 21400137 then
-                r17 = r10(r11)
-                r10 = r17
-                _pc = 21400237
-            elseif _pc == 21400134 then
-                r10 = "Nhà Máy"
-                _pc = 21400237
-            elseif _pc == 21400237 then
-                r16 = table.insert
-                r17 = __up[2][1]
-                r18 = __up[5][1]
-                r18, r19 = r18.AddButton, r18
-                r20 = {}
-                r21 = string.format
-                if v4.player_count == nil then
-                    _pc = 21400433
-                else
-                    _pc = 21400204
-                end
-            elseif _pc == 21400204 then
-                r11 = r16
-                r12 = r17
-                r13 = r18
-                r14 = r19
-                r15 = r20
-                r16 = r21
-                r22 = tostring
-                r23 = v4.player_count
-                r22 = r22(r23)
-                r17 = r22
-                _pc = 21400272
-            elseif _pc == 21400433 then
-                r11 = r16
-                r12 = r17
-                r13 = r18
-                r14 = r19
-                r15 = r20
-                r16 = r21
-                r17 = "?"
-                _pc = 21400272
-            elseif _pc == 21400272 then
-                r27 = math.max
-                r29 = v8 - v4.updated_at
-                r27 = table.pack(r27(0, r29))
-                r32 = r27
-                r28 = r16("Server: %s | %s/12 | %d giây trước", r10, r17, table.unpack(r32, 1, r32.n))
-                r15.Name = r28
-                r15.Debounce = 3
-                _C7[1] = 402960205
-                r30 = UI_Fn_1718({ __up[1], __up[6], __up[7], { v6 }, _C7 })
-                _C7[1] = 493196636
-                r15.Callback = r30
-                r31 = table.pack(r13(r14, r15))
-                r34 = r31
-                r11(r12, table.unpack(r34, 1, r34.n))
-                r10 = v9
-                _pc = 21400498
-            else
-                break
-            end
+
+        pcall(function()
+            local p = tabObj:AddParagraph("Kết quả", "Tìm thấy " .. tostring(#servers) .. " server sống (" .. rawTarget .. ")")
+            if p then table.insert(__up[2][1], p) end
+        end)
+
+        for idx, srv in ipairs(servers) do
+            if idx > 25 then break end
+            pcall(function()
+                local btn = tabObj:AddButton({
+                    Name = string.format("Server: %s | %d/12 | %s...", srv.name, srv.players, srv.jobId:sub(1, 8)),
+                    Debounce = 3,
+                    Callback = function()
+                        pcall(function()
+                            if uiLib and type(uiLib.Notify) == "function" then
+                                uiLib:Notify({
+                                    Title = "Đang vào server",
+                                    Content = srv.name .. " (" .. tostring(srv.players) .. "/12)",
+                                    Duration = 3,
+                                })
+                            end
+                        end)
+                        local lp = plr or game:GetService("Players").LocalPlayer
+                        pcall(function()
+                            TeleportService:TeleportToPlaceInstance(srv.placeId, srv.jobId, lp)
+                        end)
+                    end,
+                })
+                if btn then table.insert(__up[2][1], btn) end
+            end)
         end
         return
     end
@@ -119401,7 +119316,7 @@ Hub_Main = function(__up)
         _R[609] = Util_Fn_3638
         _R[608](_R[609])
         do
-            local dTab = _R[506]
+            local dTab = _R[98]:AddTab({ Name = "Dungeon / Lair", Icon = "⚔" })
             dTab:Section("Lair (Dungeon Sea)")
             local lairStatus = dTab:AddParagraph({
                 Title = "Lair Status",
@@ -119461,6 +119376,28 @@ Hub_Main = function(__up)
                 end,
             })
             dTab:Toggle(rideFriendCfg)
+            dTab:Section("Dungeon Map (Quick)")
+            dTab:Button({
+                Name = "Teleport To Dungeons",
+                Desc = "Dịch chuyển nhanh vào bản đồ Dungeon",
+                Callback = OnBtn_TeleportToDungeons,
+            })
+            local _, dAutoCardCfg = _R[501](52379004, "Toggle", {
+                Text = "Auto Pick Card Dungeon",
+                Description = "Tự động chọn thẻ buff khi đi Dungeon",
+                Default = false,
+                Flag = "AutoSelectDungeonQuick",
+                Callback = function(v) _G.AutoSelectDungeon = v end,
+            })
+            dTab:Toggle(dAutoCardCfg)
+            local _, dAutoJoinCfg = _R[501](52379004, "Toggle", {
+                Text = "Auto Join Dungeon",
+                Description = "Tự động vào phòng Dungeon",
+                Default = false,
+                Flag = "DungeonAutoJoinQuick",
+                Callback = function(v) _G.DungeonAutoJoin = v end,
+            })
+            dTab:Toggle(dAutoJoinCfg)
             task.spawn(function()
                 local lastHopTry = 0
                 local function findLairIsland()
