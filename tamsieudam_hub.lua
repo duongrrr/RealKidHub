@@ -79834,7 +79834,7 @@ end
 Fruit_Fn_1132 = function()
     pcall(function()
         local rf = replicated.Modules["Net"]["RF/GachaNetworkRF"]
-        rf:InvokeServer({ Context = "Purchase", BoxName = "ZiolesGacha", SpokeNPC = "Blox Fruit Gacha" })
+        rf:InvokeServer({ Context = "Purchase", BoxName = "ZiolesGacha" })
     end)
     return
 end
@@ -80882,6 +80882,31 @@ Fruit_Fn_7790 = function(__up)
         return best
     end
 
+    local function isManualNpcUiOpen()
+        local open = false
+        pcall(function()
+            local lp = plr or (game:GetService("Players").LocalPlayer)
+            local pg = lp and lp:FindFirstChild("PlayerGui")
+            if not pg then return end
+            local dg = pg:FindFirstChild("DialogueGui")
+            if dg and dg.Enabled ~= false then
+                open = true
+                return
+            end
+            local main = pg:FindFirstChild("Main")
+            if main then
+                for _, n in ipairs({ "Dialogue", "FruitShop", "FruitShopAndDealer", "Gacha" }) do
+                    local ui = main:FindFirstChild(n)
+                    if ui and ui.Visible == true then
+                        open = true
+                        return
+                    end
+                end
+            end
+        end)
+        return open
+    end
+
     local function getGachaRemote()
         local ok, rf = pcall(function()
             local mods = replicated and replicated:FindFirstChild("Modules")
@@ -80898,7 +80923,7 @@ Fruit_Fn_7790 = function(__up)
             state._winterTravelStart = nil
             return false
         end
-        if not arg1 then
+        if not arg1 or isManualNpcUiOpen() then
             state.SetBusy(false, false)
             return false
         end
@@ -80914,7 +80939,7 @@ Fruit_Fn_7790 = function(__up)
         local candy = getCandyCount()
         if candy < 250 then
             state._winterTravelStart = nil
-            state.NextWinterAt = now + 3
+            state.NextWinterAt = now + 10
             state.SetBusy(false, false)
             return false
         end
@@ -80922,7 +80947,7 @@ Fruit_Fn_7790 = function(__up)
         local npcCf = type(GetNpcCFrame) == "function" and GetNpcCFrame("Blox Fruit Gacha") or nil
         if not npcCf then
             state._winterTravelStart = nil
-            state.NextWinterAt = now + 3
+            state.NextWinterAt = now + 10
             state.SetBusy(false, false)
             return false
         end
@@ -80932,7 +80957,7 @@ Fruit_Fn_7790 = function(__up)
             state._winterTravelStart = state._winterTravelStart or now
             if (now - state._winterTravelStart) > 12 then
                 state._winterTravelStart = nil
-                state.NextWinterAt = now + 5
+                state.NextWinterAt = now + 10
                 state.SetBusy(false, false)
                 return false
             end
@@ -80944,12 +80969,11 @@ Fruit_Fn_7790 = function(__up)
 
         state._winterTravelStart = nil
         state.SetBusy(true, false)
-        state.NextWinterAt = now + 3
+        state.NextWinterAt = now + 15
         state.Status("RandomCheck")
 
         local rf = getGachaRemote()
         if not rf then
-            state.NextWinterAt = now + 5
             state.SetBusy(false, false)
             return false
         end
@@ -80962,13 +80986,7 @@ Fruit_Fn_7790 = function(__up)
             })
         end)
 
-        if not _G.AutoChristmasWinterRandom then
-            state.SetBusy(false, false)
-            return false
-        end
-
-        if not okCheck then
-            state.NextWinterAt = now + 5
+        if not _G.AutoChristmasWinterRandom or not okCheck then
             state.SetBusy(false, false)
             return false
         end
@@ -80976,29 +80994,19 @@ Fruit_Fn_7790 = function(__up)
         local finalRes = checkRes
         if type(checkRes) == "table" and checkRes.ErrorMessage == "You need to be next to the gacha to do that." then
             pcall(_tp, npcCf * CFrame.new(0, 0, 2.5))
-            state.NextWinterAt = now + 1.5
+            state.NextWinterAt = now + 2
             state.SetBusy(false, false)
             return true
         end
 
-        local shouldBuy = (type(checkRes) == "table" and checkRes.RequirementsMet == true)
-        if shouldBuy then
+        if type(checkRes) == "table" and checkRes.RequirementsMet == true then
             state.Status("RandomBuy")
             local okBuy, buyOk, buyRes = pcall(function()
                 return rf:InvokeServer({
                     Context = "Purchase",
                     BoxName = "Winter26Gacha",
-                    SpokeNPC = "Blox Fruit Gacha",
                 })
             end)
-            if (not okBuy) or (buyOk == false and type(buyRes) ~= "table") then
-                okBuy, buyOk, buyRes = pcall(function()
-                    return rf:InvokeServer({
-                        Context = "Purchase",
-                        BoxName = "Winter26Gacha",
-                    })
-                end)
-            end
             if okBuy and type(buyRes) == "table" then
                 finalRes = buyRes
             end
@@ -81018,7 +81026,7 @@ Fruit_Fn_7790 = function(__up)
 
         local okNow2, now2 = pcall(function() return workspace:GetServerTimeNow() end)
         if not okNow2 or type(now2) ~= "number" then now2 = os.time() end
-        state.NextWinterAt = math.max(tonumber(state.NextWinterAt) or 0, now2 + 4)
+        state.NextWinterAt = math.max(tonumber(state.NextWinterAt) or 0, now2 + 15)
 
         if type(finalRes) == "table" then
             local cd = finalRes.Cooldown
@@ -81631,7 +81639,7 @@ end
 OnBtn_RandomFruits = function()
     pcall(function()
         local rf = replicated.Modules["Net"]["RF/GachaNetworkRF"]
-        rf:InvokeServer({ Context = "Purchase", BoxName = "ZiolesGacha", SpokeNPC = "Blox Fruit Gacha" })
+        rf:InvokeServer({ Context = "Purchase", BoxName = "ZiolesGacha" })
     end)
     return
 end
