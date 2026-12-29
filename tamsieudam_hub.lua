@@ -120238,7 +120238,7 @@ Hub_Main = function(__up)
                 local dsTab = _R[512]
                 local dsStatus = dsTab:AddParagraph({
                     Title = "Dragonstorm Status",
-                    Text = "Tắt | Cần: 5 Dragon Scale, 30 Blaze Ember, 2 Dragon Egg, 10 Dino Bones",
+                    Text = "Tắt | Tự làm full: Võ Rồng 500 -> Đai Dojo -> Nguyên liệu -> Chế Dragonstorm",
                 })
                 local function setStatus(msg)
                     pcall(function()
@@ -120253,7 +120253,9 @@ Hub_Main = function(__up)
                 end
                 local dsActiveSub = nil
                 local function stopSubFarms()
-                    if dsActiveSub == "scale" then
+                    if dsActiveSub == "talon" then
+                        _G.AutoFarmGeneral = false
+                    elseif dsActiveSub == "scale" then
                         _G.AutoMaterial = false
                     elseif dsActiveSub == "ember" then
                         _G.FarmBlazeEM = false
@@ -120273,7 +120275,11 @@ Hub_Main = function(__up)
                     if dsActiveSub == mode then return end
                     stopSubFarms()
                     dsActiveSub = mode
-                    if mode == "scale" then
+                    if mode == "talon" then
+                        _G.SelectWeapon = "Melee"
+                        SelectWeapon = "Melee"
+                        _G.AutoFarmGeneral = true
+                    elseif mode == "scale" then
                         if getgenv then getgenv().SelectMaterial = "Dragon Scale" end
                         _G.SelectMaterial = "Dragon Scale"
                         SelectMaterial = "Dragon Scale"
@@ -120296,10 +120302,33 @@ Hub_Main = function(__up)
                         _G.Dojoo = true
                     end
                 end
+                local beltOrder = { "White", "Yellow", "Orange", "Green", "Blue", "Purple", "Red", "Black" }
+                local autoBelts = { White = true, Yellow = true, Green = true, Purple = true, Red = true }
+                local function getDragonTalonMastery()
+                    local hasTool = false
+                    local mastery = 0
+                    pcall(function()
+                        local lp = plr or game:GetService("Players").LocalPlayer
+                        local bp = lp and lp:FindFirstChild("Backpack")
+                        local ch = lp and lp.Character
+                        local tool = (bp and bp:FindFirstChild("Dragon Talon")) or (ch and ch:FindFirstChild("Dragon Talon"))
+                        if tool then
+                            hasTool = true
+                            local lv = tool:FindFirstChild("Level")
+                            if lv and tonumber(lv.Value) then
+                                mastery = tonumber(lv.Value)
+                            end
+                        end
+                    end)
+                    return hasTool, mastery
+                end
                 local function scanDragonstormInv()
                     local info = {
                         hasGun = false,
+                        belts = {},
                         hasBlackBelt = false,
+                        hasYellowBelt = false,
+                        nextBelt = "White",
                         scale = 0,
                         ember = 0,
                         egg = 0,
@@ -120336,8 +120365,12 @@ Hub_Main = function(__up)
                                     info.egg = cnt
                                 elseif name == "Dinosaur Bones" then
                                     info.bones = cnt
-                                elseif name == "Dojo Belt (Black)" or (name:find("Dojo Belt") and name:find("Black")) then
-                                    info.hasBlackBelt = true
+                                elseif name:find("Dojo Belt") then
+                                    for _, b in ipairs(beltOrder) do
+                                        if name:find(b) then
+                                            info.belts[b] = true
+                                        end
+                                    end
                                 end
                             end
                         end
@@ -120353,24 +120386,34 @@ Hub_Main = function(__up)
                             info.bones = math.max(info.bones, tonumber(mats["Dinosaur Bones"]) or 0)
                         end
                     end)
+                    info.hasBlackBelt = info.belts["Black"] == true
+                    info.hasYellowBelt = info.belts["Yellow"] == true or info.hasBlackBelt
+                    info.nextBelt = nil
+                    for _, b in ipairs(beltOrder) do
+                        if not info.belts[b] then
+                            info.nextBelt = b
+                            break
+                        end
+                    end
                     return info
                 end
                 local _, dsToggleCfg = _R[501](52379004, "Toggle", {
                     FarmFlags = { "AutoGetDragonstorm" },
                     Text = "Auto Get Dragonstorm",
-                    Description = "Tự động cày đủ nguyên liệu (Scale, Ember, Egg, Bones, Dojo Belt) và chế Súng Rồng Dragonstorm",
+                    Description = "Tự làm full từ đầu: Võ Rồng 500 -> Đai Dojo -> Farm nguyên liệu -> Chế Súng Rồng",
                     Default = false,
                     Flag = "AutoGetDragonstorm",
                     Callback = function(v)
                         _G.AutoGetDragonstorm = v
                         if not v then
                             stopSubFarms()
-                            setStatus("Tắt | Cần: 5 Dragon Scale, 30 Blaze Ember, 2 Dragon Egg, 10 Dino Bones")
+                            setStatus("Tắt | Tự làm full: Võ Rồng 500 -> Đai Dojo -> Nguyên liệu -> Chế Dragonstorm")
                         end
                     end,
                 })
                 local dsToggleObj = dsTab:Toggle(dsToggleCfg)
                 task.spawn(function()
+                    local lastTalonBuy = 0
                     while task.wait(3) do
                         if _G.AutoGetDragonstorm then
                             pcall(function()
@@ -120387,6 +120430,68 @@ Hub_Main = function(__up)
                                     return
                                 end
                                 local summary = string.format("Scale %d/5 | Ember %d/30 | Egg %d/2 | Bones %d/10", inv.scale, inv.ember, inv.egg, inv.bones)
+                                -- Bước 1: Nếu chưa có đai White (chưa làm Dojo) -> kiểm tra Võ Rồng 500 Mastery
+                                if not inv.belts["White"] then
+                                    local hasDT, dtMas = getDragonTalonMastery()
+                                    if not hasDT then
+                                        if tick() - lastTalonBuy > 10 then
+                                            lastTalonBuy = tick()
+                                            pcall(function()
+                                                local repl = replicated or game:GetService("ReplicatedStorage")
+                                                local comm = repl:FindFirstChild("Remotes") and repl.Remotes:FindFirstChild("CommF_")
+                                                if comm then comm:InvokeServer("BuyDragonTalon") end
+                                            end)
+                                        end
+                                        hasDT, dtMas = getDragonTalonMastery()
+                                    end
+                                    if hasDT and dtMas < 500 then
+                                        setSubFarm("talon")
+                                        setStatus(string.format("Đang cày Mastery Võ Rồng (%d/500) để mở Dojo... (%s)", dtMas, summary))
+                                        return
+                                    end
+                                end
+                                -- Bước 2: Làm Đai Dojo nếu chưa có Black Belt
+                                if not inv.hasBlackBelt and inv.nextBelt then
+                                    local nb = inv.nextBelt
+                                    if autoBelts[nb] then
+                                        setSubFarm("dojo")
+                                        setStatus("Đang làm Đai Dojo: " .. nb .. " Belt... (" .. summary .. ")")
+                                        return
+                                    elseif nb == "Black" then
+                                        pcall(function()
+                                            local repl = replicated or game:GetService("ReplicatedStorage")
+                                            local net = repl:FindFirstChild("Modules") and repl.Modules:FindFirstChild("Net")
+                                            local rf = net and net:FindFirstChild("RF/InteractDragonQuest")
+                                            if rf then
+                                                rf:InvokeServer({ NPC = "Dojo Trainer", Command = "RequestQuest" })
+                                                rf:InvokeServer({ NPC = "Dojo Trainer", Command = "ClaimQuest" })
+                                            end
+                                        end)
+                                        setSubFarm("prehistoric")
+                                        setStatus("Đang làm Đai Black + nhặt Trứng/Xương Prehistoric... (" .. summary .. ")")
+                                        return
+                                    else
+                                        -- Orange / Blue bắt buộc tương tác người chơi khác -> tranh thủ farm sẵn nguyên liệu!
+                                        if inv.scale < 5 then
+                                            setSubFarm("scale")
+                                            setStatus("Cần tự làm tay đai " .. nb .. " | Đang farm sẵn Dragon Scale... (" .. summary .. ")")
+                                            return
+                                        elseif inv.hasYellowBelt and inv.ember < 30 then
+                                            setSubFarm("ember")
+                                            setStatus("Cần tự làm tay đai " .. nb .. " | Đang farm sẵn Blaze Ember... (" .. summary .. ")")
+                                            return
+                                        elseif inv.egg < 2 or inv.bones < 10 then
+                                            setSubFarm("prehistoric")
+                                            setStatus("Cần tự làm tay đai " .. nb .. " | Đang farm sẵn Prehistoric... (" .. summary .. ")")
+                                            return
+                                        else
+                                            stopSubFarms()
+                                            setStatus("Đã đủ hết nguyên liệu! Chỉ còn làm tay đai " .. nb .. " rồi bật lại để chế Súng Rồng.")
+                                            return
+                                        end
+                                    end
+                                end
+                                -- Bước 3: Đã có Black Belt -> farm nốt nguyên liệu còn thiếu
                                 if inv.scale < 5 then
                                     setSubFarm("scale")
                                     setStatus("Đang farm Dragon Scale... (" .. summary .. ")")
@@ -120397,8 +120502,9 @@ Hub_Main = function(__up)
                                     setSubFarm("prehistoric")
                                     setStatus("Đang đi Prehistoric (Trứng & Xương)... (" .. summary .. ")")
                                 else
+                                    -- Bước 4: Đủ tất cả -> Chế Súng Rồng Dragonstorm!
                                     stopSubFarms()
-                                    setStatus("Đủ nguyên liệu! Đang chế Dragonstorm... (" .. summary .. ")")
+                                    setStatus("Đủ tất cả! Đang chế Dragonstorm... (" .. summary .. ")")
                                     pcall(Util_Fn_8024)
                                     task.wait(2)
                                     local after = scanDragonstormInv()
@@ -120410,9 +120516,6 @@ Hub_Main = function(__up)
                                                 dsToggleObj:Set(false, true)
                                             end
                                         end)
-                                    elseif not after.hasBlackBelt then
-                                        setSubFarm("dojo")
-                                        setStatus("Đủ nguyên liệu nhưng chưa có Black Belt! Đang làm Dojo Trainer... (" .. summary .. ")")
                                     end
                                 end
                             end)
