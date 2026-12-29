@@ -114355,20 +114355,14 @@ Hub_Main = function(__up)
         _R[511].TweenSpeed = _R[513]
         _R[511] = _R[98]
         _R[511], _R[512] = _R[511].AddTab, _R[511]
-        _R[513] = { Name = "Discord", Icon = "ⓘ" }
+        _R[513] = { Name = "Info", Icon = "ⓘ" }
         _R[511] = _R[511](_R[512], _R[513])
         _R[512] = _R[511]
         _R[512], _R[513] = _R[512].AddParagraph, _R[512]
         _R[514] = {
-            Title = "tâm sex hub | Community",
-            Text = "Join our discord community to receive information about the next update",
+            Title = "tâm sex hub",
+            Text = "script by dương",
         }
-        _R[512](_R[513], _R[514])
-        _R[512] = _R[511]
-        _R[512], _R[513] = _R[512].Button, _R[512]
-        _R[514] = { Name = "Copy Link Discord" }
-        _R[516] = OnBtn_JoinOurDiscordCommunityToReceiveInfo({ { _R[98] }, { _R[92] } })
-        _R[514].Callback = _R[516]
         _R[512](_R[513], _R[514])
         _R[517] = _R[511]
         _R[517], _R[518] = _R[517].Section, _R[517]
