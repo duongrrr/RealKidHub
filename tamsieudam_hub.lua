@@ -80852,7 +80852,7 @@ end
 
 Fruit_Fn_7790 = function(__up)
     local function getCandyCount()
-        local best = 0
+        local best = -1
         if type(GetM) == "function" then
             local ok1, c1 = pcall(GetM, "Candy")
             if ok1 and tonumber(c1) and tonumber(c1) > best then best = tonumber(c1) end
@@ -80880,6 +80880,22 @@ Fruit_Fn_7790 = function(__up)
             end
         end)
         return best
+    end
+
+    local function canRollWinter(res)
+        if type(res) ~= "table" then return false end
+        if type(res.PaidRandomItemsRestricted) == "table" and res.PaidRandomItemsRestricted.Value == true then
+            return false
+        end
+        if res.RequirementsMet == true then return true end
+        if type(res.Keys) == "table" and type(res.Keys.Silver) == "table" and res.Keys.Silver.RequirementMet == true then
+            return true
+        end
+        if type(res.Cooldown) == "table" and res.Cooldown.RequirementMet == true
+            and type(res.Price) == "table" and res.Price.RequirementMet == true then
+            return true
+        end
+        return false
     end
 
     local function isManualNpcUiOpen()
@@ -80917,6 +80933,11 @@ Fruit_Fn_7790 = function(__up)
         return nil
     end
 
+    local function findGachaNpcCFrame()
+        if type(GetNpcCFrame) ~= "function" then return nil end
+        return GetNpcCFrame("Blox Fruit Gacha") or GetNpcCFrame("Zioles")
+    end
+
     return function(arg1)
         local state = __up[1][1]
         if not _G.AutoChristmasWinterRandom then
@@ -80937,14 +80958,14 @@ Fruit_Fn_7790 = function(__up)
         end
 
         local candy = getCandyCount()
-        if candy < 250 then
+        if candy > 0 and candy < 250 then
             state._winterTravelStart = nil
             state.NextWinterAt = now + 10
             state.SetBusy(false, false)
             return false
         end
 
-        local npcCf = type(GetNpcCFrame) == "function" and GetNpcCFrame("Blox Fruit Gacha") or nil
+        local npcCf = findGachaNpcCFrame()
         if not npcCf then
             state._winterTravelStart = nil
             state.NextWinterAt = now + 10
@@ -80953,11 +80974,11 @@ Fruit_Fn_7790 = function(__up)
         end
 
         local dist = (arg1.Position - npcCf.Position).Magnitude
-        if dist > 14 then
+        if dist > 12 then
             state._winterTravelStart = state._winterTravelStart or now
             if (now - state._winterTravelStart) > 12 then
                 state._winterTravelStart = nil
-                state.NextWinterAt = now + 10
+                state.NextWinterAt = now + 15
                 state.SetBusy(false, false)
                 return false
             end
@@ -80969,6 +80990,18 @@ Fruit_Fn_7790 = function(__up)
 
         state._winterTravelStart = nil
         state.SetBusy(true, false)
+        pcall(function()
+            arg1.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
+            local npcs = workspace:FindFirstChild("NPCs")
+            if npcs and not npcs:FindFirstChild("Blox Fruit Gacha") and not npcs:FindFirstChild("Zioles") then
+                local tEnd = os.clock() + 1.5
+                while os.clock() < tEnd and _G.AutoChristmasWinterRandom do
+                    if npcs:FindFirstChild("Blox Fruit Gacha") or npcs:FindFirstChild("Zioles") then break end
+                    task.wait(0.15)
+                end
+            end
+        end)
+
         state.NextWinterAt = now + 15
         state.Status("RandomCheck")
 
@@ -80999,7 +81032,7 @@ Fruit_Fn_7790 = function(__up)
             return true
         end
 
-        if type(checkRes) == "table" and checkRes.RequirementsMet == true then
+        if canRollWinter(checkRes) then
             state.Status("RandomBuy")
             local okBuy, buyOk, buyRes = pcall(function()
                 return rf:InvokeServer({
@@ -81026,7 +81059,7 @@ Fruit_Fn_7790 = function(__up)
 
         local okNow2, now2 = pcall(function() return workspace:GetServerTimeNow() end)
         if not okNow2 or type(now2) ~= "number" then now2 = os.time() end
-        state.NextWinterAt = math.max(tonumber(state.NextWinterAt) or 0, now2 + 15)
+        state.NextWinterAt = math.max(tonumber(state.NextWinterAt) or 0, now2 + (candy <= 0 and 60 or 15))
 
         if type(finalRes) == "table" then
             local cd = finalRes.Cooldown
