@@ -120274,8 +120274,14 @@ Hub_Main = function(__up)
                     stopSubFarms()
                     dsActiveSub = mode
                     if mode == "scale" then
+                        if getgenv then getgenv().SelectMaterial = "Dragon Scale" end
                         _G.SelectMaterial = "Dragon Scale"
                         SelectMaterial = "Dragon Scale"
+                        pcall(function()
+                            if type(MaterialMon) == "function" then
+                                MaterialMon("Dragon Scale")
+                            end
+                        end)
                         _G.AutoMaterial = true
                     elseif mode == "ember" then
                         _G.FarmBlazeEM = true
@@ -120334,6 +120340,17 @@ Hub_Main = function(__up)
                                     info.hasBlackBelt = true
                                 end
                             end
+                        end
+                    end)
+                    pcall(function()
+                        local env = (getgenv and getgenv()) or _G
+                        local cache = env and env.RealKidInventoryCache
+                        if type(cache) == "table" and type(cache.Materials) == "table" then
+                            local mats = cache.Materials
+                            info.scale = math.max(info.scale, tonumber(mats["Dragon Scale"]) or 0)
+                            info.ember = math.max(info.ember, tonumber(mats["Blaze Ember"]) or 0)
+                            info.egg = math.max(info.egg, tonumber(mats["Dragon Egg"]) or 0)
+                            info.bones = math.max(info.bones, tonumber(mats["Dinosaur Bones"]) or 0)
                         end
                     end)
                     return info
