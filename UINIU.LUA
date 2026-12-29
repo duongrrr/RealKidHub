@@ -254,7 +254,7 @@ end
 
 function Library:CreateWindow(o)
 	o = o or {}
-	local name = o.Name or "tâm siêu dâm hub"
+	local name = o.Name or "tâm sex hub"
 	local subtitle = o.Subtitle or "premium"
 	local themePair = Library.Themes[o.Theme or "Violet"] or Library.Themes.Violet
 	local accent = o.Accent or themePair[1]
@@ -1390,7 +1390,7 @@ function Library:CreateWindow(o)
 		if writefile then local ok, err = pcall(function()
 			if isfolder and makefolder and not isfolder("RealKidUi") then makefolder("RealKidUi") end
 			writefile(scaleConfigPath, tostring(preferredScale))
-		end); if not ok then warn("[tâm siêu dâm hub] Save scale failed", err) end end
+		end); if not ok then warn("[tâm sex hub] Save scale failed", err) end end
 	end)
 
 	local function attach(api, parent, scroller)
