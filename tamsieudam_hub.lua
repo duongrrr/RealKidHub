@@ -115549,6 +115549,359 @@ Hub_Main = function(__up)
         _R[636] = task.spawn
         _R[637] = Util_Fn_1615
         _R[636](_R[637])
+        do
+            local hopTab = _R[505]
+            local HttpService = game:GetService("HttpService")
+            local TeleportService = game:GetService("TeleportService")
+            local Lighting = game:GetService("Lighting")
+            local API_BASE = "https://realkidapi.online/api.php"
+            local visitedJobs = {}
+            visitedJobs[tostring(game.JobId or "")] = true
+
+            local hopTargets = {
+                { Name = "Full Moon", Queries = { "Full Moon 5/5" }, Type = "Moon" },
+                { Name = "Near Full Moon", Queries = { "Near Full Moon" }, Type = "Moon" },
+                { Name = "Mirage Island", Queries = { "Mirage Island", "MysticIsland" }, Type = "Island" },
+                { Name = "Kitsune Island", Queries = { "Kitsune Island", "KitsuneIsland" }, Type = "Island" },
+                { Name = "Prehistoric Island", Queries = { "Prehistoric Island", "PrehistoricIsland" }, Type = "Island" },
+                { Name = "Rip Indra", Queries = { "Rip_Indra", "rip_indra", "rip_indra True Form" }, Type = "Boss" },
+                { Name = "Dough King", Queries = { "Dough King" }, Type = "Boss" },
+                { Name = "Cake Prince", Queries = { "Cake Prince" }, Type = "Boss" },
+                { Name = "Cake Queen", Queries = { "Cake Queen" }, Type = "Boss" },
+                { Name = "Soul Reaper", Queries = { "Soul Reaper" }, Type = "Boss" },
+                { Name = "Tyrant of the Skies", Queries = { "Tyrant of the Skies", "Tyrant of Skies" }, Type = "Boss" },
+                { Name = "Darkbeard", Queries = { "Darkbeard" }, Type = "Boss" },
+                { Name = "Cursed Captain", Queries = { "Cursed Captain" }, Type = "Boss" },
+                { Name = "Elite Hunter", Queries = { "Diablo", "Deandre", "Urban" }, Type = "Boss" },
+                { Name = "Factory Raid", Queries = { "Core", "Factory Core" }, Type = "Boss" },
+                { Name = "Pirate Raid", Queries = { "Pirate Raid" }, Type = "Raid" },
+                { Name = "Haki Colors", Queries = { "Snow White", "Pure Red", "Winter Sky" }, Type = "Dealer" },
+                { Name = "Legendary Swords", Queries = { "Shizu", "Oroshi", "Saishi" }, Type = "Dealer" },
+                { Name = "Fruits", Queries = { "AllFruits" }, Type = "Fruit" },
+                { Name = "Berries", Queries = { "Berries", "Pink Pig Berry", "Red Cherry Berry", "White Cloud Berry" }, Type = "Berry" },
+                { Name = "Server 4 Hours", Queries = { "Server 4 Hours" }, Type = "Uptime" },
+                { Name = "God's Chalice", Queries = { "God's Chalice" }, Type = "Item" },
+                { Name = "Sweet Chalice", Queries = { "Sweet Chalice" }, Type = "Item" },
+                { Name = "Fist of Darkness", Queries = { "Fist of Darkness" }, Type = "Item" },
+            }
+            local hopTargetMap = {}
+            local hopTargetNames = {}
+            for _, t in ipairs(hopTargets) do
+                hopTargetMap[t.Name] = t
+                table.insert(hopTargetNames, t.Name)
+            end
+            _G.AutoHopApiTarget = _G.AutoHopApiTarget or "Full Moon"
+
+            hopTab:Section("Auto Hop Server (RealKid API)")
+            local hopStatus = hopTab:AddParagraph({
+                Title = "Auto Hop Status",
+                Text = "Sẵn sàng | Chọn mục tiêu rồi bấm Hop Ngay hoặc bật Auto Hop Mục Tiêu",
+            })
+            local function setHopStatus(msg)
+                pcall(function()
+                    if hopStatus then
+                        if type(hopStatus.SetText) == "function" then hopStatus:SetText(msg)
+                        elseif type(hopStatus.Set) == "function" then hopStatus:Set(msg) end
+                    end
+                end)
+            end
+
+            local function httpGetJson(url)
+                local body = nil
+                local reqFn = request or http_request or (syn and syn.request) or (fluxus and fluxus.request) or (http and http.request)
+                if type(reqFn) == "function" then
+                    local ok, res = pcall(reqFn, { Url = url, Method = "GET" })
+                    if ok and type(res) == "table" and type(res.Body) == "string" then
+                        body = res.Body
+                    end
+                end
+                if not body then
+                    local ok, res = pcall(function() return game:HttpGet(url) end)
+                    if ok and type(res) == "string" then
+                        body = res
+                    end
+                end
+                if not body or body == "" then return nil end
+                local okJ, decoded = pcall(function() return HttpService:JSONDecode(body) end)
+                if okJ and type(decoded) == "table" then return decoded end
+                return nil
+            end
+
+            local function checkTargetInCurrentServer(targetName)
+                local cfg = hopTargetMap[targetName]
+                if not cfg then return false end
+                local found = false
+                pcall(function()
+                    if cfg.Type == "Moon" then
+                        local sky = Lighting:FindFirstChildOfClass("Sky")
+                        local tex = sky and tostring(sky.MoonTextureId or "") or ""
+                        if targetName == "Full Moon" and tex:find("9709149431") then
+                            found = true
+                        elseif targetName == "Near Full Moon" and (tex:find("9709149431") or tex:find("9709149052")) then
+                            found = true
+                        end
+                    elseif cfg.Type == "Island" then
+                        local wo = workspace:FindFirstChild("_WorldOrigin")
+                        local locs = wo and wo:FindFirstChild("Locations")
+                        local map = workspace:FindFirstChild("Map")
+                        for _, q in ipairs(cfg.Queries) do
+                            if (locs and locs:FindFirstChild(q)) or (map and map:FindFirstChild(q)) then
+                                found = true
+                                break
+                            end
+                        end
+                    elseif cfg.Type == "Boss" then
+                        local enemies = workspace:FindFirstChild("Enemies")
+                        local repl = replicated or game:GetService("ReplicatedStorage")
+                        for _, q in ipairs(cfg.Queries) do
+                            if (enemies and enemies:FindFirstChild(q)) or (repl and repl:FindFirstChild(q)) then
+                                found = true
+                                break
+                            end
+                        end
+                    elseif cfg.Type == "Dealer" then
+                        local repl = replicated or game:GetService("ReplicatedStorage")
+                        local remotes = repl and repl:FindFirstChild("Remotes")
+                        local comm = remotes and remotes:FindFirstChild("CommF_")
+                        if comm then
+                            local cmd = (targetName == "Legendary Swords") and "LegendarySwordDealer" or "ColorsDealer"
+                            local ok, res = pcall(function() return comm:InvokeServer(cmd, "1") end)
+                            if ok and res and table.find(cfg.Queries, tostring(res)) then
+                                found = true
+                            end
+                        end
+                    end
+                end)
+                return found
+            end
+
+            local function fetchPublicServers(sortOrder)
+                local url = "https://games.roblox.com/v1/games/" .. tostring(game.PlaceId) .. "/servers/Public?sortOrder=" .. (sortOrder or "Asc") .. "&limit=100"
+                local data = httpGetJson(url)
+                local list = {}
+                if data and type(data.data) == "table" then
+                    for _, srv in ipairs(data.data) do
+                        if type(srv) == "table" and srv.id and srv.playing and srv.maxPlayers and srv.playing < srv.maxPlayers then
+                            local jid = tostring(srv.id)
+                            if not visitedJobs[jid] then
+                                table.insert(list, srv)
+                            end
+                        end
+                    end
+                end
+                return list
+            end
+
+            local function teleportToJob(jobId, label)
+                if not jobId or jobId == "" then return false end
+                visitedJobs[tostring(jobId)] = true
+                setHopStatus("Đang vào server (" .. tostring(label or "Hop") .. "): " .. tostring(jobId):sub(1, 8) .. "...")
+                local lp = plr or game:GetService("Players").LocalPlayer
+                local ok = pcall(function()
+                    TeleportService:TeleportToPlaceInstance(game.PlaceId, tostring(jobId), lp)
+                end)
+                return ok
+            end
+
+            local function hopForTarget(targetName)
+                local cfg = hopTargetMap[targetName]
+                if not cfg then
+                    setHopStatus("Mục tiêu không hợp lệ: " .. tostring(targetName))
+                    return false
+                end
+                setHopStatus("Đang quét RealKid API cho: " .. targetName .. "...")
+                local candidates = {}
+                local seen = {}
+                for _, q in ipairs(cfg.Queries) do
+                    local enc = HttpService:UrlEncode(q)
+                    local url = API_BASE .. "?placeId=" .. tostring(game.PlaceId) .. "&target=" .. enc
+                    local rows = httpGetJson(url)
+                    if type(rows) == "table" then
+                        local items = type(rows.data) == "table" and rows.data or rows
+                        for _, row in ipairs(items) do
+                            if type(row) == "table" then
+                                local jid = tostring(row.jobId or row.job_id or row.JobId or row.id or "")
+                                if jid ~= "" and not visitedJobs[jid] and not seen[jid] then
+                                    seen[jid] = true
+                                    table.insert(candidates, jid)
+                                end
+                            end
+                        end
+                    end
+                end
+                if #candidates > 0 then
+                    return teleportToJob(candidates[1], targetName .. " [API: " .. #candidates .. " sv]")
+                end
+                -- Fallback to random public server if API has no active server right now
+                setHopStatus("API chưa có server " .. targetName .. " -> Hop server thường...")
+                local pub = fetchPublicServers("Asc")
+                if #pub > 0 then
+                    local pick = pub[math.random(1, math.min(#pub, 15))]
+                    return teleportToJob(pick.id, targetName .. " [Public]")
+                end
+                setHopStatus("Không tìm thấy server khả dụng cho " .. targetName)
+                return false
+            end
+
+            local _, targetDropCfg = _R[501](52379004, "Dropdown", {
+                Text = "Mục tiêu Hop (RealKid API)",
+                Description = "Chọn Boss / Sự kiện / Đảo / Dealer cần tìm server",
+                Options = hopTargetNames,
+                MultiSelect = false,
+                Default = "Full Moon",
+                Flag = "AutoHopApiTarget",
+                Callback = function(v)
+                    _G.AutoHopApiTarget = v
+                    setHopStatus("Đã chọn mục tiêu: " .. tostring(v))
+                end,
+            })
+            hopTab:Dropdown(targetDropCfg)
+
+            hopTab:Button({
+                Name = "Hop Mục Tiêu Ngay",
+                Desc = "Tìm server có mục tiêu đã chọn qua RealKid API và dịch chuyển ngay",
+                Callback = function()
+                    task.spawn(function()
+                        hopForTarget(_G.AutoHopApiTarget or "Full Moon")
+                    end)
+                end,
+            })
+
+            local _, autoHopLoopCfg = _R[501](52379004, "Toggle", {
+                Text = "Auto Hop Mục Tiêu",
+                Description = "Tự kiểm tra server hiện tại, nếu chưa có mục tiêu sẽ tự hop liên tục cho tới khi gặp",
+                Default = false,
+                Flag = "AutoHopApiLoop",
+                Callback = function(v)
+                    _G.AutoHopApiLoop = v
+                    if not v then
+                        setHopStatus("Đã tắt Auto Hop Mục Tiêu")
+                    end
+                end,
+            })
+            hopTab:Toggle(autoHopLoopCfg)
+
+            local _, buyHakiCfg = _R[501](52379004, "Toggle", {
+                Text = "Auto Mua Haki Màu (Khi Hop)",
+                Description = "Tự động mua Haki màu (Snow White / Pure Red / Winter Sky) nếu gặp trong server",
+                Default = false,
+                Flag = "AutoHopBuyHaki",
+                Callback = function(v) _G.AutoHopBuyHaki = v end,
+            })
+            hopTab:Toggle(buyHakiCfg)
+
+            local _, buySwordCfg = _R[501](52379004, "Toggle", {
+                Text = "Auto Mua Kiếm Huyền Thoại (Khi Hop)",
+                Description = "Tự động mua Shizu / Oroshi / Saishi từ Legendary Sword Dealer nếu gặp",
+                Default = false,
+                Flag = "AutoHopBuySword",
+                Callback = function(v) _G.AutoHopBuySword = v end,
+            })
+            hopTab:Toggle(buySwordCfg)
+
+            hopTab:Section("Server Tools (RealKid Hop)")
+            hopTab:Button({
+                Name = "Hop Server Ngẫu Nhiên",
+                Desc = "Chuyển sang 1 server ngẫu nhiên chưa ghé",
+                Callback = function()
+                    task.spawn(function()
+                        setHopStatus("Đang tìm server ngẫu nhiên...")
+                        local pub = fetchPublicServers("Desc")
+                        if #pub > 0 then
+                            local pick = pub[math.random(1, #pub)]
+                            teleportToJob(pick.id, "Random")
+                        else
+                            setHopStatus("Không lấy được danh sách server công khai")
+                        end
+                    end)
+                end,
+            })
+            hopTab:Button({
+                Name = "Hop Server Ít Người Nhất",
+                Desc = "Chuyển sang server ít người chơi nhất",
+                Callback = function()
+                    task.spawn(function()
+                        setHopStatus("Đang tìm server ít người nhất...")
+                        local pub = fetchPublicServers("Asc")
+                        if #pub > 0 then
+                            teleportToJob(pub[1].id, "Ít người (" .. tostring(pub[1].playing) .. "/" .. tostring(pub[1].maxPlayers) .. ")")
+                        else
+                            setHopStatus("Không lấy được danh sách server ít người")
+                        end
+                    end)
+                end,
+            })
+            hopTab:Button({
+                Name = "Rejoin Server Hiện Tại",
+                Desc = "Vào lại đúng server đang đứng",
+                Callback = function()
+                    pcall(function()
+                        local lp = plr or game:GetService("Players").LocalPlayer
+                        TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, lp)
+                    end)
+                end,
+            })
+            hopTab:Button({
+                Name = "Copy Job ID",
+                Desc = "Sao chép Job ID server hiện tại vào clipboard",
+                Callback = function()
+                    pcall(function()
+                        if type(setclipboard) == "function" then
+                            setclipboard(tostring(game.JobId))
+                            setHopStatus("Đã copy Job ID: " .. tostring(game.JobId))
+                        end
+                    end)
+                end,
+            })
+            hopTab:Button({
+                Name = "Xóa Lịch Sử Server Đã Ghé",
+                Desc = "Cho phép hop lại các server đã từng ghé qua",
+                Callback = function()
+                    visitedJobs = {}
+                    visitedJobs[tostring(game.JobId or "")] = true
+                    setHopStatus("Đã xóa lịch sử server đã ghé!")
+                end,
+            })
+
+            task.spawn(function()
+                while task.wait(5) do
+                    if _G.AutoHopBuyHaki then
+                        pcall(function()
+                            local repl = replicated or game:GetService("ReplicatedStorage")
+                            local remotes = repl and repl:FindFirstChild("Remotes")
+                            local comm = remotes and remotes:FindFirstChild("CommF_")
+                            if comm then
+                                local ok, color = pcall(function() return comm:InvokeServer("ColorsDealer", "1") end)
+                                if ok and color and table.find({ "Snow White", "Pure Red", "Winter Sky" }, tostring(color)) then
+                                    pcall(function() comm:InvokeServer("ColorsDealer", "2") end)
+                                end
+                            end
+                        end)
+                    end
+                    if _G.AutoHopBuySword then
+                        pcall(function()
+                            local repl = replicated or game:GetService("ReplicatedStorage")
+                            local remotes = repl and repl:FindFirstChild("Remotes")
+                            local comm = remotes and remotes:FindFirstChild("CommF_")
+                            if comm then
+                                local ok, sw = pcall(function() return comm:InvokeServer("LegendarySwordDealer", "1") end)
+                                if ok and sw and table.find({ "Shizu", "Oroshi", "Saishi" }, tostring(sw)) then
+                                    pcall(function() comm:InvokeServer("LegendarySwordDealer", "2") end)
+                                end
+                            end
+                        end)
+                    end
+                    if _G.AutoHopApiLoop then
+                        local target = _G.AutoHopApiTarget or "Full Moon"
+                        if checkTargetInCurrentServer(target) then
+                            setHopStatus("Đã tìm thấy " .. target .. " trong server hiện tại! Dừng hop.")
+                        else
+                            hopForTarget(target)
+                        end
+                    end
+                end
+            end)
+        end
         _R[636] = _R[98].SecretQuestTab
         _R[636], _R[637] = _R[636].Section, _R[636]
         _R[636](_R[637], "Secret Quest Sea 1")
