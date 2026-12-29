@@ -79832,11 +79832,10 @@ Fruit_Fn_10576 = function(__up)
 end
 
 Fruit_Fn_1132 = function()
-    local r2, r3, r4
-    r2 = replicated.Modules["Net"]["RF/GachaNetworkRF"]
-    r2, r3 = r2.InvokeServer, r2
-    r4 = { Context = "Purchase", BoxName = "ZiolesGacha" }
-    r2(r3, r4)
+    pcall(function()
+        local rf = replicated.Modules["Net"]["RF/GachaNetworkRF"]
+        rf:InvokeServer({ Context = "Purchase", BoxName = "ZiolesGacha", SpokeNPC = "Blox Fruit Gacha" })
+    end)
     return
 end
 
@@ -80852,183 +80851,192 @@ Fruit_Fn_7129 = function(__up)
 end
 
 Fruit_Fn_7790 = function(__up)
-    return function(arg1)
-        local r2, r3, r4, r5, r6, r7
-        if _G.AutoChristmasWinterRandom then
-            r2 = workspace
-            r2, r3 = r2.GetServerTimeNow, r2
-            r2 = r2(r3)
-            r3 = __up[1][1].NextWinterAt
-            if not r3 then
-                r3 = 0
-            end
-            if r2 < r3 then
-                return false
-            else
-                r3 = GetM
-                r3 = r3("Candy")
-                if r3 < 250 then
-                    __up[1][1].NextWinterAt = r2 + 3
-                    return false
-                else
-                    r3 = GetNpcCFrame
-                    r3 = r3("Blox Fruit Gacha")
-                    if r3 then
-                        r4 = __up[1][1].SetBusy
-                        r4(true, false)
-                        r4 = __up[1][1].Status
-                        r4("RandomTravel")
-                        if (arg1.Position - r3.Position).Magnitude > 8 then
-                            r2 = r3
-                            r3 = _tp
-                            r4 = CFrame.new
-                            r4 = r4(0, 0, 5)
-                            r3(r2 * r4)
-                            return true
-                        else
-                            __up[1][1].NextWinterAt = r2 + 3
-                            r3 = __up[1][1].Status
-                            r3("RandomCheck")
-                            r3 = replicated.Modules["Net"]["RF/GachaNetworkRF"]
-                            r4 = r3
-                            r4, r5 = r4.InvokeServer, r4
-                            r6 = {
-                                Context = "Check",
-                                BoxName = "Winter26Gacha",
-                                SpokeNPC = "Blox Fruit Gacha",
-                            }
-                            r4 = r4(r5, r6)
-                            if _G.AutoChristmasWinterRandom then
-                                r2 = r3
-                                r3 = r4
-                                r4 = type
-                                r4 = r4(r3)
-                                if r4 == "table" then
-                                    if r3.RequirementsMet == true then
-                                        r4 = __up[1][1].Status
-                                        r4("RandomBuy")
-                                        r4 = r2
-                                        r4, r5 = r4.InvokeServer, r4
-                                        r6 = { Context = "Purchase", BoxName = "Winter26Gacha" }
-                                        r4, r5 = r4(r5, r6)
-                                        r6 = type
-                                        r6 = r6(r5)
-                                        if r6 == "table" then
-                                            r3 = r5
-                                        end
-                                        if r4 then
-                                            r2, r3 = r2.InvokeServer, r2
-                                            r4 = {
-                                                Context = "Check",
-                                                BoxName = "Winter26Gacha",
-                                                SpokeNPC = "Blox Fruit Gacha",
-                                            }
-                                            r2 = r2(r3, r4)
-                                        else
-                                            r2 = r3
-                                        end
-                                    else
-                                        r2 = r3
-                                    end
-                                else
-                                    r2 = r3
-                                end
-                                r3 = workspace
-                                r3, r4 = r3.GetServerTimeNow, r3
-                                r3 = r3(r4)
-                                r6 = math.max
-                                r7 = __up[1][1].NextWinterAt
-                                r6 = r6(r7, r3 + 3)
-                                __up[1][1].NextWinterAt = r6
-                                r4 = type
-                                r4 = r4(r2)
-                                r4 = r4 == "table"
-                                if r4 then
-                                    r4 = r2.Cooldown
-                                end
-                                r5 = type
-                                r5 = r5(r2)
-                                r5 = r5 == "table"
-                                if r5 then
-                                    r5 = r2.Keys
-                                    if r5 then
-                                        r5 = r2.Keys["Silver"]
-                                    else
-                                    end
-                                end
-                                r6 = type
-                                r6 = r6(r4)
-                                if r6 == "table" then
-                                    if r2.ErrorMessage ~= "You need to be next to the gacha to do that." then
-                                        r2 = r3
-                                        r3 = r5
-                                        if r4.RequirementMet == false then
-                                            local _pc10
-                                            if r3 then
-                                                _pc10 = 12700409
-                                            else
-                                                _pc10 = 12700352
-                                            end
-                                            while _pc10 do
-                                                if _pc10 == 12700352 then
-                                                    r3 = r4
-                                                    _pc10 = 12700430
-                                                elseif _pc10 == 12700409 then
-                                                    r3, r4 = r4, r3
-                                                    if r4.RequirementMet == true then
-                                                        break
-                                                    else
-                                                        _pc10 = 12700430
-                                                    end
-                                                elseif _pc10 == 12700430 then
-                                                    r4 = tonumber
-                                                    r5 = r3.TimeEnds
-                                                    r4 = r4(r5)
-                                                    if r4 then
-                                                        _pc10 = 12700368
-                                                    else
-                                                        _pc10 = 12700379
-                                                    end
-                                                elseif _pc10 == 12700379 then
-                                                    r4 = 0
-                                                    _pc10 = 12700368
-                                                elseif _pc10 == 12700368 then
-                                                    if r4 > r2 then
-                                                        _pc10 = 12700372
-                                                    else
-                                                        break
-                                                    end
-                                                elseif _pc10 == 12700372 then
-                                                    r5 = r3
-                                                    r5 = r5.TimeEnds
-                                                    __up[1][1].NextWinterAt = r5
-                                                    break
-                                                else
-                                                    break
-                                                end
-                                            end
-                                        else
-                                        end
-                                    end
-                                end
-                                r2 = __up[1][1].SetBusy
-                                r2(false, false)
-                                return true
-                            else
-                                r2 = __up[1][1].SetBusy
-                                r2(false, false)
-                                return true
-                            end
+    local function getCandyCount()
+        local best = 0
+        if type(GetM) == "function" then
+            local ok1, c1 = pcall(GetM, "Candy")
+            if ok1 and tonumber(c1) and tonumber(c1) > best then best = tonumber(c1) end
+            local ok2, c2 = pcall(GetM, "Candies")
+            if ok2 and tonumber(c2) and tonumber(c2) > best then best = tonumber(c2) end
+        end
+        pcall(function()
+            local lp = plr or (game:GetService("Players").LocalPlayer)
+            if lp then
+                local data = lp:FindFirstChild("Data")
+                if data then
+                    for _, k in ipairs({ "Candies", "Candy", "WinterCandy", "HolidayCandy" }) do
+                        local v = data:FindFirstChild(k)
+                        if v and tonumber(v.Value) and tonumber(v.Value) > best then
+                            best = tonumber(v.Value)
                         end
-                    else
-                        __up[1][1].NextWinterAt = r2 + 3
-                        return false
+                    end
+                end
+                for _, k in ipairs({ "Candies", "Candy" }) do
+                    local a = lp:GetAttribute(k)
+                    if tonumber(a) and tonumber(a) > best then
+                        best = tonumber(a)
                     end
                 end
             end
-        else
+        end)
+        return best
+    end
+
+    local function getGachaRemote()
+        local ok, rf = pcall(function()
+            local mods = replicated and replicated:FindFirstChild("Modules")
+            local net = mods and mods:FindFirstChild("Net")
+            return net and net:FindFirstChild("RF/GachaNetworkRF")
+        end)
+        if ok then return rf end
+        return nil
+    end
+
+    return function(arg1)
+        local state = __up[1][1]
+        if not _G.AutoChristmasWinterRandom then
+            state._winterTravelStart = nil
             return false
         end
+        if not arg1 then
+            state.SetBusy(false, false)
+            return false
+        end
+
+        local okNow, now = pcall(function() return workspace:GetServerTimeNow() end)
+        if not okNow or type(now) ~= "number" then now = os.time() end
+
+        local nextAt = tonumber(state.NextWinterAt) or 0
+        if now < nextAt then
+            return false
+        end
+
+        local candy = getCandyCount()
+        if candy < 250 then
+            state._winterTravelStart = nil
+            state.NextWinterAt = now + 3
+            state.SetBusy(false, false)
+            return false
+        end
+
+        local npcCf = type(GetNpcCFrame) == "function" and GetNpcCFrame("Blox Fruit Gacha") or nil
+        if not npcCf then
+            state._winterTravelStart = nil
+            state.NextWinterAt = now + 3
+            state.SetBusy(false, false)
+            return false
+        end
+
+        local dist = (arg1.Position - npcCf.Position).Magnitude
+        if dist > 14 then
+            state._winterTravelStart = state._winterTravelStart or now
+            if (now - state._winterTravelStart) > 12 then
+                state._winterTravelStart = nil
+                state.NextWinterAt = now + 5
+                state.SetBusy(false, false)
+                return false
+            end
+            state.SetBusy(true, false)
+            state.Status("RandomTravel")
+            pcall(_tp, npcCf * CFrame.new(0, 0, 3.5))
+            return true
+        end
+
+        state._winterTravelStart = nil
+        state.SetBusy(true, false)
+        state.NextWinterAt = now + 3
+        state.Status("RandomCheck")
+
+        local rf = getGachaRemote()
+        if not rf then
+            state.NextWinterAt = now + 5
+            state.SetBusy(false, false)
+            return false
+        end
+
+        local okCheck, checkRes = pcall(function()
+            return rf:InvokeServer({
+                Context = "Check",
+                BoxName = "Winter26Gacha",
+                SpokeNPC = "Blox Fruit Gacha",
+            })
+        end)
+
+        if not _G.AutoChristmasWinterRandom then
+            state.SetBusy(false, false)
+            return false
+        end
+
+        if not okCheck then
+            state.NextWinterAt = now + 5
+            state.SetBusy(false, false)
+            return false
+        end
+
+        local finalRes = checkRes
+        if type(checkRes) == "table" and checkRes.ErrorMessage == "You need to be next to the gacha to do that." then
+            pcall(_tp, npcCf * CFrame.new(0, 0, 2.5))
+            state.NextWinterAt = now + 1.5
+            state.SetBusy(false, false)
+            return true
+        end
+
+        local shouldBuy = (type(checkRes) == "table" and checkRes.RequirementsMet == true)
+        if shouldBuy then
+            state.Status("RandomBuy")
+            local okBuy, buyOk, buyRes = pcall(function()
+                return rf:InvokeServer({
+                    Context = "Purchase",
+                    BoxName = "Winter26Gacha",
+                    SpokeNPC = "Blox Fruit Gacha",
+                })
+            end)
+            if (not okBuy) or (buyOk == false and type(buyRes) ~= "table") then
+                okBuy, buyOk, buyRes = pcall(function()
+                    return rf:InvokeServer({
+                        Context = "Purchase",
+                        BoxName = "Winter26Gacha",
+                    })
+                end)
+            end
+            if okBuy and type(buyRes) == "table" then
+                finalRes = buyRes
+            end
+            if okBuy and buyOk then
+                local okPost, postRes = pcall(function()
+                    return rf:InvokeServer({
+                        Context = "Check",
+                        BoxName = "Winter26Gacha",
+                        SpokeNPC = "Blox Fruit Gacha",
+                    })
+                end)
+                if okPost and type(postRes) == "table" then
+                    finalRes = postRes
+                end
+            end
+        end
+
+        local okNow2, now2 = pcall(function() return workspace:GetServerTimeNow() end)
+        if not okNow2 or type(now2) ~= "number" then now2 = os.time() end
+        state.NextWinterAt = math.max(tonumber(state.NextWinterAt) or 0, now2 + 4)
+
+        if type(finalRes) == "table" then
+            local cd = finalRes.Cooldown
+            local silver = type(finalRes.Keys) == "table" and finalRes.Keys["Silver"] or nil
+            if type(cd) == "table" and finalRes.ErrorMessage ~= "You need to be next to the gacha to do that." then
+                if cd.RequirementMet == false then
+                    if not (type(silver) == "table" and silver.RequirementMet == true) then
+                        local endsAt = tonumber(cd.TimeEnds) or 0
+                        if endsAt > now2 then
+                            state.NextWinterAt = endsAt
+                        end
+                    end
+                end
+            end
+        end
+
+        state.SetBusy(false, false)
+        return false
     end
 end
 
@@ -81621,11 +81629,10 @@ OnBtn_OpenFruitShop = function(__up)
 end
 
 OnBtn_RandomFruits = function()
-    local r2, r3, r4
-    r2 = replicated.Modules["Net"]["RF/GachaNetworkRF"]
-    r2, r3 = r2.InvokeServer, r2
-    r4 = { Context = "Purchase", BoxName = "ZiolesGacha" }
-    r2(r3, r4)
+    pcall(function()
+        local rf = replicated.Modules["Net"]["RF/GachaNetworkRF"]
+        rf:InvokeServer({ Context = "Purchase", BoxName = "ZiolesGacha", SpokeNPC = "Blox Fruit Gacha" })
+    end)
     return
 end
 
