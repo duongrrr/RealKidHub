@@ -120675,26 +120675,57 @@ Hub_Main = function(__up)
                     end
                     local curY = root.Position.Y
                     local dy = flyY - curY
-                    if drivenByCtrl or root.Anchored then
-                        cleanupRoot(root)
-                        if math.abs(dy) > 0.25 then
-                            local okPivot = pcall(function()
-                                boat:PivotTo(boat:GetPivot() + Vector3.new(0, dy, 0))
-                            end)
-                            if not okPivot then
-                                root.CFrame = root.CFrame + Vector3.new(0, dy, 0)
-                            end
-                            if hrp and not seat then
-                                hrp.CFrame = hrp.CFrame + Vector3.new(0, dy, 0)
+                    -- Override any existing BodyPosition/AlignPosition on the boat so it targets flyY
+                    for _, desc in ipairs(boat:GetDescendants()) do
+                        if desc.Name ~= "_HubFlyBoatBV" and desc.Name ~= "_HubFlyBoatBG" then
+                            if desc:IsA("BodyPosition") then
+                                local p = desc.Position
+                                if math.abs(p.Y - flyY) > 0.5 then
+                                    desc.Position = Vector3.new(p.X, flyY, p.Z)
+                                end
+                            elseif desc:IsA("AlignPosition") then
+                                pcall(function()
+                                    if desc.Mode == Enum.PositionAlignmentMode.OneAttachment then
+                                        local p = desc.Position
+                                        if math.abs(p.Y - flyY) > 0.5 then
+                                            desc.Position = Vector3.new(p.X, flyY, p.Z)
+                                        end
+                                    end
+                                end)
                             end
                         end
+                    end
+                    -- Lift CFrame / PivotTo (works for Anchored & CFrame-driven BoatController v31)
+                    if math.abs(dy) > 0.25 then
+                        local okPivot = pcall(function()
+                            boat:PivotTo(boat:GetPivot() + Vector3.new(0, dy, 0))
+                        end)
+                        if not okPivot then
+                            root.CFrame = root.CFrame + Vector3.new(0, dy, 0)
+                        end
+                        if hrp and hrp.Position.Y < flyY - 5 then
+                            pcall(function()
+                                hrp.CFrame = hrp.CFrame + Vector3.new(0, dy, 0)
+                            end)
+                        end
+                    end
+                    -- If root is NOT anchored (like PirateGrandBrigade PP=VehicleSeat, Anch=false),
+                    -- ALSO apply Y-only BodyVelocity + BodyGyro so gravity/water doesn't pull it back down!
+                    if root.Anchored then
+                        cleanupRoot(root)
                         return
                     end
+                    pcall(function()
+                        local v = root.AssemblyLinearVelocity
+                        if v.Y < 0 then
+                            root.AssemblyLinearVelocity = Vector3.new(v.X, 0, v.Z)
+                        end
+                    end)
                     local bv = root:FindFirstChild("_HubFlyBoatBV")
                     if not bv then
                         bv = Instance.new("BodyVelocity")
                         bv.Name = "_HubFlyBoatBV"
-                        bv.P = 1250
+                        bv.P = 5000
                         bv.Parent = root
                     end
                     local bg = root:FindFirstChild("_HubFlyBoatBG")
@@ -120707,11 +120738,11 @@ Hub_Main = function(__up)
                         bg.Parent = root
                     end
                     local pos = root.Position
-                    local dyVel = math.clamp(dy * 6, -80, 120)
+                    local dyVel = math.clamp((flyY - pos.Y) * 8, -80, 120)
                     local look = root.CFrame.LookVector
                     local flatLook = Vector3.new(look.X, 0, look.Z)
                     if flatLook.Magnitude > 0.01 then flatLook = flatLook.Unit else flatLook = Vector3.new(0, 0, -1) end
-                    if _G.SailBoats then
+                    if _G.SailBoats or drivenByCtrl then
                         bv.MaxForce = Vector3.new(0, 1e9, 0)
                         bv.Velocity = Vector3.new(0, dyVel, 0)
                     else
@@ -120730,8 +120761,10 @@ Hub_Main = function(__up)
             end
             pcall(function() rs:UnbindFromRenderStep("_HubFlyBoatLift") end)
             pcall(function()
-                rs:BindToRenderStep("_HubFlyBoatLift", Enum.RenderPriority.Last.Value, applyFlyBoat)
+                rs:BindToRenderStep("_HubFlyBoatLift", 2147483647, applyFlyBoat)
             end)
+            pcall(function() rs.RenderStepped:Connect(applyFlyBoat) end)
+            pcall(function() rs.Stepped:Connect(applyFlyBoat) end)
             rs.Heartbeat:Connect(applyFlyBoat)
         end)
         _R[540] = _R[511]

@@ -2656,6 +2656,36 @@ function Library:CreateWindow(o)
 							end
 						end
 						add("Boat: SeatPart=" .. seatStr .. " | DrivenBoat=" .. drivenStr)
+						pcall(function()
+							if bcMod then
+								local okBC, bc = pcall(require, bcMod)
+								if okBC and bc then
+									if type(bc.getDrivenBoat) == "function" then
+										local okDB, db = pcall(bc.getDrivenBoat)
+										if okDB and db and db.PrimaryPart then
+											local movers = {}
+											for _, ch in ipairs(db.PrimaryPart:GetChildren()) do
+												if ch:IsA("BodyMover") or ch:IsA("Constraint") or ch:IsA("LinearVelocity") or ch:IsA("AlignPosition") or ch:IsA("AlignOrientation") or ch:IsA("VectorForce") then
+													table.insert(movers, ch.Name .. ":" .. ch.ClassName)
+												end
+											end
+											add("BoatMovers: " .. (#movers > 0 and table.concat(movers, ", ") or "none"))
+										end
+									end
+									if type(bc.getSailing) == "function" then
+										local okS, s = pcall(bc.getSailing)
+										if okS and type(s) == "table" then
+											local keys = {}
+											for k, v in pairs(s) do
+												table.insert(keys, tostring(k) .. "=" .. tostring(v))
+											end
+											table.sort(keys)
+											add("BoatSailing: " .. table.concat(keys, ", "))
+										end
+									end
+								end
+							end
+						end)
 					end)
 				end)
 
