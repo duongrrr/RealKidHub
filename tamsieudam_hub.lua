@@ -36064,7 +36064,6 @@ SeaEvent_Fn_3161 = function(__up)
                                                             end
                                                         elseif _pc9 == 12704195 then
                                                             __up[9][1].side = r38
-                                                            v17 = table.pack(v17(v18, v19, v20, v21, v22, v23, v24, v25, v26, v27, v28, v29, v30, v31, v32, v33, v34, v35, v36, table.unpack(v37, 1, v37.n)))
                                                             _pc9 = 12703726
                                                         elseif _pc9 == 12704232 then
                                                             if v27 >= __up[9][1].reverseUntil then
@@ -120555,7 +120554,7 @@ Hub_Main = function(__up)
         _R[532], _R[533] = _R[532].Toggle, _R[532]
         _R[534] = {
             Text = "Fly Boat (Sea Event)",
-            Description = "Thuyền bay lơ lửng trên mặt biển khi dùng sự kiện Sea (né sóng, đá & cá)",
+            Description = "Thuyền bay lơ lửng trên mặt biển khi dùng sự kiện Sea (hỗ trợ BoatController v31, né sóng, đá & cá)",
             Default = false,
             Flag = "FlyBoatSea",
             Callback = function(v)
@@ -120565,11 +120564,15 @@ Hub_Main = function(__up)
                         local lp = plr or game:GetService("Players").LocalPlayer
                         local hum = lp and lp.Character and lp.Character:FindFirstChildOfClass("Humanoid")
                         local seat = hum and hum.SeatPart
-                        if seat then
-                            local bv = seat:FindFirstChild("_HubFlyBoatBV")
-                            if bv then bv:Destroy() end
-                            local bg = seat:FindFirstChild("_HubFlyBoatBG")
-                            if bg then bg:Destroy() end
+                        local boat = seat and seat:FindFirstAncestorOfClass("Model")
+                        local targets = { seat, boat and boat.PrimaryPart }
+                        for _, t in ipairs(targets) do
+                            if t then
+                                local bv = t:FindFirstChild("_HubFlyBoatBV")
+                                if bv then bv:Destroy() end
+                                local bg = t:FindFirstChild("_HubFlyBoatBG")
+                                if bg then bg:Destroy() end
+                            end
                         end
                     end)
                 end
@@ -120579,78 +120582,157 @@ Hub_Main = function(__up)
         _R[532](_R[533], _R[537])
         task.spawn(function()
             local rs = game:GetService("RunService")
-            local flyY = 55
-            local lastSeat = nil
-            rs.Heartbeat:Connect(function()
+            local repl = game:GetService("ReplicatedStorage")
+            local flyY = 95
+            local lastRoot = nil
+            local boatCtrl = nil
+            local boatCtrlChecked = false
+            local function getBoatCtrl()
+                if not boatCtrlChecked then
+                    boatCtrlChecked = true
+                    pcall(function()
+                        local controllers = repl:FindFirstChild("Controllers")
+                        local mod = controllers and controllers:FindFirstChild("BoatController")
+                        if mod then boatCtrl = require(mod) end
+                    end)
+                end
+                return boatCtrl
+            end
+            local function cleanupRoot(r)
+                if r and r.Parent then
+                    pcall(function()
+                        local bv = r:FindFirstChild("_HubFlyBoatBV")
+                        if bv then bv:Destroy() end
+                        local bg = r:FindFirstChild("_HubFlyBoatBG")
+                        if bg then bg:Destroy() end
+                    end)
+                end
+            end
+            local function getActiveBoat()
+                local lp = plr or game:GetService("Players").LocalPlayer
+                local char = lp and lp.Character
+                local hum = char and char:FindFirstChildOfClass("Humanoid")
+                local hrp = char and char:FindFirstChild("HumanoidRootPart")
+                local seat = hum and hum.SeatPart
+                local boat = nil
+                local drivenByCtrl = false
+                local bc = getBoatCtrl()
+                if bc and type(bc.getDrivenBoat) == "function" then
+                    local ok, db = pcall(bc.getDrivenBoat)
+                    if ok and db and db.Parent then
+                        boat = db
+                        drivenByCtrl = true
+                    end
+                end
+                if not boat and seat and (seat:IsA("VehicleSeat") or seat:IsA("Seat")) then
+                    local mdl = seat:FindFirstAncestorOfClass("Model")
+                    if mdl then
+                        local boatsFolder = workspace:FindFirstChild("Boats")
+                        if (boatsFolder and mdl:IsDescendantOf(boatsFolder))
+                            or seat:IsA("VehicleSeat")
+                            or seat.Name == "FakeVehicleSeat"
+                            or mdl:FindFirstChild("VehicleSeat", true)
+                            or mdl:FindFirstChild("FakeVehicleSeat", true) then
+                            boat = mdl
+                        end
+                    end
+                end
+                if not boat then return nil, nil, nil, nil, false end
+                local root = boat.PrimaryPart
+                    or (seat and seat:IsA("BasePart") and seat)
+                    or boat:FindFirstChild("VehicleSeat", true)
+                    or boat:FindFirstChild("FakeVehicleSeat", true)
+                    or boat:FindFirstChildWhichIsA("BasePart", true)
+                return boat, root, seat, hrp, drivenByCtrl
+            end
+            local function applyFlyBoat()
                 if not _G.FlyBoatSea then
-                    if lastSeat and lastSeat.Parent then
-                        pcall(function()
-                            local bv = lastSeat:FindFirstChild("_HubFlyBoatBV")
-                            if bv then bv:Destroy() end
-                            local bg = lastSeat:FindFirstChild("_HubFlyBoatBG")
-                            if bg then bg:Destroy() end
-                        end)
-                        lastSeat = nil
+                    if lastRoot then
+                        cleanupRoot(lastRoot)
+                        lastRoot = nil
                     end
                     return
                 end
                 pcall(function()
-                    local lp = plr or game:GetService("Players").LocalPlayer
-                    local char = lp and lp.Character
-                    local hum = char and char:FindFirstChildOfClass("Humanoid")
-                    local seat = hum and hum.SeatPart
-                    if not (seat and seat:IsA("VehicleSeat")) then
-                        if lastSeat and lastSeat.Parent then
-                            local bv = lastSeat:FindFirstChild("_HubFlyBoatBV")
-                            if bv then bv:Destroy() end
-                            local bg = lastSeat:FindFirstChild("_HubFlyBoatBG")
-                            if bg then bg:Destroy() end
+                    local boat, root, seat, hrp, drivenByCtrl = getActiveBoat()
+                    if not (boat and root and root:IsA("BasePart")) then
+                        if lastRoot then
+                            cleanupRoot(lastRoot)
+                            lastRoot = nil
                         end
-                        lastSeat = nil
                         return
                     end
-                    lastSeat = seat
-                    local boat = seat:FindFirstAncestorOfClass("Model")
-                    if boat then
-                        for _, part in ipairs(boat:GetDescendants()) do
-                            if part:IsA("BasePart") and part ~= seat then
+                    if lastRoot and lastRoot ~= root then
+                        cleanupRoot(lastRoot)
+                    end
+                    lastRoot = root
+                    for _, part in ipairs(boat:GetDescendants()) do
+                        if part:IsA("BasePart") and part ~= seat and part ~= root then
+                            if part.CanCollide then
                                 part.CanCollide = false
                             end
                         end
                     end
-                    local bv = seat:FindFirstChild("_HubFlyBoatBV")
+                    local curY = root.Position.Y
+                    local dy = flyY - curY
+                    if drivenByCtrl or root.Anchored then
+                        cleanupRoot(root)
+                        if math.abs(dy) > 0.25 then
+                            local okPivot = pcall(function()
+                                boat:PivotTo(boat:GetPivot() + Vector3.new(0, dy, 0))
+                            end)
+                            if not okPivot then
+                                root.CFrame = root.CFrame + Vector3.new(0, dy, 0)
+                            end
+                            if hrp and not seat then
+                                hrp.CFrame = hrp.CFrame + Vector3.new(0, dy, 0)
+                            end
+                        end
+                        return
+                    end
+                    local bv = root:FindFirstChild("_HubFlyBoatBV")
                     if not bv then
                         bv = Instance.new("BodyVelocity")
                         bv.Name = "_HubFlyBoatBV"
-                        bv.MaxForce = Vector3.new(1e6, 1e6, 1e6)
                         bv.P = 1250
-                        bv.Parent = seat
+                        bv.Parent = root
                     end
-                    local bg = seat:FindFirstChild("_HubFlyBoatBG")
+                    local bg = root:FindFirstChild("_HubFlyBoatBG")
                     if not bg then
                         bg = Instance.new("BodyGyro")
                         bg.Name = "_HubFlyBoatBG"
                         bg.MaxTorque = Vector3.new(1e6, 0, 1e6)
                         bg.P = 3000
                         bg.D = 500
-                        bg.Parent = seat
+                        bg.Parent = root
                     end
-                    local pos = seat.Position
-                    local dy = math.clamp((flyY - pos.Y) * 6, -60, 80)
-                    local speed = math.max(tonumber(seat.MaxSpeed) or 120, 180)
-                    local throttle = tonumber(seat.ThrottleFloat or seat.Throttle) or 0
-                    local look = seat.CFrame.LookVector
+                    local pos = root.Position
+                    local dyVel = math.clamp(dy * 6, -80, 120)
+                    local look = root.CFrame.LookVector
                     local flatLook = Vector3.new(look.X, 0, look.Z)
                     if flatLook.Magnitude > 0.01 then flatLook = flatLook.Unit else flatLook = Vector3.new(0, 0, -1) end
-                    local curV = seat.AssemblyLinearVelocity
-                    if math.abs(throttle) > 0.05 then
-                        bv.Velocity = Vector3.new(flatLook.X * speed * throttle, dy, flatLook.Z * speed * throttle)
+                    if _G.SailBoats then
+                        bv.MaxForce = Vector3.new(0, 1e9, 0)
+                        bv.Velocity = Vector3.new(0, dyVel, 0)
                     else
-                        bv.Velocity = Vector3.new(curV.X * 0.9, dy, curV.Z * 0.9)
+                        bv.MaxForce = Vector3.new(1e6, 1e9, 1e6)
+                        local speed = math.max((seat and seat:IsA("VehicleSeat") and tonumber(seat.MaxSpeed)) or 120, 180)
+                        local throttle = (seat and seat:IsA("VehicleSeat") and tonumber(seat.ThrottleFloat or seat.Throttle)) or 0
+                        local curV = root.AssemblyLinearVelocity
+                        if math.abs(throttle) > 0.05 then
+                            bv.Velocity = Vector3.new(flatLook.X * speed * throttle, dyVel, flatLook.Z * speed * throttle)
+                        else
+                            bv.Velocity = Vector3.new(curV.X * 0.9, dyVel, curV.Z * 0.9)
+                        end
                     end
                     bg.CFrame = CFrame.new(pos, pos + flatLook)
                 end)
+            end
+            pcall(function() rs:UnbindFromRenderStep("_HubFlyBoatLift") end)
+            pcall(function()
+                rs:BindToRenderStep("_HubFlyBoatLift", Enum.RenderPriority.Last.Value, applyFlyBoat)
             end)
+            rs.Heartbeat:Connect(applyFlyBoat)
         end)
         _R[540] = _R[511]
         _R[540], _R[541] = _R[540].Dropdown, _R[540]

@@ -2637,6 +2637,26 @@ function Library:CreateWindow(o)
 					else
 						add("HRP: nil")
 					end
+					pcall(function()
+						local hum = char and char:FindFirstChildOfClass("Humanoid")
+						local seat = hum and hum.SeatPart
+						local seatStr = seat and (seat.Name .. " (" .. seat.ClassName .. ", Anchored=" .. tostring(seat.Anchored) .. ")") or "nil"
+						local drivenStr = "nil"
+						local rs = game:GetService("ReplicatedStorage")
+						local cFolder = rs:FindFirstChild("Controllers")
+						local bcMod = cFolder and cFolder:FindFirstChild("BoatController")
+						if bcMod then
+							local okBC, bc = pcall(require, bcMod)
+							if okBC and bc and type(bc.getDrivenBoat) == "function" then
+								local okDB, db = pcall(bc.getDrivenBoat)
+								if okDB and db then
+									local pp = db.PrimaryPart
+									drivenStr = db.Name .. " (PP=" .. tostring(pp and pp.Name) .. ", Anch=" .. tostring(pp and pp.Anchored) .. ", Y=" .. tostring(pp and string.format("%.1f", pp.Position.Y) or "nil") .. ")"
+								end
+							end
+						end
+						add("Boat: SeatPart=" .. seatStr .. " | DrivenBoat=" .. drivenStr)
+					end)
 				end)
 
 				pcall(function()
