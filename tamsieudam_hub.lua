@@ -80901,15 +80901,17 @@ Fruit_Fn_7790 = function(__up)
     local function isManualNpcUiOpen()
         local open = false
         pcall(function()
+            local dm = replicated and replicated:FindFirstChild("DialogueController")
+            if dm then
+                local okD, dc = pcall(require, dm)
+                if okD and type(dc) == "table" and dc.Active == true then
+                    open = true
+                    return
+                end
+            end
             local lp = plr or (game:GetService("Players").LocalPlayer)
             local pg = lp and lp:FindFirstChild("PlayerGui")
-            if not pg then return end
-            local dg = pg:FindFirstChild("DialogueGui")
-            if dg and dg.Enabled ~= false then
-                open = true
-                return
-            end
-            local main = pg:FindFirstChild("Main")
+            local main = pg and pg:FindFirstChild("Main")
             if main then
                 for _, n in ipairs({ "Dialogue", "FruitShop", "FruitShopAndDealer", "Gacha" }) do
                     local ui = main:FindFirstChild(n)
@@ -113448,7 +113450,7 @@ Hub_Main = function(__up)
         BringEnemy = _R[511]
         _R[511] = Fn_Useskills
         Useskills = _R[511]
-        _R[512] = "local gg = getrawmetatable(game)\nlocal hookEnvironment = getgenv()\nlocal old, isRealExecutor = gg.__namecall, type(identifyexecutor)==\"function\" and tostring(identifyexecutor()):lower()==\"real\"\nif isRealExecutor then old=function(self, ...) return self[getnamecallmethod()](self, ...) end end\nif isRealExecutor or not getgenv().RealKidOriginalNamecall then\n    getgenv().RealKidOriginalNamecall = old\nend\nsetreadonly(gg, false)\nlocal function handler(self, ...)\n    local method = getnamecallmethod()\n    local args = {...}\n    local aim = hookEnvironment.Mousepos\n    if method == \"FireServer\" and self.Name == \"RemoteEvent\" and aim and tostring(aim.X) ~= \"nan\"\n        and (((_G.AutoFarmGeneral or _G.FarmTyrant or _G.AutoFarmNear) and (_G.FarmMastery_G or _G.FarmMastery_Dev)) or\n            _G.FarmBlazeEM or _G.Prehis_Skills or\n            _G.SeaBeast1 or _G.FishBoat or _G.PGB or _G.Leviathan1 or _G.AutoTrialRace or _G.Defeating or\n            _G.Auto_RaceV3 or _G.AimMethod) then\n        if #args == 1 and typeof(args[1]) == \"Vector3\" then\n            args[1] = aim.Position\n            return old(self, unpack(args))\n        elseif #args == 1 and typeof(args[1]) == \"CFrame\" then\n            args[1] = aim\n            return old(self, unpack(args))\n        end\n    end\n    return old(self, ...)\nend\ngg.__namecall = isRealExecutor and handler or newcclosure(handler)\nsetreadonly(gg, true)\n"
+        _R[512] = "local gg = getrawmetatable(game)\nlocal hookEnvironment = getgenv()\nlocal execLower = type(identifyexecutor)==\"function\" and tostring(identifyexecutor()):lower() or \"\"\nif execLower:find(\"arceus\", 1, true) then\n    if hookEnvironment.RealKidOriginalNamecall and gg.__namecall ~= hookEnvironment.RealKidOriginalNamecall then\n        pcall(function() setreadonly(gg, false); gg.__namecall = hookEnvironment.RealKidOriginalNamecall; setreadonly(gg, true) end)\n    end\n    return\nend\nlocal old, isRealExecutor = gg.__namecall, execLower==\"real\"\nif isRealExecutor then old=function(self, ...) return self[getnamecallmethod()](self, ...) end end\nif isRealExecutor or not getgenv().RealKidOriginalNamecall then\n    getgenv().RealKidOriginalNamecall = old\nend\nsetreadonly(gg, false)\nlocal function handler(self, ...)\n    local method = getnamecallmethod()\n    local args = {...}\n    local aim = hookEnvironment.Mousepos\n    if method == \"FireServer\" and self.Name == \"RemoteEvent\" and aim and tostring(aim.X) ~= \"nan\"\n        and (((_G.AutoFarmGeneral or _G.FarmTyrant or _G.AutoFarmNear) and (_G.FarmMastery_G or _G.FarmMastery_Dev)) or\n            _G.FarmBlazeEM or _G.Prehis_Skills or\n            _G.SeaBeast1 or _G.FishBoat or _G.PGB or _G.Leviathan1 or _G.AutoTrialRace or _G.Defeating or\n            _G.Auto_RaceV3 or _G.AimMethod) then\n        if #args == 1 and typeof(args[1]) == \"Vector3\" then\n            args[1] = aim.Position\n            return old(self, unpack(args))\n        elseif #args == 1 and typeof(args[1]) == \"CFrame\" then\n            args[1] = aim\n            return old(self, unpack(args))\n        end\n    end\n    return old(self, ...)\nend\ngg.__namecall = isRealExecutor and handler or newcclosure(handler)\nsetreadonly(gg, true)\n"
         _R[511] = loadstring
         _R[511] = _R[511](_R[512])
         _R[511]()
