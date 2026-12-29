@@ -2599,6 +2599,133 @@ function Library:CreateWindow(o)
 		})
 		local menu = tab:Section("Menu")
 		menu:Button({
+			Name = "Export Debug Log",
+			Desc = "Xuất file hub_debug_log.txt & copy log lỗi/trạng thái để gửi fix",
+			Callback = function()
+				local lines = {}
+				local function add(s) table.insert(lines, tostring(s)) end
+				add("=== HUB DEBUG LOG ===")
+				add("Time: " .. os.date("%Y-%m-%d %H:%M:%S"))
+				local execName = "unknown"
+				pcall(function() if type(identifyexecutor) == "function" then execName = tostring(identifyexecutor()) end end)
+				add("Executor: " .. execName)
+				add("PlaceId: " .. tostring(game.PlaceId) .. " | JobId: " .. tostring(game.JobId))
+
+				local lp = Players.LocalPlayer
+				pcall(function()
+					if not lp then return end
+					local data = lp:FindFirstChild("Data")
+					if data then
+						local lv = data:FindFirstChild("Level")
+						add("Level: " .. tostring(lv and lv.Value or "nil"))
+						local cur = {}
+						for _, c in ipairs(data:GetChildren()) do
+							local n = string.lower(c.Name)
+							if n:find("candy") or n:find("candies") or n:find("winter") or n:find("christmas") or n:find("holiday") or n:find("beli") or n:find("frag") then
+								local okV, v = pcall(function() return c.Value end)
+								if okV then table.insert(cur, c.Name .. "=" .. tostring(v)) end
+							end
+						end
+						add("DataCurrencies: " .. table.concat(cur, ", "))
+					end
+					local char = lp.Character
+					local hrp = char and char:FindFirstChild("HumanoidRootPart")
+					if hrp then
+						add(string.format("HRP Pos: %.1f, %.1f, %.1f | Anchored=%s | BodyClip=%s",
+							hrp.Position.X, hrp.Position.Y, hrp.Position.Z,
+							tostring(hrp.Anchored), tostring(hrp:FindFirstChild("BodyClip") ~= nil)))
+					else
+						add("HRP: nil")
+					end
+				end)
+
+				pcall(function()
+					local env = (getgenv and getgenv()) or _G
+					local cache = env and env.RealKidInventoryCache
+					if type(cache) == "table" and type(cache.Materials) == "table" then
+						local mats = {}
+						for k, v in pairs(cache.Materials) do
+							local lk = string.lower(tostring(k))
+							if lk:find("candy") or lk:find("stocking") or lk:find("gift") or lk:find("winter") or lk:find("christmas") then
+								table.insert(mats, tostring(k) .. "=" .. tostring(v))
+							end
+						end
+						add("InvMaterials: " .. table.concat(mats, ", "))
+					end
+				end)
+
+				pcall(function()
+					local flags = {}
+					for k, v in pairs(_G) do
+						if v == true then table.insert(flags, tostring(k)) end
+					end
+					table.sort(flags)
+					add("Active _G flags (" .. #flags .. "): " .. table.concat(flags, ", "))
+				end)
+
+				pcall(function()
+					local rs = game:GetService("ReplicatedStorage")
+					local dm = rs:FindFirstChild("DialogueController")
+					if dm then
+						local okD, dc = pcall(require, dm)
+						if okD and type(dc) == "table" then
+							add("DialogueController.Active=" .. tostring(dc.Active))
+						end
+					end
+					local pg = lp and lp:FindFirstChild("PlayerGui")
+					if pg then
+						local dg = pg:FindFirstChild("DialogueGui")
+						add("DialogueGui: " .. (dg and ("exists, Enabled=" .. tostring(dg.Enabled)) or "nil"))
+						local main = pg:FindFirstChild("Main")
+						if main then
+							local vis = {}
+							for _, n in ipairs({ "Dialogue", "FruitShop", "FruitShopAndDealer", "Gacha", "Shop" }) do
+								local ui = main:FindFirstChild(n)
+								if ui then table.insert(vis, n .. "=" .. tostring(ui.Visible)) end
+							end
+							add("MainUIs: " .. table.concat(vis, ", "))
+						end
+					end
+					local mods = rs:FindFirstChild("Modules")
+					local net = mods and mods:FindFirstChild("Net")
+					if net then
+						local gnets = {}
+						for _, c in ipairs(net:GetChildren()) do
+							local ln = string.lower(c.Name)
+							if ln:find("gacha") or ln:find("winter") or ln:find("christmas") or ln:find("candy") or ln:find("holiday") then
+								table.insert(gnets, c.Name)
+							end
+						end
+						add("NetRemotes: " .. table.concat(gnets, ", "))
+					end
+				end)
+
+				pcall(function()
+					local ls = game:GetService("LogService")
+					local hist = ls:GetLogHistory()
+					add("=== RECENT CONSOLE LOGS (last 35) ===")
+					local startI = math.max(1, #hist - 34)
+					for i = startI, #hist do
+						local h = hist[i]
+						local tname = tostring(h.messageType):gsub("Enum%.MessageType%.", "")
+						add("[" .. tname .. "] " .. tostring(h.message))
+					end
+				end)
+
+				local out = table.concat(lines, "\n")
+				local saved, copied = false, false
+				if type(writefile) == "function" then
+					saved = pcall(writefile, "hub_debug_log.txt", out)
+				end
+				local clip = setclipboard or toclipboard
+				if type(clip) == "function" then
+					copied = pcall(clip, out)
+				end
+				local msg = (saved and "Đã xuất hub_debug_log.txt" or "Không ghi được file") .. (copied and " + đã copy vào clipboard!" or "")
+				Window:Notify({ Title = "Debug Log", Content = msg, Type = (saved or copied) and "Success" or "Warn", Duration = 5 })
+			end,
+		})
+		menu:Button({
 			Name = "Unload UI",
 			Desc = "Completely removes the menu from the game",
 			Callback = function()
