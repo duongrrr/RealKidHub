@@ -115554,35 +115554,29 @@ Hub_Main = function(__up)
             local HttpService = game:GetService("HttpService")
             local TeleportService = game:GetService("TeleportService")
             local Lighting = game:GetService("Lighting")
-            local API_BASE = "https://realkidapi.online/api.php"
+            local API_BASE = "https://raw.banana-hub.xyz/api/data/recent"
             local visitedJobs = {}
             visitedJobs[tostring(game.JobId or "")] = true
 
             local hopTargets = {
-                { Name = "Full Moon", Queries = { "Full Moon 5/5" }, Type = "Moon" },
-                { Name = "Near Full Moon", Queries = { "Near Full Moon" }, Type = "Moon" },
-                { Name = "Mirage Island", Queries = { "Mirage Island", "MysticIsland" }, Type = "Island" },
-                { Name = "Kitsune Island", Queries = { "Kitsune Island", "KitsuneIsland" }, Type = "Island" },
-                { Name = "Prehistoric Island", Queries = { "Prehistoric Island", "PrehistoricIsland" }, Type = "Island" },
-                { Name = "Rip Indra", Queries = { "Rip_Indra", "rip_indra", "rip_indra True Form" }, Type = "Boss" },
+                { Name = "Tyrant of the Skies", Queries = { "Tyrant of the Skies" }, Type = "Boss" },
+                { Name = "Full Moon", Queries = { "FullMoon" }, Type = "Moon" },
+                { Name = "Mirage Island", Queries = { "Mirage" }, Type = "Island" },
+                { Name = "Rip Indra", Queries = { "Rip Indra" }, Type = "Boss" },
                 { Name = "Dough King", Queries = { "Dough King" }, Type = "Boss" },
                 { Name = "Cake Prince", Queries = { "Cake Prince" }, Type = "Boss" },
                 { Name = "Cake Queen", Queries = { "Cake Queen" }, Type = "Boss" },
                 { Name = "Soul Reaper", Queries = { "Soul Reaper" }, Type = "Boss" },
-                { Name = "Tyrant of the Skies", Queries = { "Tyrant of the Skies", "Tyrant of Skies" }, Type = "Boss" },
                 { Name = "Darkbeard", Queries = { "Darkbeard" }, Type = "Boss" },
                 { Name = "Cursed Captain", Queries = { "Cursed Captain" }, Type = "Boss" },
-                { Name = "Elite Hunter", Queries = { "Diablo", "Deandre", "Urban" }, Type = "Boss" },
-                { Name = "Factory Raid", Queries = { "Core", "Factory Core" }, Type = "Boss" },
-                { Name = "Pirate Raid", Queries = { "Pirate Raid" }, Type = "Raid" },
-                { Name = "Haki Colors", Queries = { "Snow White", "Pure Red", "Winter Sky" }, Type = "Dealer" },
-                { Name = "Legendary Swords", Queries = { "Shizu", "Oroshi", "Saishi" }, Type = "Dealer" },
-                { Name = "Fruits", Queries = { "AllFruits" }, Type = "Fruit" },
-                { Name = "Berries", Queries = { "Berries", "Pink Pig Berry", "Red Cherry Berry", "White Cloud Berry" }, Type = "Berry" },
-                { Name = "Server 4 Hours", Queries = { "Server 4 Hours" }, Type = "Uptime" },
-                { Name = "God's Chalice", Queries = { "God's Chalice" }, Type = "Item" },
-                { Name = "Sweet Chalice", Queries = { "Sweet Chalice" }, Type = "Item" },
-                { Name = "Fist of Darkness", Queries = { "Fist of Darkness" }, Type = "Item" },
+                { Name = "Haki Colors (All)", Queries = { "Pure Red", "Snow White", "Winter Sky" }, Type = "Dealer" },
+                { Name = "Haki: Pure Red", Queries = { "Pure Red" }, Type = "Dealer" },
+                { Name = "Haki: Snow White", Queries = { "Snow White" }, Type = "Dealer" },
+                { Name = "Haki: Winter Sky", Queries = { "Winter Sky" }, Type = "Dealer" },
+                { Name = "Legendary Swords (All)", Queries = { "Shizu", "Oroshi", "Saishi" }, Type = "Dealer" },
+                { Name = "Sword: Shizu", Queries = { "Shizu" }, Type = "Dealer" },
+                { Name = "Sword: Oroshi", Queries = { "Oroshi" }, Type = "Dealer" },
+                { Name = "Sword: Saishi", Queries = { "Saishi" }, Type = "Dealer" },
             }
             local hopTargetMap = {}
             local hopTargetNames = {}
@@ -115692,15 +115686,46 @@ Hub_Main = function(__up)
                 return list
             end
 
-            local function teleportToJob(jobId, label)
+            local function teleportToJob(jobId, label, placeIdOverride)
                 if not jobId or jobId == "" then return false end
                 visitedJobs[tostring(jobId)] = true
+                local targetPlace = tonumber(placeIdOverride) or game.PlaceId
                 setHopStatus("Đang vào server (" .. tostring(label or "Hop") .. "): " .. tostring(jobId):sub(1, 8) .. "...")
                 local lp = plr or game:GetService("Players").LocalPlayer
                 local ok = pcall(function()
-                    TeleportService:TeleportToPlaceInstance(game.PlaceId, tostring(jobId), lp)
+                    TeleportService:TeleportToPlaceInstance(targetPlace, tostring(jobId), lp)
                 end)
                 return ok
+            end
+
+            local function fetchApiServers(targetName)
+                local cfg = hopTargetMap[targetName]
+                if not cfg then return {}, 0 end
+                local candidates = {}
+                local seen = {}
+                local totalReported = 0
+                for _, q in ipairs(cfg.Queries) do
+                    local enc = HttpService:UrlEncode(q)
+                    local url = API_BASE .. "?name=" .. enc .. "&limit=50"
+                    local rows = httpGetJson(url)
+                    if type(rows) == "table" then
+                        totalReported = totalReported + (tonumber(rows.total) or 0)
+                        local items = type(rows.data) == "table" and rows.data or rows
+                        for _, row in ipairs(items) do
+                            if type(row) == "table" then
+                                local jid = tostring(row.jobid or row.jobId or row.JobId or row.id or "")
+                                local players = tonumber(row.Players or row.player_count or row.playing) or 0
+                                local pid = tonumber(row.placeid or row.placeId) or game.PlaceId
+                                -- Must be a real UUID (skip encoded REALKID_ / BananaCat- strings) and not full
+                                if #jid >= 32 and jid:match("^[0-9a-fA-F%-]+$") and players < 12 and not visitedJobs[jid] and not seen[jid] then
+                                    seen[jid] = true
+                                    table.insert(candidates, { jobId = jid, placeId = pid, players = players, name = tostring(row.name or q) })
+                                end
+                            end
+                        end
+                    end
+                end
+                return candidates, totalReported
             end
 
             local function hopForTarget(targetName)
@@ -115709,31 +115734,13 @@ Hub_Main = function(__up)
                     setHopStatus("Mục tiêu không hợp lệ: " .. tostring(targetName))
                     return false
                 end
-                setHopStatus("Đang quét RealKid API cho: " .. targetName .. "...")
-                local candidates = {}
-                local seen = {}
-                for _, q in ipairs(cfg.Queries) do
-                    local enc = HttpService:UrlEncode(q)
-                    local url = API_BASE .. "?placeId=" .. tostring(game.PlaceId) .. "&target=" .. enc
-                    local rows = httpGetJson(url)
-                    if type(rows) == "table" then
-                        local items = type(rows.data) == "table" and rows.data or rows
-                        for _, row in ipairs(items) do
-                            if type(row) == "table" then
-                                local jid = tostring(row.jobId or row.job_id or row.JobId or row.id or "")
-                                if jid ~= "" and not visitedJobs[jid] and not seen[jid] then
-                                    seen[jid] = true
-                                    table.insert(candidates, jid)
-                                end
-                            end
-                        end
-                    end
-                end
+                setHopStatus("Đang quét Live API cho: " .. targetName .. "...")
+                local candidates, totalReported = fetchApiServers(targetName)
                 if #candidates > 0 then
-                    return teleportToJob(candidates[1], targetName .. " [API: " .. #candidates .. " sv]")
+                    local pick = candidates[1]
+                    return teleportToJob(pick.jobId, targetName .. " [" .. pick.players .. "/12 | " .. #candidates .. " sv]", pick.placeId)
                 end
-                -- Fallback to random public server if API has no active server right now
-                setHopStatus("API chưa có server " .. targetName .. " -> Hop server thường...")
+                setHopStatus("API hiện chưa có server " .. targetName .. " (" .. tostring(totalReported) .. ") -> Hop server thường...")
                 local pub = fetchPublicServers("Asc")
                 if #pub > 0 then
                     local pick = pub[math.random(1, math.min(#pub, 15))]
@@ -115758,8 +115765,25 @@ Hub_Main = function(__up)
             hopTab:Dropdown(targetDropCfg)
 
             hopTab:Button({
+                Name = "Kiểm Tra Số Server Đang Có",
+                Desc = "Xem ngay có bao nhiêu server đang có mục tiêu đã chọn",
+                Callback = function()
+                    task.spawn(function()
+                        local t = _G.AutoHopApiTarget or "Tyrant of the Skies"
+                        setHopStatus("Đang kiểm tra server " .. t .. "...")
+                        local cands, total = fetchApiServers(t)
+                        if #cands > 0 then
+                            setHopStatus(string.format("%s: tìm thấy %d server vào được (tổng %d) | Sv đầu: %d/12 người", t, #cands, total, cands[1].players))
+                        else
+                            setHopStatus(t .. ": hiện chưa có server còn chỗ trên API (tổng " .. tostring(total) .. ")")
+                        end
+                    end)
+                end,
+            })
+
+            hopTab:Button({
                 Name = "Hop Mục Tiêu Ngay",
-                Desc = "Tìm server có mục tiêu đã chọn qua RealKid API và dịch chuyển ngay",
+                Desc = "Tìm server có mục tiêu đã chọn qua Live API (UUID chuẩn) và dịch chuyển ngay",
                 Callback = function()
                     task.spawn(function()
                         hopForTarget(_G.AutoHopApiTarget or "Full Moon")
