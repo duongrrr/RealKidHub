@@ -120234,6 +120234,175 @@ Hub_Main = function(__up)
             _R[651] = OnBtn_CraftDragonstorm
             _R[649].Callback = _R[651]
             _R[647](_R[648], _R[649])
+            do
+                local dsTab = _R[512]
+                local dsStatus = dsTab:AddParagraph({
+                    Title = "Dragonstorm Status",
+                    Text = "Tắt | Cần: 5 Dragon Scale, 30 Blaze Ember, 2 Dragon Egg, 10 Dino Bones",
+                })
+                local function setStatus(msg)
+                    pcall(function()
+                        if dsStatus then
+                            if type(dsStatus.SetText) == "function" then
+                                dsStatus:SetText(msg)
+                            elseif type(dsStatus.Set) == "function" then
+                                dsStatus:Set(msg)
+                            end
+                        end
+                    end)
+                end
+                local dsActiveSub = nil
+                local function stopSubFarms()
+                    if dsActiveSub == "scale" then
+                        _G.AutoMaterial = false
+                    elseif dsActiveSub == "ember" then
+                        _G.FarmBlazeEM = false
+                    elseif dsActiveSub == "prehistoric" then
+                        _G.AutoPrehistoricFully = false
+                        pcall(function()
+                            if _C[446] and _C[446][1] and type(_C[446][1].Set) == "function" then
+                                _C[446][1]:Set(false)
+                            end
+                        end)
+                    elseif dsActiveSub == "dojo" then
+                        _G.Dojoo = false
+                    end
+                    dsActiveSub = nil
+                end
+                local function setSubFarm(mode)
+                    if dsActiveSub == mode then return end
+                    stopSubFarms()
+                    dsActiveSub = mode
+                    if mode == "scale" then
+                        _G.SelectMaterial = "Dragon Scale"
+                        SelectMaterial = "Dragon Scale"
+                        _G.AutoMaterial = true
+                    elseif mode == "ember" then
+                        _G.FarmBlazeEM = true
+                    elseif mode == "prehistoric" then
+                        _G.AutoPrehistoricFully = true
+                        pcall(function()
+                            if _C[446] and _C[446][1] and type(_C[446][1].Set) == "function" then
+                                _C[446][1]:Set(true)
+                            end
+                        end)
+                    elseif mode == "dojo" then
+                        _G.Dojoo = true
+                    end
+                end
+                local function scanDragonstormInv()
+                    local info = {
+                        hasGun = false,
+                        hasBlackBelt = false,
+                        scale = 0,
+                        ember = 0,
+                        egg = 0,
+                        bones = 0,
+                    }
+                    pcall(function()
+                        local lp = plr or game:GetService("Players").LocalPlayer
+                        if lp then
+                            local bp = lp:FindFirstChild("Backpack")
+                            local ch = lp.Character
+                            if (bp and bp:FindFirstChild("Dragonstorm")) or (ch and ch:FindFirstChild("Dragonstorm")) then
+                                info.hasGun = true
+                            end
+                        end
+                    end)
+                    pcall(function()
+                        local repl = replicated or game:GetService("ReplicatedStorage")
+                        local remotes = repl:FindFirstChild("Remotes")
+                        local comm = remotes and remotes:FindFirstChild("CommF_")
+                        if not comm then return end
+                        local inv = comm:InvokeServer("getInventory")
+                        if type(inv) ~= "table" then return end
+                        for _, item in ipairs(inv) do
+                            if type(item) == "table" then
+                                local name = tostring(item.Name or "")
+                                local cnt = tonumber(item.Count) or 1
+                                if name == "Dragonstorm" then
+                                    info.hasGun = true
+                                elseif name == "Dragon Scale" then
+                                    info.scale = cnt
+                                elseif name == "Blaze Ember" then
+                                    info.ember = cnt
+                                elseif name == "Dragon Egg" then
+                                    info.egg = cnt
+                                elseif name == "Dinosaur Bones" then
+                                    info.bones = cnt
+                                elseif name == "Dojo Belt (Black)" or (name:find("Dojo Belt") and name:find("Black")) then
+                                    info.hasBlackBelt = true
+                                end
+                            end
+                        end
+                    end)
+                    return info
+                end
+                local _, dsToggleCfg = _R[501](52379004, "Toggle", {
+                    FarmFlags = { "AutoGetDragonstorm" },
+                    Text = "Auto Get Dragonstorm",
+                    Description = "Tự động cày đủ nguyên liệu (Scale, Ember, Egg, Bones, Dojo Belt) và chế Súng Rồng Dragonstorm",
+                    Default = false,
+                    Flag = "AutoGetDragonstorm",
+                    Callback = function(v)
+                        _G.AutoGetDragonstorm = v
+                        if not v then
+                            stopSubFarms()
+                            setStatus("Tắt | Cần: 5 Dragon Scale, 30 Blaze Ember, 2 Dragon Egg, 10 Dino Bones")
+                        end
+                    end,
+                })
+                local dsToggleObj = dsTab:Toggle(dsToggleCfg)
+                task.spawn(function()
+                    while task.wait(3) do
+                        if _G.AutoGetDragonstorm then
+                            pcall(function()
+                                local inv = scanDragonstormInv()
+                                if inv.hasGun then
+                                    stopSubFarms()
+                                    _G.AutoGetDragonstorm = false
+                                    setStatus("Hoàn thành! Bạn đã sở hữu Súng Rồng Dragonstorm.")
+                                    pcall(function()
+                                        if dsToggleObj and type(dsToggleObj.Set) == "function" then
+                                            dsToggleObj:Set(false, true)
+                                        end
+                                    end)
+                                    return
+                                end
+                                local summary = string.format("Scale %d/5 | Ember %d/30 | Egg %d/2 | Bones %d/10", inv.scale, inv.ember, inv.egg, inv.bones)
+                                if inv.scale < 5 then
+                                    setSubFarm("scale")
+                                    setStatus("Đang farm Dragon Scale... (" .. summary .. ")")
+                                elseif inv.ember < 30 then
+                                    setSubFarm("ember")
+                                    setStatus("Đang farm Blaze Ember... (" .. summary .. ")")
+                                elseif inv.egg < 2 or inv.bones < 10 then
+                                    setSubFarm("prehistoric")
+                                    setStatus("Đang đi Prehistoric (Trứng & Xương)... (" .. summary .. ")")
+                                else
+                                    stopSubFarms()
+                                    setStatus("Đủ nguyên liệu! Đang chế Dragonstorm... (" .. summary .. ")")
+                                    pcall(Util_Fn_8024)
+                                    task.wait(2)
+                                    local after = scanDragonstormInv()
+                                    if after.hasGun then
+                                        _G.AutoGetDragonstorm = false
+                                        setStatus("Hoàn thành! Đã chế thành công Súng Rồng Dragonstorm!")
+                                        pcall(function()
+                                            if dsToggleObj and type(dsToggleObj.Set) == "function" then
+                                                dsToggleObj:Set(false, true)
+                                            end
+                                        end)
+                                    elseif not after.hasBlackBelt then
+                                        setSubFarm("dojo")
+                                        setStatus("Đủ nguyên liệu nhưng chưa có Black Belt! Đang làm Dojo Trainer... (" .. summary .. ")")
+                                    end
+                                end
+                            end)
+                        end
+                    end
+                end)
+            end
             _R[652] = _R[512]
             _R[652], _R[653] = _R[652].Button, _R[652]
             _R[654] = { Name = "Craft Volcanic Magnet", Desc = "Chế Nam Châm Núi Lửa" }
