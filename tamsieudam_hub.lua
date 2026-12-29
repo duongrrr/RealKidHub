@@ -120585,7 +120585,9 @@ Hub_Main = function(__up)
             local repl = game:GetService("ReplicatedStorage")
             local flyY = 95
             local lastRoot = nil
+            _G._HubFlyBoatV3 = true
             local boatCtrl = nil
+            local boatBoats = nil
             local boatCtrlChecked = false
             local function getBoatCtrl()
                 if not boatCtrlChecked then
@@ -120593,10 +120595,14 @@ Hub_Main = function(__up)
                     pcall(function()
                         local controllers = repl:FindFirstChild("Controllers")
                         local mod = controllers and controllers:FindFirstChild("BoatController")
-                        if mod then boatCtrl = require(mod) end
+                        if mod then
+                            boatCtrl = require(mod)
+                            local boatsMod = mod:FindFirstChild("Boats")
+                            if boatsMod then boatBoats = require(boatsMod) end
+                        end
                     end)
                 end
-                return boatCtrl
+                return boatCtrl, boatBoats
             end
             local function cleanupRoot(r)
                 if r and r.Parent then
@@ -120673,6 +120679,33 @@ Hub_Main = function(__up)
                             end
                         end
                     end
+                    -- Blox Fruits v31 BoatController: directly lift live sailing state (s.position.Y = flyY)
+                    pcall(function()
+                        local bc, bb = getBoatCtrl()
+                        local function liftState(st)
+                            if type(st) ~= "table" then return end
+                            if typeof(st.position) == "Vector3" then
+                                st.position = Vector3.new(st.position.X, flyY, st.position.Z)
+                            end
+                            if type(st.heightVel) == "number" then st.heightVel = 0 end
+                            if type(st.liftVel) == "number" then st.liftVel = 0 end
+                        end
+                        if bc and type(bc.getSailing) == "function" then
+                            local okS, s = pcall(bc.getSailing)
+                            if okS and type(s) == "table" then
+                                liftState(s)
+                            end
+                        end
+                        if bb and type(bb.fromModel) == "function" then
+                            local okR, rec = pcall(bb.fromModel, boat)
+                            if okR and type(rec) == "table" then
+                                liftState(rec)
+                                liftState(rec.sailing)
+                                liftState(rec.state)
+                                liftState(rec.pose)
+                            end
+                        end
+                    end)
                     local curY = root.Position.Y
                     local dy = flyY - curY
                     -- Override any existing BodyPosition/AlignPosition on the boat so it targets flyY
@@ -120763,6 +120796,7 @@ Hub_Main = function(__up)
             pcall(function()
                 rs:BindToRenderStep("_HubFlyBoatLift", 2147483647, applyFlyBoat)
             end)
+            pcall(function() rs.PreRender:Connect(applyFlyBoat) end)
             pcall(function() rs.RenderStepped:Connect(applyFlyBoat) end)
             pcall(function() rs.Stepped:Connect(applyFlyBoat) end)
             rs.Heartbeat:Connect(applyFlyBoat)
