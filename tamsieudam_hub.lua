@@ -118029,121 +118029,6 @@ Hub_Main = function(__up)
         _C[331][1] = bit32.bxor(_C[331][1], bit32.bor(__vm_key__ + 3126144239, 0))
         _R[534].Callback = _R[537]
         _R[532](_R[533], _R[534])
-        _G.AutoBuyBoat = true
-        _R[532] = _R[511]
-        _R[532], _R[533] = _R[532].Toggle, _R[532]
-        _R[534] = {
-            Text = "Auto Buy Boat",
-            Description = "Tự động mua thuyền (tự chọn đúng phe Hải Tặc/Hải Quân, không cần tự mua)",
-            Default = true,
-            Flag = "AutoBuyBoat",
-            Callback = function(v)
-                _G.AutoBuyBoat = v
-            end,
-        }
-        _R[536], _R[537] = _R[501](52379004, "Toggle", _R[534])
-        _R[532](_R[533], _R[537])
-        _R[532] = _R[511]
-        _R[532], _R[533] = _R[532].Toggle, _R[532]
-        _R[534] = {
-            Text = "Fly Boat (Sea Event)",
-            Description = "Thuyền bay lơ lửng trên mặt biển khi dùng sự kiện Sea (né sóng, đá & cá)",
-            Default = false,
-            Flag = "FlyBoatSea",
-            Callback = function(v)
-                _G.FlyBoatSea = v
-                if not v then
-                    pcall(function()
-                        local lp = plr or game:GetService("Players").LocalPlayer
-                        local hum = lp and lp.Character and lp.Character:FindFirstChildOfClass("Humanoid")
-                        local seat = hum and hum.SeatPart
-                        if seat then
-                            local bv = seat:FindFirstChild("_HubFlyBoatBV")
-                            if bv then bv:Destroy() end
-                            local bg = seat:FindFirstChild("_HubFlyBoatBG")
-                            if bg then bg:Destroy() end
-                        end
-                    end)
-                end
-            end,
-        }
-        _R[536], _R[537] = _R[501](52379004, "Toggle", _R[534])
-        _R[532](_R[533], _R[537])
-        task.spawn(function()
-            local rs = game:GetService("RunService")
-            local flyY = 55
-            local lastSeat = nil
-            rs.Heartbeat:Connect(function()
-                if not _G.FlyBoatSea then
-                    if lastSeat and lastSeat.Parent then
-                        pcall(function()
-                            local bv = lastSeat:FindFirstChild("_HubFlyBoatBV")
-                            if bv then bv:Destroy() end
-                            local bg = lastSeat:FindFirstChild("_HubFlyBoatBG")
-                            if bg then bg:Destroy() end
-                        end)
-                        lastSeat = nil
-                    end
-                    return
-                end
-                pcall(function()
-                    local lp = plr or game:GetService("Players").LocalPlayer
-                    local char = lp and lp.Character
-                    local hum = char and char:FindFirstChildOfClass("Humanoid")
-                    local seat = hum and hum.SeatPart
-                    if not (seat and seat:IsA("VehicleSeat")) then
-                        if lastSeat and lastSeat.Parent then
-                            local bv = lastSeat:FindFirstChild("_HubFlyBoatBV")
-                            if bv then bv:Destroy() end
-                            local bg = lastSeat:FindFirstChild("_HubFlyBoatBG")
-                            if bg then bg:Destroy() end
-                        end
-                        lastSeat = nil
-                        return
-                    end
-                    lastSeat = seat
-                    local boat = seat:FindFirstAncestorOfClass("Model")
-                    if boat then
-                        for _, part in ipairs(boat:GetDescendants()) do
-                            if part:IsA("BasePart") and part ~= seat then
-                                part.CanCollide = false
-                            end
-                        end
-                    end
-                    local bv = seat:FindFirstChild("_HubFlyBoatBV")
-                    if not bv then
-                        bv = Instance.new("BodyVelocity")
-                        bv.Name = "_HubFlyBoatBV"
-                        bv.MaxForce = Vector3.new(1e6, 1e6, 1e6)
-                        bv.P = 1250
-                        bv.Parent = seat
-                    end
-                    local bg = seat:FindFirstChild("_HubFlyBoatBG")
-                    if not bg then
-                        bg = Instance.new("BodyGyro")
-                        bg.Name = "_HubFlyBoatBG"
-                        bg.MaxTorque = Vector3.new(1e6, 0, 1e6)
-                        bg.P = 3000
-                        bg.D = 500
-                        bg.Parent = seat
-                    end
-                    local pos = seat.Position
-                    local dy = math.clamp((flyY - pos.Y) * 6, -60, 80)
-                    local speed = math.max(tonumber(seat.MaxSpeed) or 120, 180)
-                    local throttle = tonumber(seat.ThrottleFloat or seat.Throttle) or 0
-                    local look = seat.CFrame.LookVector
-                    local flatLook = Vector3.new(look.X, 0, look.Z)
-                    if flatLook.Magnitude > 0.01 then flatLook = flatLook.Unit else flatLook = Vector3.new(0, 0, -1) end
-                    local curV = seat.AssemblyLinearVelocity
-                    if math.abs(throttle) > 0.05 then
-                        bv.Velocity = Vector3.new(flatLook.X * speed * throttle, dy, flatLook.Z * speed * throttle)
-                    else
-                        bv.Velocity = Vector3.new(curV.X * 0.9, dy, curV.Z * 0.9)
-                    end
-                    bg.CFrame = CFrame.new(pos, pos + flatLook)
-                end)
-            end)
-        end)
         if World3 then
             _R[512] = _R[502]
             _R[512], _R[513] = _R[512].Section, _R[512]
@@ -120652,6 +120537,121 @@ Hub_Main = function(__up)
         _C[469][1] = bit32.bxor(_C[469][1], bit32.bxor(_R[118], 150730379))
         _R[534].Callback = _R[537]
         _R[532](_R[533], _R[534])
+        _G.AutoBuyBoat = true
+        _R[532] = _R[511]
+        _R[532], _R[533] = _R[532].Toggle, _R[532]
+        _R[534] = {
+            Text = "Auto Buy Boat",
+            Description = "Tự động mua thuyền (tự chọn đúng phe Hải Tặc/Hải Quân, không cần tự mua)",
+            Default = true,
+            Flag = "AutoBuyBoat",
+            Callback = function(v)
+                _G.AutoBuyBoat = v
+            end,
+        }
+        _R[536], _R[537] = _R[501](52379004, "Toggle", _R[534])
+        _R[532](_R[533], _R[537])
+        _R[532] = _R[511]
+        _R[532], _R[533] = _R[532].Toggle, _R[532]
+        _R[534] = {
+            Text = "Fly Boat (Sea Event)",
+            Description = "Thuyền bay lơ lửng trên mặt biển khi dùng sự kiện Sea (né sóng, đá & cá)",
+            Default = false,
+            Flag = "FlyBoatSea",
+            Callback = function(v)
+                _G.FlyBoatSea = v
+                if not v then
+                    pcall(function()
+                        local lp = plr or game:GetService("Players").LocalPlayer
+                        local hum = lp and lp.Character and lp.Character:FindFirstChildOfClass("Humanoid")
+                        local seat = hum and hum.SeatPart
+                        if seat then
+                            local bv = seat:FindFirstChild("_HubFlyBoatBV")
+                            if bv then bv:Destroy() end
+                            local bg = seat:FindFirstChild("_HubFlyBoatBG")
+                            if bg then bg:Destroy() end
+                        end
+                    end)
+                end
+            end,
+        }
+        _R[536], _R[537] = _R[501](52379004, "Toggle", _R[534])
+        _R[532](_R[533], _R[537])
+        task.spawn(function()
+            local rs = game:GetService("RunService")
+            local flyY = 55
+            local lastSeat = nil
+            rs.Heartbeat:Connect(function()
+                if not _G.FlyBoatSea then
+                    if lastSeat and lastSeat.Parent then
+                        pcall(function()
+                            local bv = lastSeat:FindFirstChild("_HubFlyBoatBV")
+                            if bv then bv:Destroy() end
+                            local bg = lastSeat:FindFirstChild("_HubFlyBoatBG")
+                            if bg then bg:Destroy() end
+                        end)
+                        lastSeat = nil
+                    end
+                    return
+                end
+                pcall(function()
+                    local lp = plr or game:GetService("Players").LocalPlayer
+                    local char = lp and lp.Character
+                    local hum = char and char:FindFirstChildOfClass("Humanoid")
+                    local seat = hum and hum.SeatPart
+                    if not (seat and seat:IsA("VehicleSeat")) then
+                        if lastSeat and lastSeat.Parent then
+                            local bv = lastSeat:FindFirstChild("_HubFlyBoatBV")
+                            if bv then bv:Destroy() end
+                            local bg = lastSeat:FindFirstChild("_HubFlyBoatBG")
+                            if bg then bg:Destroy() end
+                        end
+                        lastSeat = nil
+                        return
+                    end
+                    lastSeat = seat
+                    local boat = seat:FindFirstAncestorOfClass("Model")
+                    if boat then
+                        for _, part in ipairs(boat:GetDescendants()) do
+                            if part:IsA("BasePart") and part ~= seat then
+                                part.CanCollide = false
+                            end
+                        end
+                    end
+                    local bv = seat:FindFirstChild("_HubFlyBoatBV")
+                    if not bv then
+                        bv = Instance.new("BodyVelocity")
+                        bv.Name = "_HubFlyBoatBV"
+                        bv.MaxForce = Vector3.new(1e6, 1e6, 1e6)
+                        bv.P = 1250
+                        bv.Parent = seat
+                    end
+                    local bg = seat:FindFirstChild("_HubFlyBoatBG")
+                    if not bg then
+                        bg = Instance.new("BodyGyro")
+                        bg.Name = "_HubFlyBoatBG"
+                        bg.MaxTorque = Vector3.new(1e6, 0, 1e6)
+                        bg.P = 3000
+                        bg.D = 500
+                        bg.Parent = seat
+                    end
+                    local pos = seat.Position
+                    local dy = math.clamp((flyY - pos.Y) * 6, -60, 80)
+                    local speed = math.max(tonumber(seat.MaxSpeed) or 120, 180)
+                    local throttle = tonumber(seat.ThrottleFloat or seat.Throttle) or 0
+                    local look = seat.CFrame.LookVector
+                    local flatLook = Vector3.new(look.X, 0, look.Z)
+                    if flatLook.Magnitude > 0.01 then flatLook = flatLook.Unit else flatLook = Vector3.new(0, 0, -1) end
+                    local curV = seat.AssemblyLinearVelocity
+                    if math.abs(throttle) > 0.05 then
+                        bv.Velocity = Vector3.new(flatLook.X * speed * throttle, dy, flatLook.Z * speed * throttle)
+                    else
+                        bv.Velocity = Vector3.new(curV.X * 0.9, dy, curV.Z * 0.9)
+                    end
+                    bg.CFrame = CFrame.new(pos, pos + flatLook)
+                end)
+            end)
+        end)
         _R[540] = _R[511]
         _R[540], _R[541] = _R[540].Dropdown, _R[540]
         _R[543] = {
