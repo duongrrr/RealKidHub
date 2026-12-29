@@ -26681,74 +26681,113 @@ Fn_PrehistoricHoleTarget = function(__up)
 end
 
 Fn_TryBuySelectedBoat = function(__up)
-    return function(arg1)
-        local r2, r3, r5
-        local _pc
-        if World3 then
-            _pc = 18400131
-        else
-            _pc = 18400189
+    local lastBuyAt = 0
+    local function hasOwnedBoat()
+        local found = false
+        pcall(function()
+            local boats = workspace:FindFirstChild("Boats")
+            if not boats then return end
+            local lp = plr or game:GetService("Players").LocalPlayer
+            if not lp then return end
+            for _, b in ipairs(boats:GetChildren()) do
+                local owner = b:FindFirstChild("Owner")
+                if owner and (owner.Value == lp or tostring(owner.Value) == lp.Name) then
+                    local seat = b:FindFirstChildOfClass("VehicleSeat") or b:FindFirstChild("VehicleSeat", true)
+                    if seat then
+                        found = true
+                        return
+                    end
+                end
+            end
+        end)
+        return found
+    end
+
+    local function getBoatCandidates()
+        local isMarine = false
+        pcall(function()
+            local lp = plr or game:GetService("Players").LocalPlayer
+            if lp and lp.Team and tostring(lp.Team.Name) == "Marines" then
+                isMarine = true
+            end
+        end)
+        local list = {}
+        local seen = {}
+        local function add(name)
+            if type(name) == "string" and name ~= "" and not seen[name] then
+                seen[name] = true
+                table.insert(list, name)
+            end
         end
-        while _pc do
-            if _pc == 18400131 then
-                r2 = CFrame.new
-                r2 = r2(-16927.451, 9.086, 433.864)
-                if r2 then
-                    _pc = 22800108
-                else
-                    _pc = 18400189
-                end
-            elseif _pc == 18400189 then
-                if World2 then
-                    _pc = 18400159
-                else
-                    _pc = 22800204
-                end
-            elseif _pc == 18400159 then
-                r2 = CFrame.new
-                r2 = r2(-14.601969718933105, 10.590977668762207, 2953.75578125)
-                if r2 then
-                    _pc = 22800108
-                else
-                    _pc = 22800204
-                end
-            elseif _pc == 22800204 then
+        if type(_G.SelectedBoat) == "string" and _G.SelectedBoat ~= "" then
+            local sb = _G.SelectedBoat
+            if (isMarine and not sb:find("^Pirate")) or ((not isMarine) and not sb:find("^Marine")) then
+                add(sb)
+            end
+        end
+        if isMarine then
+            add("MarineGrandBrigade")
+            add("MarineBrigade")
+            add("MarineSloop")
+            add("Dinghy")
+        else
+            add("PirateGrandBrigade")
+            add("PirateBrigade")
+            add("PirateSloop")
+            add("Dinghy")
+        end
+        return list
+    end
+
+    return function(arg1)
+        if _G.AutoBuyBoat == false then
+            return
+        end
+        if hasOwnedBoat() then
+            return
+        end
+        local now = os.clock()
+        if (now - lastBuyAt) < 2.5 then
+            return
+        end
+
+        local dealerCf = nil
+        if World3 then
+            dealerCf = CFrame.new(-16927.451, 9.086, 433.864)
+        elseif World2 then
+            dealerCf = CFrame.new(-14.601969718933105, 10.590977668762207, 2953.75578125)
+        elseif World1 then
+            dealerCf = CFrame.new(-1255.0, 11.8, 3819.0)
+        end
+        if not dealerCf and type(GetNpcCFrame) == "function" then
+            dealerCf = GetNpcCFrame("Boat Dealer")
+        end
+        if not dealerCf then
+            return
+        end
+
+        pcall(_tp, dealerCf)
+        local root = __up[1][1]()
+        if not root or (dealerCf.Position - root.Position).Magnitude > 22 then
+            return
+        end
+
+        if tonumber(arg1) and tonumber(arg1) > 0 then
+            task.wait(tonumber(arg1))
+        end
+
+        lastBuyAt = os.clock()
+        local comm = replicated and replicated:FindFirstChild("Remotes") and replicated.Remotes:FindFirstChild("CommF_")
+        if not comm then return end
+
+        for _, boatName in ipairs(getBoatCandidates()) do
+            pcall(function()
+                comm:InvokeServer("BuyBoat", boatName)
+            end)
+            task.wait(0.35)
+            if hasOwnedBoat() then
+                _G.SelectedBoat = boatName
                 return
-            elseif _pc == 22800108 then
-                r3 = _tp
-                r3(r2)
-                r3 = __up[1][1]()
-                if r3 then
-                    _pc = 22800124
-                else
-                    _pc = 12700123
-                end
-            elseif _pc == 22800124 then
-                if (r2.Position - r3.Position).Magnitude <= 10 then
-                    _pc = 21400068
-                else
-                    _pc = 12700123
-                end
-            elseif _pc == 21400068 then
-                if arg1 then
-                    _pc = 21400039
-                else
-                    _pc = 12700089
-                end
-            elseif _pc == 21400039 then
-                r2 = task.wait
-                r2(arg1)
-                _pc = 12700089
-            elseif _pc == 12700089 then
-                r2 = replicated.Remotes["CommF_"]
-                r2, r3 = r2.InvokeServer, r2
-                r5 = _G.SelectedBoat
-                r2(r3, "BuyBoat", r5)
-                _pc = 12700123
-            elseif _pc == 12700123 then
-                return
-            else
-                break
             end
         end
     end
@@ -117990,6 +118029,121 @@ Hub_Main = function(__up)
         _C[331][1] = bit32.bxor(_C[331][1], bit32.bor(__vm_key__ + 3126144239, 0))
         _R[534].Callback = _R[537]
         _R[532](_R[533], _R[534])
+        _G.AutoBuyBoat = true
+        _R[532] = _R[511]
+        _R[532], _R[533] = _R[532].Toggle, _R[532]
+        _R[534] = {
+            Text = "Auto Buy Boat",
+            Description = "Tự động mua thuyền (tự chọn đúng phe Hải Tặc/Hải Quân, không cần tự mua)",
+            Default = true,
+            Flag = "AutoBuyBoat",
+            Callback = function(v)
+                _G.AutoBuyBoat = v
+            end,
+        }
+        _R[536], _R[537] = _R[501](52379004, "Toggle", _R[534])
+        _R[532](_R[533], _R[537])
+        _R[532] = _R[511]
+        _R[532], _R[533] = _R[532].Toggle, _R[532]
+        _R[534] = {
+            Text = "Fly Boat (Sea Event)",
+            Description = "Thuyền bay lơ lửng trên mặt biển khi dùng sự kiện Sea (né sóng, đá & cá)",
+            Default = false,
+            Flag = "FlyBoatSea",
+            Callback = function(v)
+                _G.FlyBoatSea = v
+                if not v then
+                    pcall(function()
+                        local lp = plr or game:GetService("Players").LocalPlayer
+                        local hum = lp and lp.Character and lp.Character:FindFirstChildOfClass("Humanoid")
+                        local seat = hum and hum.SeatPart
+                        if seat then
+                            local bv = seat:FindFirstChild("_HubFlyBoatBV")
+                            if bv then bv:Destroy() end
+                            local bg = seat:FindFirstChild("_HubFlyBoatBG")
+                            if bg then bg:Destroy() end
+                        end
+                    end)
+                end
+            end,
+        }
+        _R[536], _R[537] = _R[501](52379004, "Toggle", _R[534])
+        _R[532](_R[533], _R[537])
+        task.spawn(function()
+            local rs = game:GetService("RunService")
+            local flyY = 55
+            local lastSeat = nil
+            rs.Heartbeat:Connect(function()
+                if not _G.FlyBoatSea then
+                    if lastSeat and lastSeat.Parent then
+                        pcall(function()
+                            local bv = lastSeat:FindFirstChild("_HubFlyBoatBV")
+                            if bv then bv:Destroy() end
+                            local bg = lastSeat:FindFirstChild("_HubFlyBoatBG")
+                            if bg then bg:Destroy() end
+                        end)
+                        lastSeat = nil
+                    end
+                    return
+                end
+                pcall(function()
+                    local lp = plr or game:GetService("Players").LocalPlayer
+                    local char = lp and lp.Character
+                    local hum = char and char:FindFirstChildOfClass("Humanoid")
+                    local seat = hum and hum.SeatPart
+                    if not (seat and seat:IsA("VehicleSeat")) then
+                        if lastSeat and lastSeat.Parent then
+                            local bv = lastSeat:FindFirstChild("_HubFlyBoatBV")
+                            if bv then bv:Destroy() end
+                            local bg = lastSeat:FindFirstChild("_HubFlyBoatBG")
+                            if bg then bg:Destroy() end
+                        end
+                        lastSeat = nil
+                        return
+                    end
+                    lastSeat = seat
+                    local boat = seat:FindFirstAncestorOfClass("Model")
+                    if boat then
+                        for _, part in ipairs(boat:GetDescendants()) do
+                            if part:IsA("BasePart") and part ~= seat then
+                                part.CanCollide = false
+                            end
+                        end
+                    end
+                    local bv = seat:FindFirstChild("_HubFlyBoatBV")
+                    if not bv then
+                        bv = Instance.new("BodyVelocity")
+                        bv.Name = "_HubFlyBoatBV"
+                        bv.MaxForce = Vector3.new(1e6, 1e6, 1e6)
+                        bv.P = 1250
+                        bv.Parent = seat
+                    end
+                    local bg = seat:FindFirstChild("_HubFlyBoatBG")
+                    if not bg then
+                        bg = Instance.new("BodyGyro")
+                        bg.Name = "_HubFlyBoatBG"
+                        bg.MaxTorque = Vector3.new(1e6, 0, 1e6)
+                        bg.P = 3000
+                        bg.D = 500
+                        bg.Parent = seat
+                    end
+                    local pos = seat.Position
+                    local dy = math.clamp((flyY - pos.Y) * 6, -60, 80)
+                    local speed = math.max(tonumber(seat.MaxSpeed) or 120, 180)
+                    local throttle = tonumber(seat.ThrottleFloat or seat.Throttle) or 0
+                    local look = seat.CFrame.LookVector
+                    local flatLook = Vector3.new(look.X, 0, look.Z)
+                    if flatLook.Magnitude > 0.01 then flatLook = flatLook.Unit else flatLook = Vector3.new(0, 0, -1) end
+                    local curV = seat.AssemblyLinearVelocity
+                    if math.abs(throttle) > 0.05 then
+                        bv.Velocity = Vector3.new(flatLook.X * speed * throttle, dy, flatLook.Z * speed * throttle)
+                    else
+                        bv.Velocity = Vector3.new(curV.X * 0.9, dy, curV.Z * 0.9)
+                    end
+                    bg.CFrame = CFrame.new(pos, pos + flatLook)
+                end)
+            end)
+        end)
         if World3 then
             _R[512] = _R[502]
             _R[512], _R[513] = _R[512].Section, _R[512]
