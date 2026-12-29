@@ -19121,67 +19121,70 @@ end
 Plain_ESP_UpdateBerries = function()
     if BerryEsp then
         local S,k=game:GetService("CollectionService"),game:GetService("Players").LocalPlayer
+        local activeParts = {}
         for b,P in ipairs((S:GetTagged("BerryBush"))) do
-            for S,u in pairs(P:GetAttributes()) do
-                if type(u)~="string" then
-                    continue
-                end
-                local U,K=pcall(function()return P.Parent:GetPivot().Position;end)
-                if U then
-                    if not(K) then
+            if P and P.Parent then
+                for attrKey,u in pairs(P:GetAttributes()) do
+                    if type(u)~="string" or u=="" then
                         continue
                     end
-                else
-                    continue
-                end
-                b="BerryEspPart_"..S.."_"..tostring(P)
-                U=workspace:FindFirstChild(b)
-                if not (U) then
-                    U=Instance.new("Part")
-                    U.Name=b
-                    U.Transparency=1
-                    U.Size=Vector3.new(1,1,1)
-                    U.Anchored=true
-                    U.CanCollide=false
-                    U.Parent=workspace
-                    S=Instance.new("BillboardGui",U)
-                    S.Name="NameEsp"
-                    S.ExtentsOffset=Vector3.new(0,1,0)
-                    S.Size=UDim2.new(0,260,0,42)
-                    S.Adornee=U
-                    S.AlwaysOnTop=true
-                    local b=Instance.new("TextLabel",S)
-                    b.Font=Enum.Font.GothamBold
-                    b.TextSize=16
-                    b.TextWrapped=true
-                    b.Size=UDim2.new(1,0,1,0)
-                    b.TextYAlignment=Enum.TextYAlignment.Top
-                    b.BackgroundTransparency=1
-                    b.TextStrokeTransparency=0.2
-                    b.TextColor3=Color3.fromRGB(178,205,213)
-                    b.Parent=S
-                end
-                U.CFrame=CFrame.new(K)
-                local S=U:FindFirstChild("NameEsp")
-                if S then
-                    if k.Character then
-                        local b=(k.Character.Head.Position-K).Magnitude
-                        S.TextLabel.Text="["..u.."] "..math.round(b*0.28).." m"
-                        if _G.AutoBerry then
-                            if math.round(b/3)<=50 then
-                                U:Destroy()
-                            end
+                    local okPos,K=pcall(function()return P.Parent:GetPivot().Position;end)
+                    if not (okPos and K) then
+                        continue
+                    end
+                    local partName="BerryEspPart_"..tostring(attrKey).."_"..tostring(P)
+                    local U=workspace:FindFirstChild(partName)
+                    if not U then
+                        U=Instance.new("Part")
+                        U.Name=partName
+                        U.Transparency=1
+                        U.Size=Vector3.new(1,1,1)
+                        U.Anchored=true
+                        U.CanCollide=false
+                        U.Parent=workspace
+                        local bb=Instance.new("BillboardGui",U)
+                        bb.Name="NameEsp"
+                        bb.ExtentsOffset=Vector3.new(0,1,0)
+                        bb.Size=UDim2.new(0,260,0,42)
+                        bb.Adornee=U
+                        bb.AlwaysOnTop=true
+                        local lbl=Instance.new("TextLabel",bb)
+                        lbl.Font=Enum.Font.GothamBold
+                        lbl.TextSize=16
+                        lbl.TextWrapped=true
+                        lbl.Size=UDim2.new(1,0,1,0)
+                        lbl.TextYAlignment=Enum.TextYAlignment.Top
+                        lbl.BackgroundTransparency=1
+                        lbl.TextStrokeTransparency=0.2
+                        lbl.TextColor3=Color3.fromRGB(178,205,213)
+                        lbl.Parent=bb
+                    end
+                    activeParts[partName] = true
+                    U.CFrame=CFrame.new(K)
+                    local bb=U:FindFirstChild("NameEsp")
+                    if bb and k and k.Character and k.Character:FindFirstChild("Head") then
+                        local dist=(k.Character.Head.Position-K).Magnitude
+                        if bb:FindFirstChild("TextLabel") then
+                            bb.TextLabel.Text="["..u.."] "..math.round(dist*0.28).." m"
+                        end
+                        if _G.AutoBerry and math.round(dist/3)<=50 then
+                            activeParts[partName] = nil
+                            U:Destroy()
                         end
                     end
                 end
             end
         end
+        -- Remove stale ESP parts for berries that have already been picked or despawned
+        for _, child in ipairs(workspace:GetChildren()) do
+            if child:IsA("Part") and child.Name:match("^BerryEspPart_") and not activeParts[child.Name] then
+                child:Destroy()
+            end
+        end
     else
-        for S,S in ipairs(workspace:GetChildren()) do
-            if S:IsA("Part") then
-                if S.Name:match("BerryEspPart_.*") then
-                    S:Destroy()
-                end
+        for _, child in ipairs(workspace:GetChildren()) do
+            if child:IsA("Part") and child.Name:match("^BerryEspPart_") then
+                child:Destroy()
             end
         end
     end
@@ -42346,7 +42349,13 @@ SeaEvent_Fn_7419 = function(__up)
                     if r2.ToolTip == "Gun" then
                         local _pc5
                         if r2.Name == "Skull Guitar" then
-                            _pc5 = 22800472
+                            if _G.Level or _G.AutoFarmGeneral or _G.Auto_Cake_Prince or _G.AutoFarm_Bone or _G.AutoFarmNear
+                                or _G.SeaBeast1 or _G.TerrorShark or _G.FishBoat or _G.PGB or _G.Leviathan1
+                                or _G.IsAutoFarmingSeaEvent or _G.AutoLair then
+                                _pc5 = 21400491
+                            else
+                                _pc5 = 22800472
+                            end
                         else
                             _pc5 = 21400491
                         end
@@ -48252,16 +48261,32 @@ Raid_Fn_4722 = function(arg1)
     end
 end
 
+local _lastAwakenTick = 0
 Raid_Fn_498 = function()
-    local r2, r3
-    if _G.Auto_Awakener then
-        r2 = replicated.Remotes["CommF_"]
-        r2, r3 = r2.InvokeServer, r2
-        r2(r3, "Awakener", "Check")
-        r2 = replicated.Remotes["CommF_"]
-        r2, r3 = r2.InvokeServer, r2
-        r2(r3, "Awakener", "Awaken")
-    end
+    if not _G.Auto_Awakener then return end
+    local now = tick()
+    if now - _lastAwakenTick < 2 then return end
+    _lastAwakenTick = now
+    pcall(function()
+        local lp = plr or game:GetService("Players").LocalPlayer
+        local hrp = lp and lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+        -- If in Awakening room and Mysterious Entity NPC exists, move close so server accepts Awaken
+        local npcs = workspace:FindFirstChild("NPCs")
+        local entity = npcs and npcs:FindFirstChild("Mysterious Entity")
+        if entity and hrp then
+            local ep = entity:FindFirstChild("HumanoidRootPart") or entity.PrimaryPart
+            if ep and (hrp.Position - ep.Position).Magnitude > 18 and (hrp.Position - ep.Position).Magnitude < 300 then
+                hrp.CFrame = ep.CFrame * CFrame.new(0, 0, 4)
+            end
+        end
+        local comm = replicated.Remotes["CommF_"]
+        local okCheck, res = pcall(function() return comm:InvokeServer("Awakener", "Check") end)
+        if okCheck and (res == true or type(res) == "number" or (type(res) == "string" and not res:lower():find("not"))) then
+            pcall(function() comm:InvokeServer("Awakener", "Awaken") end)
+        else
+            pcall(function() comm:InvokeServer("Awakener", "Awaken") end)
+        end
+    end)
     return
 end
 
@@ -51446,7 +51471,32 @@ Fn_QuestB = function()
     return
 end
 
-Fn_UsePortalTP = function()
+Fn_UsePortalTP = function(targetPos)
+    local usedPortalC = false
+    pcall(function()
+        local lp = plr or game:GetService("Players").LocalPlayer
+        local char = lp and lp.Character
+        local bp = lp and lp:FindFirstChild("Backpack")
+        local hum = char and char:FindFirstChildOfClass("Humanoid")
+        local portalTool = (char and char:FindFirstChild("Portal-Portal")) or (bp and bp:FindFirstChild("Portal-Portal"))
+        if portalTool and hum then
+            if portalTool.Parent == bp then
+                hum:EquipTool(portalTool)
+                task.wait(0.15)
+            end
+            local rem = portalTool:FindFirstChild("RemoteEvent") or portalTool:FindFirstChildOfClass("RemoteEvent")
+            if rem and targetPos then
+                local pos = (typeof(targetPos) == "CFrame") and targetPos.Position or targetPos
+                pcall(function() rem:FireServer(pos) end)
+            end
+            local vim = game:GetService("VirtualInputManager")
+            vim:SendKeyEvent(true, Enum.KeyCode.C, false, game)
+            task.wait(0.12)
+            vim:SendKeyEvent(false, Enum.KeyCode.C, false, game)
+            usedPortalC = true
+        end
+    end)
+    if usedPortalC then return true end
     local r2, r3
     r2 = replicated.Remotes["CommF_"]
     r2, r3 = r2.InvokeServer, r2
@@ -116261,6 +116311,139 @@ Hub_Main = function(__up)
         _R[523].Callback = _R[527]
         _R[528], _R[529] = _R[501](52379004, "Toggle", _R[523])
         _R[520](_R[521], _R[529])
+        do
+            local farmTab = _R[503]
+            local _, buddhaCfg = _R[501](52379004, "Toggle", {
+                Text = "Auto Buddha (Z) Khi Farm",
+                Description = "Tự động biến hình Buddha (Z) khi đang farm nếu chưa biến khổng lồ",
+                Default = false,
+                Flag = "AutoBuddhaZ",
+                Callback = function(v)
+                    _G.AutoBuddhaZ = v
+                end,
+            })
+            farmTab:Toggle(buddhaCfg)
+            task.spawn(function()
+                local lastTransform = 0
+                local vim = game:GetService("VirtualInputManager")
+                while task.wait(1.5) do
+                    if _G.AutoBuddhaZ then
+                        local farming = _G.Level or _G.AutoFarmGeneral or _G.Auto_Cake_Prince or _G.AutoFarm_Bone
+                            or _G.AutoFarmNear or _G.AutoMaterial or _G.AutoRaid or _G.AutoLair
+                            or _G.AutoGetDragonstorm or _G.AutoChristmasGiftHunt or _G.AutoChristmasKrampus
+                        if farming and (tick() - lastTransform >= 4) then
+                            pcall(function()
+                                local lp = plr or game:GetService("Players").LocalPlayer
+                                local char = lp and lp.Character
+                                local hum = char and char:FindFirstChildOfClass("Humanoid")
+                                local hrp = char and char:FindFirstChild("HumanoidRootPart")
+                                local bp = lp and lp:FindFirstChild("Backpack")
+                                if not (char and hum and hrp and hum.Health > 0) then return end
+                                -- Already transformed if Buddha aura exists or HRP is scaled up
+                                if char:FindFirstChild("Buddha") or hrp.Size.Y >= 8 then return end
+                                local buddhaTool = char:FindFirstChild("Buddha-Buddha") or (bp and bp:FindFirstChild("Buddha-Buddha"))
+                                if not buddhaTool then return end
+                                local prevTool = char:FindFirstChildOfClass("Tool")
+                                lastTransform = tick()
+                                if buddhaTool.Parent == bp then
+                                    hum:EquipTool(buddhaTool)
+                                    task.wait(0.2)
+                                end
+                                vim:SendKeyEvent(true, Enum.KeyCode.Z, false, game)
+                                task.wait(0.15)
+                                vim:SendKeyEvent(false, Enum.KeyCode.Z, false, game)
+                                task.wait(0.35)
+                                if prevTool and prevTool ~= buddhaTool and prevTool.Parent == bp then
+                                    hum:EquipTool(prevTool)
+                                elseif _G.SelectWeapon and type(EquipWeapon) == "function" then
+                                    pcall(EquipWeapon, _G.SelectWeapon)
+                                end
+                            end)
+                        end
+                    end
+                end
+            end)
+            -- Safe Sea Event / Gun & Fruit Mastery / Krampus Candy helper (Arceus X compatible without __namecall)
+            task.spawn(function()
+                local vim = game:GetService("VirtualInputManager")
+                local lastSkillCast = 0
+                local lastCandyScan = 0
+                while task.wait(0.25) do
+                    -- 1. Safe Aim + Gun M1 + Skill cast for Sea Event & Mastery Gun/Fruit on Arceus X
+                    pcall(function()
+                        local seaActive = _G.SeaBeast1 or _G.TerrorShark or _G.FishBoat or _G.PGB or _G.Leviathan1 or _G.IsAutoFarmingSeaEvent
+                        local masActive = (_G.AutoFarmGeneral or _G.Level or _G.Auto_Cake_Prince or _G.AutoFarm_Bone or _G.AutoFarmNear) and (_G.FarmMastery_G or _G.FarmMastery_Dev)
+                        if not (seaActive or masActive) then return end
+                        local env = (getgenv and getgenv()) or _G
+                        local aim = env and env.Mousepos
+                        if not aim then return end
+                        local aimPos = (typeof(aim) == "CFrame") and aim.Position or aim
+                        if typeof(aimPos) ~= "Vector3" or tostring(aimPos.X) == "nan" then return end
+                        local lp = plr or game:GetService("Players").LocalPlayer
+                        local char = lp and lp.Character
+                        local hrp = char and char:FindFirstChild("HumanoidRootPart")
+                        if not hrp then return end
+                        local flatTarget = Vector3.new(aimPos.X, hrp.Position.Y, aimPos.Z)
+                        if (flatTarget - hrp.Position).Magnitude > 1 then
+                            hrp.CFrame = CFrame.lookAt(hrp.Position, flatTarget)
+                        end
+                        local tool = char:FindFirstChildOfClass("Tool")
+                        if tool then
+                            local rem = tool:FindFirstChild("RemoteEvent") or tool:FindFirstChildOfClass("RemoteEvent")
+                            if tool.ToolTip == "Gun" and (_G.Shoot or _G.FarmMastery_G or seaActive) then
+                                if rem then pcall(function() rem:FireServer(aimPos) end) end
+                                pcall(function() tool:Activate() end)
+                            end
+                            if (seaActive or masActive) and (tick() - lastSkillCast >= 0.9) then
+                                if tool.ToolTip == "Blox Fruit" or tool.ToolTip == "Gun" then
+                                    lastSkillCast = tick()
+                                    if rem then pcall(function() rem:FireServer(aimPos) end) end
+                                    for _, key in ipairs({ Enum.KeyCode.Z, Enum.KeyCode.X, Enum.KeyCode.C }) do
+                                        vim:SendKeyEvent(true, key, false, game)
+                                        task.wait(0.05)
+                                        vim:SendKeyEvent(false, key, false, game)
+                                    end
+                                end
+                            end
+                        end
+                    end)
+                    -- 2. Auto collect dropped Candy / Gifts during Krampus fight
+                    if _G.AutoChristmasKrampus and (tick() - lastCandyScan >= 0.8) then
+                        lastCandyScan = tick()
+                        pcall(function()
+                            local lp = plr or game:GetService("Players").LocalPlayer
+                            local hrp = lp and lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+                            if not hrp then return end
+                            local function tryCollect(obj)
+                                if not (obj and obj.Parent) then return end
+                                local lname = string.lower(obj.Name)
+                                if not (lname:find("candy") or lname:find("candies") or lname:find("stocking") or lname:find("ornament")) then
+                                    return
+                                end
+                                local part = obj:IsA("BasePart") and obj or obj:FindFirstChildWhichIsA("BasePart", true)
+                                if not part then return end
+                                if (part.Position - hrp.Position).Magnitude > 600 then return end
+                                local prompt = obj:FindFirstChildWhichIsA("ProximityPrompt", true)
+                                if prompt and type(fireproximityprompt) == "function" then
+                                    pcall(fireproximityprompt, prompt)
+                                end
+                                if type(firetouchinterest) == "function" then
+                                    pcall(firetouchinterest, hrp, part, 0)
+                                    pcall(firetouchinterest, hrp, part, 1)
+                                else
+                                    pcall(function() part.CFrame = hrp.CFrame end)
+                                end
+                            end
+                            for _, ch in ipairs(workspace:GetChildren()) do tryCollect(ch) end
+                            local wo = workspace:FindFirstChild("_WorldOrigin")
+                            if wo then
+                                for _, ch in ipairs(wo:GetChildren()) do tryCollect(ch) end
+                            end
+                        end)
+                    end
+                end
+            end)
+        end
         _R[530] = _R[503]
         _R[530], _R[531] = _R[530].Toggle, _R[530]
         _R[533] = {
@@ -118840,6 +119023,195 @@ Hub_Main = function(__up)
         _R[608] = task.spawn
         _R[609] = Util_Fn_3638
         _R[608](_R[609])
+        do
+            local dTab = _R[506]
+            dTab:Section("Lair (Dungeon Sea)")
+            local lairStatus = dTab:AddParagraph({
+                Title = "Lair Status",
+                Text = "Tắt | Bật Auto Lair + Sail/Hop Find Lair để tự tìm và đánh đảo hang",
+            })
+            local function setLairStatus(msg)
+                pcall(function()
+                    if lairStatus then
+                        if type(lairStatus.SetText) == "function" then lairStatus:SetText(msg)
+                        elseif type(lairStatus.Set) == "function" then lairStatus:Set(msg) end
+                    end
+                end)
+            end
+            local _, autoLairCfg = _R[501](52379004, "Toggle", {
+                FarmFlags = { "AutoLair" },
+                Text = "Auto Lair",
+                Description = "Tự tới đảo hang boss, mở cửa, gom chìa và đánh boss",
+                Default = false,
+                Flag = "AutoLair",
+                Callback = function(v)
+                    _G.AutoLair = v
+                    if not v then
+                        setLairStatus("Tắt | Bật Auto Lair + Sail/Hop Find Lair để tự tìm và đánh đảo hang")
+                    end
+                end,
+            })
+            dTab:Toggle(autoLairCfg)
+            local _, hopLairCfg = _R[501](52379004, "Toggle", {
+                Text = "Hop Find Lair",
+                Description = "Server không có hang mở được thì tự đổi server để tìm (cần bật Auto Lair)",
+                Default = false,
+                Flag = "HopFindLair",
+                Callback = function(v) _G.HopFindLair = v end,
+            })
+            dTab:Toggle(hopLairCfg)
+            local _, sailLairCfg = _R[501](52379004, "Toggle", {
+                Text = "Sail Find Lair",
+                Description = "Lái thuyền ở Danger 6 chờ đảo hang hiện ra, tự mua thuyền đã chọn (tốn Beli)",
+                Default = false,
+                Flag = "SailFindLair",
+                Callback = function(v)
+                    _G.SailFindLair = v
+                    if not v then
+                        _G.SailBoats = false
+                    end
+                end,
+            })
+            dTab:Toggle(sailLairCfg)
+            local _, rideFriendCfg = _R[501](52379004, "Toggle", {
+                Text = "Ride Friend Boat",
+                Description = "Đi nhờ thuyền người khác để tìm đảo hang, ghế lái trống thì tự lái, không mua thuyền",
+                Default = false,
+                Flag = "RideFriendBoatLair",
+                Callback = function(v)
+                    _G.RideFriendBoatLair = v
+                    _G.AutoSeaEventWithFriend = v
+                end,
+            })
+            dTab:Toggle(rideFriendCfg)
+            task.spawn(function()
+                local lastHopTry = 0
+                local function findLairIsland()
+                    local wo = workspace:FindFirstChild("_WorldOrigin")
+                    local locs = wo and wo:FindFirstChild("Locations")
+                    if locs then
+                        for _, loc in ipairs(locs:GetChildren()) do
+                            local ln = string.lower(loc.Name)
+                            if ln:find("lair") or ln:find("cave dungeon") or ln:find("cavedungeon") then
+                                return loc
+                            end
+                        end
+                    end
+                    local map = workspace:FindFirstChild("Map")
+                    if map then
+                        for _, m in ipairs(map:GetChildren()) do
+                            local mn = string.lower(m.Name)
+                            if mn:find("lair") or mn:find("cavedungeon") then
+                                return m
+                            end
+                        end
+                    end
+                    return nil
+                end
+                local function getCaveDungeonRF()
+                    local repl = replicated or game:GetService("ReplicatedStorage")
+                    local net = repl:FindFirstChild("Modules") and repl.Modules:FindFirstChild("Net")
+                    return net and net:FindFirstChild("RF/CaveDungeonAction")
+                end
+                while task.wait(1) do
+                    if _G.AutoLair then
+                        pcall(function()
+                            local lp = plr or game:GetService("Players").LocalPlayer
+                            local hrp = lp and lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+                            if not hrp then return end
+                            local lair = findLairIsland()
+                            if lair then
+                                if _G.SailFindLair and _G.SailBoats then
+                                    _G.SailBoats = false
+                                end
+                                local targetCF = nil
+                                if lair:IsA("BasePart") then targetCF = lair.CFrame
+                                else
+                                    local okP, pv = pcall(function() return lair:GetPivot() end)
+                                    if okP and pv then targetCF = pv end
+                                end
+                                -- Interact with CaveDungeonAction (open door / enter / claim key)
+                                local rf = getCaveDungeonRF()
+                                if rf then
+                                    pcall(function() rf:InvokeServer("Enter") end)
+                                    pcall(function() rf:InvokeServer("OpenDoor") end)
+                                end
+                                -- Collect any keys/prompts near Lair
+                                for _, desc in ipairs(lair:GetDescendants()) do
+                                    if desc:IsA("ProximityPrompt") and type(fireproximityprompt) == "function" then
+                                        local p = desc.Parent
+                                        if p and p:IsA("BasePart") and (p.Position - hrp.Position).Magnitude < 120 then
+                                            pcall(fireproximityprompt, desc)
+                                        end
+                                    end
+                                end
+                                -- Attack enemies/bosses inside Lair
+                                local enemies = workspace:FindFirstChild("Enemies")
+                                local targetMob = nil
+                                local bestDist = 800
+                                if enemies then
+                                    for _, mob in ipairs(enemies:GetChildren()) do
+                                        local mhrp = mob:FindFirstChild("HumanoidRootPart")
+                                        local mhum = mob:FindFirstChildOfClass("Humanoid")
+                                        if mhrp and mhum and mhum.Health > 0 then
+                                            local d = targetCF and (mhrp.Position - targetCF.Position).Magnitude or (mhrp.Position - hrp.Position).Magnitude
+                                            if d < bestDist then
+                                                bestDist = d
+                                                targetMob = mob
+                                            end
+                                        end
+                                    end
+                                end
+                                if targetMob then
+                                    local mhrp = targetMob:FindFirstChild("HumanoidRootPart")
+                                    setLairStatus("Đang đánh boss/quái Lair: " .. targetMob.Name)
+                                    local env = (getgenv and getgenv()) or _G
+                                    if env and mhrp then env.Mousepos = mhrp.CFrame end
+                                    if type(_tp) == "function" and mhrp then
+                                        pcall(_tp, mhrp.CFrame * CFrame.new(0, 22, 0))
+                                    end
+                                    if _G.SelectWeapon and type(EquipWeapon) == "function" then
+                                        pcall(EquipWeapon, _G.SelectWeapon)
+                                    end
+                                    -- Also fire equipped Gun M1 inside Lair
+                                    local tool = lp.Character and lp.Character:FindFirstChildOfClass("Tool")
+                                    if tool and tool.ToolTip == "Gun" and mhrp then
+                                        local rem = tool:FindFirstChild("RemoteEvent") or tool:FindFirstChildOfClass("RemoteEvent")
+                                        if rem then pcall(function() rem:FireServer(mhrp.Position) end) end
+                                        pcall(function() tool:Activate() end)
+                                    end
+                                elseif targetCF then
+                                    setLairStatus("Đang di chuyển tới đảo Lair...")
+                                    if type(_tp) == "function" then
+                                        pcall(_tp, targetCF * CFrame.new(0, 35, 0))
+                                    end
+                                end
+                            else
+                                -- No Lair found yet
+                                if _G.SailFindLair then
+                                    _G.ChooseSeaLevel = "Lv 6"
+                                    _G.AutoBuyBoat = not _G.RideFriendBoatLair
+                                    _G.SailBoats = true
+                                    setLairStatus("Đang lái thuyền Danger 6 tìm đảo Lair...")
+                                elseif _G.RideFriendBoatLair then
+                                    _G.AutoSeaEventWithFriend = true
+                                    setLairStatus("Đang đi nhờ thuyền bạn tìm đảo Lair...")
+                                elseif _G.HopFindLair and (tick() - lastHopTry >= 12) then
+                                    lastHopTry = tick()
+                                    setLairStatus("Không có đảo Lair -> Đang chuyển server (Hop)...")
+                                    pcall(function()
+                                        if type(Hop) == "function" then Hop()
+                                        elseif type(Teleport) == "function" then Teleport() end
+                                    end)
+                                else
+                                    setLairStatus("Chưa thấy đảo Lair (bật Sail Find Lair hoặc Hop Find Lair)")
+                                end
+                            end
+                        end)
+                    end
+                end
+            end)
+        end
         _R[608] = _R[506]
         _R[608], _R[609] = _R[608].Section, _R[608]
         _R[608](_R[609], "Dungeon Map")
@@ -120753,6 +121125,8 @@ Hub_Main = function(__up)
             "PirateSloop",
             "MarineSloop",
             "Beast Hunter",
+            "Sleigh",
+            "Galleon",
         }
         _R[521] = {}
         _R[468] = _R[521]
