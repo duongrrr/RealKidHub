@@ -120585,7 +120585,8 @@ Hub_Main = function(__up)
             local repl = game:GetService("ReplicatedStorage")
             local flyY = 95
             local lastRoot = nil
-            _G._HubFlyBoatV3 = true
+            local lastNoCollideBoat = nil
+            _G._HubFlyBoatV4 = true
             local boatCtrl = nil
             local boatBoats = nil
             local boatCtrlChecked = false
@@ -120618,7 +120619,6 @@ Hub_Main = function(__up)
                 local lp = plr or game:GetService("Players").LocalPlayer
                 local char = lp and lp.Character
                 local hum = char and char:FindFirstChildOfClass("Humanoid")
-                local hrp = char and char:FindFirstChild("HumanoidRootPart")
                 local seat = hum and hum.SeatPart
                 local boat = nil
                 local drivenByCtrl = false
@@ -120643,163 +120643,107 @@ Hub_Main = function(__up)
                         end
                     end
                 end
-                if not boat then return nil, nil, nil, nil, false end
+                if not boat then return nil, nil, nil, false end
                 local root = boat.PrimaryPart
                     or (seat and seat:IsA("BasePart") and seat)
                     or boat:FindFirstChild("VehicleSeat", true)
                     or boat:FindFirstChild("FakeVehicleSeat", true)
                     or boat:FindFirstChildWhichIsA("BasePart", true)
-                return boat, root, seat, hrp, drivenByCtrl
+                return boat, root, seat, drivenByCtrl
             end
-            local function applyFlyBoat()
+            local function applyFlyBoat(dt)
+                dt = (type(dt) == "number" and dt > 0 and dt < 0.5) and dt or (1 / 60)
                 if not _G.FlyBoatSea then
                     if lastRoot then
                         cleanupRoot(lastRoot)
                         lastRoot = nil
                     end
+                    lastNoCollideBoat = nil
                     return
                 end
                 pcall(function()
-                    local boat, root, seat, hrp, drivenByCtrl = getActiveBoat()
+                    local boat, root, seat, drivenByCtrl = getActiveBoat()
                     if not (boat and root and root:IsA("BasePart")) then
                         if lastRoot then
                             cleanupRoot(lastRoot)
                             lastRoot = nil
                         end
+                        lastNoCollideBoat = nil
                         return
                     end
                     if lastRoot and lastRoot ~= root then
                         cleanupRoot(lastRoot)
                     end
                     lastRoot = root
-                    for _, part in ipairs(boat:GetDescendants()) do
-                        if part:IsA("BasePart") and part ~= seat and part ~= root then
-                            if part.CanCollide then
-                                part.CanCollide = false
-                            end
-                        end
-                    end
-                    -- Blox Fruits v31 BoatController: directly lift live sailing state (s.position.Y = flyY)
-                    pcall(function()
-                        local bc, bb = getBoatCtrl()
-                        local function liftState(st)
-                            if type(st) ~= "table" then return end
-                            if typeof(st.position) == "Vector3" then
-                                st.position = Vector3.new(st.position.X, flyY, st.position.Z)
-                            end
-                            if type(st.heightVel) == "number" then st.heightVel = 0 end
-                            if type(st.liftVel) == "number" then st.liftVel = 0 end
-                        end
-                        if bc and type(bc.getSailing) == "function" then
-                            local okS, s = pcall(bc.getSailing)
-                            if okS and type(s) == "table" then
-                                liftState(s)
-                            end
-                        end
-                        if bb and type(bb.fromModel) == "function" then
-                            local okR, rec = pcall(bb.fromModel, boat)
-                            if okR and type(rec) == "table" then
-                                liftState(rec)
-                                liftState(rec.sailing)
-                                liftState(rec.state)
-                                liftState(rec.pose)
-                            end
-                        end
-                    end)
-                    local curY = root.Position.Y
-                    local dy = flyY - curY
-                    -- Override any existing BodyPosition/AlignPosition on the boat so it targets flyY
-                    for _, desc in ipairs(boat:GetDescendants()) do
-                        if desc.Name ~= "_HubFlyBoatBV" and desc.Name ~= "_HubFlyBoatBG" then
-                            if desc:IsA("BodyPosition") then
-                                local p = desc.Position
-                                if math.abs(p.Y - flyY) > 0.5 then
-                                    desc.Position = Vector3.new(p.X, flyY, p.Z)
+                    if lastNoCollideBoat ~= boat then
+                        lastNoCollideBoat = boat
+                        for _, part in ipairs(boat:GetDescendants()) do
+                            if part:IsA("BasePart") and part ~= seat and part ~= root then
+                                if part.CanCollide then
+                                    part.CanCollide = false
                                 end
-                            elseif desc:IsA("AlignPosition") then
-                                pcall(function()
-                                    if desc.Mode == Enum.PositionAlignmentMode.OneAttachment then
-                                        local p = desc.Position
-                                        if math.abs(p.Y - flyY) > 0.5 then
-                                            desc.Position = Vector3.new(p.X, flyY, p.Z)
-                                        end
-                                    end
-                                end)
                             end
                         end
                     end
-                    -- Lift CFrame / PivotTo (works for Anchored & CFrame-driven BoatController v31)
-                    if math.abs(dy) > 0.25 then
-                        local okPivot = pcall(function()
-                            boat:PivotTo(boat:GetPivot() + Vector3.new(0, dy, 0))
-                        end)
-                        if not okPivot then
-                            root.CFrame = root.CFrame + Vector3.new(0, dy, 0)
-                        end
-                        if hrp and hrp.Position.Y < flyY - 5 then
-                            pcall(function()
-                                hrp.CFrame = hrp.CFrame + Vector3.new(0, dy, 0)
-                            end)
+                    -- Blox Fruits v31 BoatController: smooth native sailing-state lift ONLY (no BodyVelocity/BodyGyro/PivotTo jitter!)
+                    local liftedNatively = false
+                    local bc, bb = getBoatCtrl()
+                    local function liftState(st)
+                        if type(st) ~= "table" then return false end
+                        if typeof(st.position) ~= "Vector3" then return false end
+                        local curY = st.position.Y
+                        local nextY = (math.abs(flyY - curY) < 0.25) and flyY or (curY + (flyY - curY) * math.min(dt * 8, 1))
+                        st.position = Vector3.new(st.position.X, nextY, st.position.Z)
+                        if type(st.heightVel) == "number" then st.heightVel = 0 end
+                        if type(st.lift) == "number" then st.lift = 0 end
+                        if type(st.liftVel) == "number" then st.liftVel = 0 end
+                        if type(st.pitch) == "number" then st.pitch = 0 end
+                        if type(st.roll) == "number" then st.roll = 0 end
+                        if type(st.rollVel) == "number" then st.rollVel = 0 end
+                        return true
+                    end
+                    if bc and type(bc.getSailing) == "function" then
+                        local okS, s = pcall(bc.getSailing)
+                        if okS and liftState(s) then
+                            liftedNatively = true
                         end
                     end
-                    -- If root is NOT anchored (like PirateGrandBrigade PP=VehicleSeat, Anch=false),
-                    -- ALSO apply Y-only BodyVelocity + BodyGyro so gravity/water doesn't pull it back down!
+                    if bb and type(bb.fromModel) == "function" then
+                        local okR, rec = pcall(bb.fromModel, boat)
+                        if okR and type(rec) == "table" then
+                            if liftState(rec) or liftState(rec.sailing) or liftState(rec.state) or liftState(rec.pose) then
+                                liftedNatively = true
+                            end
+                        end
+                    end
+                    if liftedNatively or drivenByCtrl then
+                        cleanupRoot(root)
+                        return
+                    end
+                    -- Fallback ONLY for classic non-v31 VehicleSeat boats
                     if root.Anchored then
                         cleanupRoot(root)
                         return
                     end
-                    pcall(function()
-                        local v = root.AssemblyLinearVelocity
-                        if v.Y < 0 then
-                            root.AssemblyLinearVelocity = Vector3.new(v.X, 0, v.Z)
-                        end
-                    end)
                     local bv = root:FindFirstChild("_HubFlyBoatBV")
                     if not bv then
                         bv = Instance.new("BodyVelocity")
                         bv.Name = "_HubFlyBoatBV"
-                        bv.P = 5000
+                        bv.P = 3000
                         bv.Parent = root
                     end
-                    local bg = root:FindFirstChild("_HubFlyBoatBG")
-                    if not bg then
-                        bg = Instance.new("BodyGyro")
-                        bg.Name = "_HubFlyBoatBG"
-                        bg.MaxTorque = Vector3.new(1e6, 0, 1e6)
-                        bg.P = 3000
-                        bg.D = 500
-                        bg.Parent = root
-                    end
-                    local pos = root.Position
-                    local dyVel = math.clamp((flyY - pos.Y) * 8, -80, 120)
-                    local look = root.CFrame.LookVector
-                    local flatLook = Vector3.new(look.X, 0, look.Z)
-                    if flatLook.Magnitude > 0.01 then flatLook = flatLook.Unit else flatLook = Vector3.new(0, 0, -1) end
-                    if _G.SailBoats or drivenByCtrl then
-                        bv.MaxForce = Vector3.new(0, 1e9, 0)
-                        bv.Velocity = Vector3.new(0, dyVel, 0)
-                    else
-                        bv.MaxForce = Vector3.new(1e6, 1e9, 1e6)
-                        local speed = math.max((seat and seat:IsA("VehicleSeat") and tonumber(seat.MaxSpeed)) or 120, 180)
-                        local throttle = (seat and seat:IsA("VehicleSeat") and tonumber(seat.ThrottleFloat or seat.Throttle)) or 0
-                        local curV = root.AssemblyLinearVelocity
-                        if math.abs(throttle) > 0.05 then
-                            bv.Velocity = Vector3.new(flatLook.X * speed * throttle, dyVel, flatLook.Z * speed * throttle)
-                        else
-                            bv.Velocity = Vector3.new(curV.X * 0.9, dyVel, curV.Z * 0.9)
-                        end
-                    end
-                    bg.CFrame = CFrame.new(pos, pos + flatLook)
+                    local dyVel = math.clamp((flyY - root.Position.Y) * 6, -60, 80)
+                    bv.MaxForce = Vector3.new(0, 1e9, 0)
+                    bv.Velocity = Vector3.new(0, dyVel, 0)
                 end)
             end
             pcall(function() rs:UnbindFromRenderStep("_HubFlyBoatLift") end)
-            pcall(function()
-                rs:BindToRenderStep("_HubFlyBoatLift", 2147483647, applyFlyBoat)
+            local okPre = pcall(function()
+                rs.PreRender:Connect(applyFlyBoat)
             end)
-            pcall(function() rs.PreRender:Connect(applyFlyBoat) end)
-            pcall(function() rs.RenderStepped:Connect(applyFlyBoat) end)
-            pcall(function() rs.Stepped:Connect(applyFlyBoat) end)
-            rs.Heartbeat:Connect(applyFlyBoat)
+            if not okPre then
+                rs.Heartbeat:Connect(applyFlyBoat)
+            end
         end)
         _R[540] = _R[511]
         _R[540], _R[541] = _R[540].Dropdown, _R[540]
