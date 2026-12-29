@@ -120255,6 +120255,7 @@ Hub_Main = function(__up)
                 local function stopSubFarms()
                     if dsActiveSub == "talon" then
                         _G.AutoFarmGeneral = false
+                        _G.Level = false
                     elseif dsActiveSub == "scale" then
                         _G.AutoMaterial = false
                     elseif dsActiveSub == "ember" then
@@ -120276,9 +120277,11 @@ Hub_Main = function(__up)
                     stopSubFarms()
                     dsActiveSub = mode
                     if mode == "talon" then
-                        _G.SelectWeapon = "Melee"
-                        SelectWeapon = "Melee"
+                        _G.SelectWeapon = "Dragon Talon"
+                        SelectWeapon = "Dragon Talon"
+                        _G.SelectedFarmTarget = "Auto Level"
                         _G.AutoFarmGeneral = true
+                        _G.Level = true
                     elseif mode == "scale" then
                         if getgenv then getgenv().SelectMaterial = "Dragon Scale" end
                         _G.SelectMaterial = "Dragon Scale"
