@@ -112695,7 +112695,6 @@ Util_Fn_9737 = function(__up)
                         sx = (vs and vs.X > 0) and math.clamp(sp.X, 4, vs.X - 4) or sp.X
                         sy = (vs and vs.Y > 0) and math.clamp(sp.Y, 4, vs.Y - 4) or sp.Y
                     end
-                    if vim1 then vim1:SendMouseMoveEvent(vx, vy, game) end
                 end)
                 pcall(function() RunSer.PreRender:Wait() end)
             end
@@ -112770,37 +112769,7 @@ Util_Fn_9737 = function(__up)
             dbg.directFired = tostring(directFired)
             if directFired then return end
 
-            -- 1. Move mouse cursor to exact viewport coords (vx, vy) for MouseButton1 / ButtonR2
-            pcall(function()
-                if vim1 then
-                    vim1:SendMouseMoveEvent(vx, vy, game)
-                end
-            end)
-
-            -- 2. Send real Touch event at SCREEN coords (touchX, touchY) so +GuiInset lands EXACTLY on vp!
-            pcall(function()
-                if vim1 then
-                    if type(vim1.SendTouchEvent) == "function" then
-                        pcall(function() vim1:SendTouchEvent(9, 0, touchX, touchY) end)
-                        task.wait(0.04)
-                        pcall(function() vim1:SendTouchEvent(9, 2, touchX, touchY) end)
-                    end
-                    -- Also send MouseButton1 at viewport coords & ButtonR2 (fires without altering Cursor)
-                    vim1:SendMouseMoveEvent(vx, vy, game)
-                    vim1:SendMouseButtonEvent(vx, vy, 0, true, game, 0)
-                    if Enum.KeyCode and Enum.KeyCode.ButtonR2 then
-                        pcall(function() vim1:SendKeyEvent(true, Enum.KeyCode.ButtonR2, false, game) end)
-                    end
-                    task.wait(0.04)
-                    vim1:SendMouseButtonEvent(vx, vy, 0, false, game, 0)
-                    if Enum.KeyCode and Enum.KeyCode.ButtonR2 then
-                        pcall(function() vim1:SendKeyEvent(false, Enum.KeyCode.ButtonR2, false, game) end)
-                    end
-                end
-            end)
-
-            -- 3. Also dispatch synthetic Touch Begin/End at screen coords (touchX, touchY)
-            dispatchHouseFxInput(Vector3.new(touchX, touchY, 0), targetScript, houseFx, true)
+            -- Simulated VIM mouse/touch clicks intentionally removed so the hub/game menu is never accidentally pressed.
             -- 2b. Also trigger ClickDetector / ProximityPrompt on the mark part nearest arg1 if present
             pcall(function()
                 local map = workspace:FindFirstChild("Map")
@@ -112830,36 +112799,13 @@ Util_Fn_9737 = function(__up)
                     end
                 end
             end)
-            -- 3. Also press any visible SnowGlobe/FIRE GuiButton via firesignal if present
-            if type(firesignal) == "function" then
-                pcall(function()
-                    local lp = game:GetService("Players").LocalPlayer
-                    local pg = lp and lp:FindFirstChild("PlayerGui")
-                    if not pg then return end
-                    for _, d in ipairs(pg:GetDescendants()) do
-                        if d:IsA("GuiButton") and d.Visible then
-                            local ln = string.lower(d.Name)
-                            local lt = (d:IsA("TextButton") and string.lower(d.Text or "")) or ""
-                            if ln:find("snowglobe", 1, true) or lt == "fire" or ln == "fire" or ln == "shoot" then
-                                local p = d:FindFirstAncestorOfClass("ScreenGui")
-                                if p and p.Enabled then
-                                    pcall(firesignal, d.Activated)
-                                    pcall(firesignal, d.MouseButton1Click)
-                                    dbg.firedBtn = d:GetFullName()
-                                end
-                            end
-                        end
-                    end
-                end)
-            end
+            -- 3. Safe script-scoped input callback dispatch (never touches UI menus)
+            dispatchHouseFxInput(Vector3.new(touchX, touchY, 0), targetScript, houseFx, true)
             return
         end
 
         local vp, onScreen = cam[projMethod](cam, arg1)
         if not onScreen or vp.Z <= 0 then return end
-        pcall(function()
-            if vim1 then vim1:SendMouseMoveEvent(vp.X, vp.Y, game) end
-        end)
         pcall(function() RunSer.PreRender:Wait() end)
         local houseFx = state and state.Script and state.Script:FindFirstChild("HouseFx")
         local targetScript = houseFx and kind and houseFx:FindFirstChild(kind) or nil
