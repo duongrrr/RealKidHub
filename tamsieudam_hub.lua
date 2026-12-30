@@ -32972,7 +32972,7 @@ SeaEvent_Fn_1800 = function(__up)
                             r34 = AitSeaSkill_Custom.Position
                             r33 = r33(r34)
                             r31.Mousepos = r33
-                            __up[5][1]("Gun")
+                            if not _G.FarmM1MeleeSea then __up[5][1]("Gun") end
                             _pc4 = 22803968
                         elseif _pc4 == 22803968 then
                             r31 = _G.TerrorShark
@@ -33100,12 +33100,14 @@ SeaEvent_Fn_1800 = function(__up)
                                 r35 = AitSeaSkill_Custom.Position
                                 r34 = r34(r35)
                                 r32.Mousepos = r34
-                                _C11[1] = true
-                                _C12[1] = 240045720
-                                r32 = task.spawn
-                                r33 = Fn_Mousepos_9212({ __up[5], _C11, _C12 })
-                                _C12[1] = bit32.bxor(_C12[1], __vm_key_w + 78735418)
-                                r32(r33)
+                                if not _G.FarmM1MeleeSea then
+                                    _C11[1] = true
+                                    _C12[1] = 240045720
+                                    r32 = task.spawn
+                                    r33 = Fn_Mousepos_9212({ __up[5], _C11, _C12 })
+                                    _C12[1] = bit32.bxor(_C12[1], __vm_key_w + 78735418)
+                                    r32(r33)
+                                end
                                 _pc4 = 21400678
                             elseif _pc4 == 21400257 then
                                 r31 = plr
@@ -33159,7 +33161,7 @@ SeaEvent_Fn_1800 = function(__up)
                                 r34 = AitSeaSkill_Custom.Position
                                 r33 = r33(r34)
                                 r31.Mousepos = r33
-                                __up[5][1]("Gun")
+                                if not _G.FarmM1MeleeSea then __up[5][1]("Gun") end
                                 v23 = v25
                                 _pc4 = 21400522
                             elseif _pc4 == 21400357 then
@@ -33628,7 +33630,7 @@ SeaEvent_Fn_1800 = function(__up)
                             r35 = AitSeaSkill_Custom.Position
                             r34 = r34(r35)
                             r32.Mousepos = r34
-                            __up[5][1]()
+                            if not _G.FarmM1MeleeSea then __up[5][1]() end
                             _pc4 = 21403011
                         elseif _pc4 == 21402975 then
                             if v21 - r26 >= 0.5 then
@@ -33693,7 +33695,7 @@ SeaEvent_Fn_1800 = function(__up)
                             r35 = AitSeaSkill_Custom.Position
                             r34 = r34(r35)
                             r32.Mousepos = r34
-                            __up[5][1]("Gun")
+                            if not _G.FarmM1MeleeSea then __up[5][1]("Gun") end
                             _pc4 = 21403011
                         elseif _pc4 == 21403011 then
                             r32 = _G.FishBoat
@@ -33813,13 +33815,13 @@ SeaEvent_Fn_1800 = function(__up)
                                 r40 = AitSeaSkill_Custom.Position
                                 r39 = r39(r40)
                                 r37.Mousepos = r39
-                                __up[5][1]()
+                                if not _G.FarmM1MeleeSea then __up[5][1]() end
                                 _pc4 = 12702436
                             elseif _pc4 == 12701933 then
                                 r26 = r36
                                 r37 = v8.Engine["CFrame"]
                                 r38 = CFrame.new
-                                r38 = r38(0, 150, 0)
+                                r38 = r38(0, (_G.FarmM1MeleeSea and -12) or 150, 0)
                                 r37 = r37 * r38
                                 r27 = r37
                                 if r37 then
@@ -33843,7 +33845,7 @@ SeaEvent_Fn_1800 = function(__up)
                                 r36 = _tp
                                 r37 = v8.Engine["CFrame"]
                                 r38 = CFrame.new
-                                r38 = r38(0, 150, -15)
+                                r38 = r38(0, (_G.FarmM1MeleeSea and -12) or 150, -15)
                                 r36(r37 * r38)
                                 r26 = v22
                                 _pc4 = 12701998
@@ -33875,7 +33877,7 @@ SeaEvent_Fn_1800 = function(__up)
                                 r40 = AitSeaSkill_Custom.Position
                                 r39 = r39(r40)
                                 r37.Mousepos = r39
-                                __up[5][1]("Gun")
+                                if not _G.FarmM1MeleeSea then __up[5][1]("Gun") end
                                 _pc4 = 12702436
                             elseif _pc4 == 12702057 then
                                 if r27 then
@@ -43554,14 +43556,19 @@ SeaEvent_Fn_7853 = function(__up)
                                         r14 = CFrame.new
                                         r15 = r12.Position["X"]
                                         r17 = r12.Position["Z"]
-                                        r14 = table.pack(r14(r15, 140, r17))
+                                        local _ty = _G.FarmM1MeleeSea and (r12.Position["Y"] + 12) or 140
+                                        r14 = table.pack(r14(r15, _ty, r17))
                                         r13(table.unpack(r14, 1, r14.n))
                                         _pc7 = 21400514
                                     elseif _pc7 == 21400426 then
                                         r13 = _tp
                                         r14 = r12.CFrame
                                         r15 = CFrame.new
-                                        r15 = r15(0, 200, 50)
+                                        if _G.FarmM1MeleeSea then
+                                            r15 = r15(0, 12, 0)
+                                        else
+                                            r15 = r15(0, 200, 50)
+                                        end
                                         r13(r14 * r15)
                                         _pc7 = 21400514
                                     elseif _pc7 == 21400514 then
@@ -43575,11 +43582,15 @@ SeaEvent_Fn_7853 = function(__up)
                                             _pc7 = 21400301
                                         end
                                     elseif _pc7 == 21400164 then
-                                        _C9[1] = 117776834
-                                        r12 = UseGlobalSkills
-                                        r14 = RaceV4_Fn_2283({ __up[3], { v6 }, { v8 }, _C9 })
-                                        _C9[1] = bit32.bxor(_C9[1], bit32.bor(__vm_key__ + 1676018992, 0))
-                                        r12(nil, r14)
+                                        if _G.FarmM1MeleeSea then
+                                            if type(weaponSc) == "function" then pcall(weaponSc, "Melee") end
+                                        else
+                                            _C9[1] = 117776834
+                                            r12 = UseGlobalSkills
+                                            r14 = RaceV4_Fn_2283({ __up[3], { v6 }, { v8 }, _C9 })
+                                            _C9[1] = bit32.bxor(_C9[1], bit32.bor(__vm_key__ + 1676018992, 0))
+                                            r12(nil, r14)
+                                        end
                                         _pc7 = 21400301
                                     elseif _pc7 == 21400301 then
                                         if _G.AutoTrialRace then
@@ -82879,8 +82890,35 @@ Fn_ShootsPerTarget = function(__up)
     end
 end
 
+local function _hasLiveSeaBeast()
+    local sb = workspace and workspace:FindFirstChild("SeaBeasts")
+    if not sb then return false end
+    for _, b in ipairs(sb:GetChildren()) do
+        local hp = b:FindFirstChild("Health")
+        if not hp or (tonumber(hp.Value) or 0) > 0 then
+            return true
+        end
+    end
+    return false
+end
+
+local function _isSeaM1MeleeActive()
+    if not _G.FarmM1MeleeSea then return false end
+    if _G.SeaBeast1 or _G.TerrorShark or _G.FishBoat or _G.PGB or _G.Leviathan1 or _G.IsAutoFarmingSeaEvent then
+        return true
+    end
+    if _G.AutoTrialRace and _hasLiveSeaBeast() then
+        return true
+    end
+    return false
+end
+
 Fn_UseGlobalSkills = function(__up)
     return function(arg1, arg2)
+        if _isSeaM1MeleeActive() then
+            if type(weaponSc) == "function" then pcall(weaponSc, "Melee") end
+            return
+        end
         local _tfor_fn, _tfor_st, _tfor_var = {}, {}, {}
         local v3, v4, v5, v6, r7, r8, r9, r12, r13, r14, r17, r18
         r7 = ipairs
@@ -82982,7 +83020,7 @@ Fn_UseGlobalSkills = function(__up)
 end
 
 Fn_weaponSc = function(arg1)
-    if _G.FarmM1MeleeSea and (arg1 == "Blox Fruit" or arg1 == "Gun") and (_G.SeaBeast1 or _G.TerrorShark or _G.FishBoat or _G.PGB or _G.Leviathan1 or _G.IsAutoFarmingSeaEvent) then
+    if _isSeaM1MeleeActive() and (arg1 == "Blox Fruit" or arg1 == "Gun") then
         arg1 = "Melee"
     end
     local char = plr.Character
@@ -113544,6 +113582,7 @@ Hub_Main = function(__up)
         _R[602] = _R[602](_R[603], _R[604])
         _R[38].SeaSkillEffects = _R[602]
         _R[38].SeaSkillDodgeUntil = 0
+        if _G.FarmM1MeleeSea == nil and not _G.FarmM1FruitSea and not _G.FarmM1Gun then _G.FarmM1MeleeSea = true end
         _R[604] = RaceV4_Fn_3555({ { _R[38] } })
         _R[38].KillSea = _R[604]
         _R[606] = RaceV4_Fn_4580({ { _R[38] } })
@@ -116916,7 +116955,7 @@ Hub_Main = function(__up)
                     -- 0. Dedicated Sea Event M1 Melee Engine (Arceus X safe, no __namecall)
                     if _G.FarmM1MeleeSea then
                         pcall(function()
-                            local seaActive = _G.SeaBeast1 or _G.TerrorShark or _G.FishBoat or _G.PGB or _G.Leviathan1 or _G.IsAutoFarmingSeaEvent
+                            local seaActive = _G.SeaBeast1 or _G.TerrorShark or _G.FishBoat or _G.PGB or _G.Leviathan1 or _G.IsAutoFarmingSeaEvent or (_G.AutoTrialRace and workspace:FindFirstChild("SeaBeasts") ~= nil and #workspace.SeaBeasts:GetChildren() > 0)
                             local lp = plr or game:GetService("Players").LocalPlayer
                             local char = lp and lp.Character
                             local hrp = char and char:FindFirstChild("HumanoidRootPart")
@@ -116960,6 +116999,7 @@ Hub_Main = function(__up)
                     -- 1. Safe Aim + Gun M1 + Skill cast for Sea Event & Mastery Gun/Fruit on Arceus X
                     if not handledSeaMelee then pcall(function()
                         local seaActive = _G.SeaBeast1 or _G.TerrorShark or _G.FishBoat or _G.PGB or _G.Leviathan1 or _G.IsAutoFarmingSeaEvent
+                        if _G.FarmM1MeleeSea and (seaActive or (_G.AutoTrialRace and workspace:FindFirstChild("SeaBeasts") ~= nil and #workspace.SeaBeasts:GetChildren() > 0)) then return end
                         local masActive = (_G.AutoFarmGeneral or _G.Level or _G.Auto_Cake_Prince or _G.AutoFarm_Bone or _G.AutoFarmNear) and (_G.FarmMastery_G or _G.FarmMastery_Dev)
                         if not (seaActive or masActive) then return end
                         local env = (getgenv and getgenv()) or _G
@@ -122217,8 +122257,8 @@ Hub_Main = function(__up)
         pcall(function()
             local _, meleeSeaCfg = _R[501](52379004, "Toggle", {
                 Text = "Farm M1 Melee Only",
-                Description = "Chuyển sang Melee và tự spam M1 đánh Sea Event (TerrorShark, Piranha, Shark, Fish Boat, Sea Beast, Leviathan)",
-                Default = false,
+                Description = "Mặc định đánh toàn bộ Sea (Sea Event, Leviathan, Trial V4 Tộc Cá) bằng M1 Melee thay vì dùng chiêu",
+                Default = true,
                 Flag = "farm_m1_melee_sea",
                 Callback = function(v)
                     _G.FarmM1MeleeSea = v
