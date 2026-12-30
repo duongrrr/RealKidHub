@@ -44584,418 +44584,158 @@ end
 
 SeaEvent_Fn_8315 = function(__up)
     return function()
-        local _tfor_fn, _tfor_st, _tfor_var = {}, {}, {}
-        local _C3 = { nil }
-        local _C4 = { nil }
-        local v1, v2, v5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r16
-        r6 = replicated
-        r6, r7 = r6.WaitForChild, r6
-        r6 = r6(r7, "Remotes")
-        r6, r7 = r6.WaitForChild, r6
-        r6 = r6(r7, "CommF_")
-        v5 = r6
-        r6, r7 = r6.InvokeServer, r6
-        r6 = r6(r7, "CheckTempleDoor")
-        if r6 == true then
-            r6 = _G
-            r6.Lver = false
-            r6 = __up[1][1]
-            r6, r7 = r6.Set, r6
-            r6(r7, false)
-            return
-        else
-            r6 = GetIn
-            r6 = r6("Mirror Fractal")
-            r7 = GetIn
-            r7 = r7("Valkyrie Helm")
-            local _pc2
-            if r6 then
-                _pc2 = 18400147
-            else
-                _pc2 = 12700122
-            end
-            while _pc2 do
-                if _pc2 <= 21400869 then
-                    if _pc2 == 12700067 then
-                        r12 = ""
-                        _pc2 = 12700090
-                    elseif _pc2 == 12700078 then
-                        r10 = r10 .. r11 .. r12
-                        r12 = r9("Thiếu: " .. r10)
-                        r8.Text = r12
-                        r8.Duration = 5
-                        r6(r7, r8)
-                        r13 = _G
-                        r13.Lver = false
-                        r13 = __up[1][1]
-                        r13, r14 = r13.Set, r13
-                        r13(r14, false)
-                        return
-                    elseif _pc2 == 12700090 then
-                        if r6 then
-                            _pc2 = 12701120
-                        else
-                            _pc2 = 12701153
+        local remFolder = replicated:WaitForChild("Remotes", 5)
+        local commF = remFolder and remFolder:WaitForChild("CommF_", 5)
+        if not commF then return end
+
+        local function hasInvItem(itemName)
+            local ok1, r1 = pcall(function() return type(GetIn) == "function" and GetIn(itemName) end)
+            if ok1 and r1 then return true end
+            local envG = (getgenv and getgenv()) or _G
+            local cache = envG and envG.RealKidInventoryCache
+            if type(cache) == "table" then
+                for _, bucket in pairs(cache) do
+                    if type(bucket) == "table" then
+                        if bucket[itemName] and (tonumber(bucket[itemName]) or 1) > 0 then return true end
+                        for _, v in ipairs(bucket) do
+                            if type(v) == "table" and v.Name == itemName then return true end
                         end
-                    elseif _pc2 == 12700109 then
-                        if r6 then
-                            _pc2 = 12701162
-                        else
-                            _pc2 = 12701207
-                        end
-                    elseif _pc2 == 12700114 then
-                        r12 = "Mirror Fractal"
-                        _pc2 = 12700090
-                    elseif _pc2 == 12700122 then
-                        r8 = __up[2][1]
-                        r8, r9 = r8.Notify, r8
-                        r10 = { Title = "Auto Pull Lever" }
-                        r11 = __up[3][1]
-                        if r6 then
-                            _pc2 = 12700067
-                        else
-                            _pc2 = 12700114
-                        end
-                    elseif _pc2 == 12700811 then
-                        __up[4][1] = true
-                        _pc2 = 12700908
-                    elseif _pc2 == 12700908 then
-                        return
-                    elseif _pc2 == 12701120 then
-                        r6 = r7
-                        r7 = r8
-                        r8 = r9
-                        r9 = r10
-                        r10 = r11
-                        r11 = r12
-                        _pc2 = 12701202
-                    elseif _pc2 == 12701153 then
-                        r6 = r7
-                        r7 = r8
-                        r8 = r9
-                        r9 = r10
-                        r10 = r11
-                        r11 = r12
-                        if r6 then
-                            _pc2 = 12701202
-                        else
-                            _pc2 = 12701192
-                        end
-                    elseif _pc2 == 12701162 then
-                        r6 = r7
-                        r7 = r8
-                        r8 = r9
-                        r9 = r10
-                        r10 = r11
-                        r11 = r12
-                        r12 = ""
-                        _pc2 = 12700078
-                    elseif _pc2 == 12701192 then
-                        r12 = ", "
-                        _pc2 = 12700109
-                    elseif _pc2 == 12701202 then
-                        r12 = ""
-                        _pc2 = 12700109
-                    elseif _pc2 == 12701207 then
-                        r6 = r7
-                        r7 = r8
-                        r8 = r9
-                        r9 = r10
-                        r10 = r11
-                        r11 = r12
-                        r12 = "Valkyrie Helm"
-                        _pc2 = 12700078
-                    elseif _pc2 == 18400147 then
-                        if r7 then
-                            _pc2 = 18401098
-                        else
-                            _pc2 = 12700122
-                        end
-                    elseif _pc2 == 18400191 then
-                        r8 = r7
-                        r8, r9 = r8.FindFirstChild, r8
-                        r8 = r8(r9, "HumanoidRootPart")
-                        r7, r8 = r8, r7
-                        r8, r9 = r8.FindFirstChildOfClass, r8
-                        r8 = r8(r9, "Humanoid")
-                        _pc2 = 18400274
-                    elseif _pc2 == 18400200 then
-                        r7 = plr.Character
-                        if r7 then
-                            _pc2 = 18400191
-                        else
-                            _pc2 = 18400213
-                        end
-                    elseif _pc2 == 18400213 then
-                        r8 = r7
-                        _pc2 = 18400274
-                    elseif _pc2 == 18400222 then
-                        r7 = { "Mirage Island", "MysticIsland" }
-                        _C3[1] = 106703255
-                        r9 = SeaEvent_Fn_2363({ _C3 })
-                        _C3[1] = bit32.bxor(_C3[1], bit32.bor(__vm_key_w + 675749260, 0))
-                        __up[6][1](r7, nil, r9)
-                        return
-                    elseif _pc2 == 18400233 then
-                        r7 = workspace._WorldOrigin["Locations"]
-                        r7, r8 = r7.FindFirstChild, r7
-                        r7 = r7(r8, "Mirage Island")
-                        if r7 then
-                            _pc2 = 18400200
-                        else
-                            _pc2 = 18400222
-                        end
-                    elseif _pc2 == 18400274 then
-                        if r6 then
-                            _pc2 = 18400755
-                        else
-                            _pc2 = 18400742
-                        end
-                    elseif _pc2 == 18400742 then
-                        return
-                    elseif _pc2 == 18400755 then
-                        if r7 then
-                            _pc2 = 22800284
-                        else
-                            _pc2 = 22800734
-                        end
-                    elseif _pc2 == 18400759 then
-                        r6 = workspace.Map
-                        r6, r7 = r6.FindFirstChild, r6
-                        r6 = r6(r7, "MysticIsland")
-                        if r6 then
-                            _pc2 = 18400200
-                        else
-                            _pc2 = 18400233
-                        end
-                    elseif _pc2 == 18401084 then
-                        if r6 == 1 then
-                            _pc2 = 21400887
-                        else
-                            _pc2 = 21400792
-                        end
-                    elseif _pc2 == 18401098 then
-                        r6 = v5
-                        r6, r7 = r6.InvokeServer, r6
-                        r6 = r6(r7, "RaceV4Progress", "Check")
-                        if __up[4][1] then
-                            _pc2 = 18400759
-                        else
-                            _pc2 = 18401084
-                        end
-                    elseif _pc2 == 21400776 then
-                        r11, r12 = 1052 + bit32.band(r6 // 1, 16383), 1221
-                        _pc2 = 21400000 + (r11 % r12) + 1
-                    elseif _pc2 == 21400792 then
-                        if r6 == 2 then
-                            _pc2 = 21400776
-                        else
-                            _pc2 = 21400900
-                        end
-                    elseif _pc2 == 21400869 then
-                        r6 = v5
-                        r6, r7 = r6.InvokeServer, r6
-                        r6(r7, "RaceV4Progress", "Continue")
-                        __up[5][1] = true
-                        _pc2 = 12700908
-                    else
-                        break
-                    end
-                else
-                    if _pc2 == 21400871 then
-                        __up[4][1] = true
-                        if __up[5][1] then
-                            _pc2 = 12700908
-                        else
-                            _pc2 = 21400869
-                        end
-                    elseif _pc2 == 21400880 then
-                        if r6 == 4 then
-                            _pc2 = 12700811
-                        else
-                            _pc2 = 12700908
-                        end
-                    elseif _pc2 == 21400887 then
-                        r6 = v5
-                        r6, r7 = r6.InvokeServer, r6
-                        r6(r7, "RaceV4Progress", "Begin")
-                        _pc2 = 12700908
-                    elseif _pc2 == 21400900 then
-                        if r6 == 3 then
-                            _pc2 = 21400871
-                        else
-                            _pc2 = 21400880
-                        end
-                    elseif _pc2 == 22800284 then
-                        if r8 then
-                            _pc2 = 22800746
-                        else
-                            _pc2 = 22800738
-                        end
-                    elseif _pc2 == 22800290 then
-                        r8 = r6.WorldPivot
-                        r9 = CFrame.new
-                        r9 = r9(0, 500, 0)
-                        r8 = r8 * r9
-                        if (r8.Position - r7.Position).Magnitude > 25 then
-                            _pc2 = 22800622
-                        else
-                            _pc2 = 22800308
-                        end
-                    elseif _pc2 == 22800300 then
-                        r11 = v2.Name == "Part"
-                        r6 = r11
-                        if r11 then
-                            _pc2 = 22800629
-                        else
-                            _pc2 = 22800454
-                        end
-                    elseif _pc2 == 22800308 then
-                        _C4[1] = 373153784
-                        r7 = MoveCamtoMoon
-                        r8 = Util_Fn_8176({ _C4 })
-                        _C4[1] = bit32.bxor(_C4[1], __vm_key__ - 2574376660)
-                        r11 = r7(r8)
-                        if r11 then
-                            _pc2 = 22800396
-                        else
-                            _pc2 = 22800479
-                        end
-                    elseif _pc2 == 22800316 then
-                        r11 = workspace.Map
-                        r11, r12 = r11.FindFirstChild, r11
-                        r11 = r11(r12, "MysticIsland")
-                        r6 = not r11
-                        _pc2 = 22800403
-                    elseif _pc2 == 22800396 then
-                        r7 = task.wait
-                        r7(17)
-                        if _G.Lver then
-                            _pc2 = 22800507
-                        else
-                            _pc2 = 22800494
-                        end
-                    elseif _pc2 == 22800403 then
-                        if r6 then
-                            _pc2 = 22800430
-                        else
-                            _pc2 = 22800495
-                        end
-                    elseif _pc2 == 22800430 then
-                        if r6 then
-                            _pc2 = 22800468
-                        else
-                            _pc2 = 22800672
-                        end
-                    elseif _pc2 == 22800454 then
-                        if r6 then
-                            _pc2 = 22800672
-                        else
-                            _pc2 = 22800651
-                        end
-                    elseif _pc2 == 22800467 then
-                        return
-                    elseif _pc2 == 22800468 then
-                        r11 = task.wait
-                        r11(0.5)
-                        _pc2 = 22800651
-                    elseif _pc2 == 22800471 then
-                        r11 = v2
-                        r11, r12 = r11.IsA, r11
-                        r11 = r11(r12, "MeshPart")
-                        if r11 then
-                            _pc2 = 22800300
-                        else
-                            _pc2 = 22800651
-                        end
-                    elseif _pc2 == 22800479 then
-                        return
-                    elseif _pc2 == 22800494 then
-                        return
-                    elseif _pc2 == 22800495 then
-                        r11 = v5
-                        r11, r12 = r11.InvokeServer, r11
-                        r11 = r11(r12, "CheckTempleDoor")
-                        r6 = r11 == true
-                        _pc2 = 22800430
-                    elseif _pc2 == 22800507 then
-                        r8 = r6
-                        r8, r9 = r8.GetChildren, r8
-                        r7 = ipairs
-                        r8 = table.pack(r8(r9))
-                        r7, r8, r9 = r7(table.unpack(r8, 1, r8.n))
-                        r6 = r7
-                        r7 = r8
-                        _tfor_fn[6], _tfor_st[6], _tfor_var[6] = r6, r7, r9
-                        _pc2 = 22800651
-                    elseif _pc2 == 22800622 then
-                        r6, r7 = _tp, r8
-                        r6(r7)
-                        return
-                    elseif _pc2 == 22800629 then
-                        r6 = v2.Transparency == 0
-                        _pc2 = 22800454
-                    elseif _pc2 == 22800638 then
-                        r11 = not _G.Lver
-                        r6 = r11
-                        if r11 then
-                            _pc2 = 22800403
-                        else
-                            _pc2 = 22800316
-                        end
-                    elseif _pc2 == 22800651 then
-                        local _tv1, _tv2 = _tfor_fn[6](_tfor_st[6], _tfor_var[6]); _tfor_var[6] = _tv1
-                        if _tfor_var[6] ~= nil then
-                            v1, v2 = _tv1, _tv2
-                            _pc2 = 22800471
-                        else
-                            _pc2 = 22800467
-                        end
-                    elseif _pc2 == 22800672 then
-                        r11 = task.wait
-                        r11(0.2)
-                        r11 = _tp
-                        r12 = v2.CFrame
-                        r11(r12)
-                        r11 = task.wait
-                        r11(0.5)
-                        r11 = vim1
-                        r11, r12 = r11.SendKeyEvent, r11
-                        r16 = game
-                        r11(r12, true, "Space", false, r16)
-                        r11 = task.wait
-                        r11(0.5)
-                        r11 = vim1
-                        r11, r12 = r11.SendKeyEvent, r11
-                        r16 = game
-                        r11(r12, false, "Space", false, r16)
-                        if v2.Transparency == 1 then
-                            _pc2 = 22800468
-                        else
-                            _pc2 = 22800638
-                        end
-                    elseif _pc2 == 22800709 then
-                        r6 = r8
-                        r6.Sit = false
-                        r6 = task.wait
-                        r6(1)
-                        return
-                    elseif _pc2 == 22800734 then
-                        return
-                    elseif _pc2 == 22800738 then
-                        return
-                    elseif _pc2 == 22800746 then
-                        if r8.Sit then
-                            _pc2 = 22800709
-                        else
-                            _pc2 = 22800290
-                        end
-                    else
-                        break
                     end
                 end
             end
+            return false
         end
+
+        local okDoor, templeUnlocked = pcall(function() return commF:InvokeServer("CheckTempleDoor") end)
+        if okDoor and templeUnlocked == true then
+            -- Temple door unlocked (Blue Gear collected): go to Temple of Time and pull the lever!
+            local map = workspace:FindFirstChild("Map")
+            local temple = map and map:FindFirstChild("Temple of Time")
+            if not temple or temple:GetAttribute("ClientBorrowed") then
+                _tp(CFrame.new(28282.5703125, 14896.8505859375, 105.10427093505859))
+                return
+            end
+            local leverModel = temple:FindFirstChild("Lever")
+            local leverPart = leverModel and (leverModel:FindFirstChild("Part") or leverModel:FindFirstChild("Lever") or leverModel:FindFirstChildWhichIsA("BasePart", true))
+            local prompt = leverModel and leverModel:FindFirstChildWhichIsA("ProximityPrompt", true)
+            local hrp = plr and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+            if leverPart and hrp then
+                if (hrp.Position - leverPart.Position).Magnitude > 10 then
+                    _tp(leverPart.CFrame)
+                    return
+                end
+                if prompt and type(fireproximityprompt) == "function" then
+                    pcall(fireproximityprompt, prompt, 1)
+                elseif type(firetouchinterest) == "function" then
+                    pcall(firetouchinterest, hrp, leverPart, 0)
+                    pcall(firetouchinterest, hrp, leverPart, 1)
+                end
+                task.wait(0.8)
+                -- Check if lever already pulled (prompt disabled or gone)
+                local stillEnabled = prompt and prompt.Parent and prompt.Enabled
+                if not stillEnabled then
+                    pcall(function()
+                        if __up[2] and __up[2][1] and __up[2][1].Notify then
+                            __up[2][1]:Notify({ Title = "Auto Pull Lever", Text = "Đã gạt cần Temple of Time xong!", Duration = 5 })
+                        end
+                    end)
+                    _G.Lver = false
+                    pcall(function() if __up[1] and __up[1][1] and __up[1][1].Set then __up[1][1]:Set(false) end end)
+                end
+            else
+                _tp(CFrame.new(28575.18, 14936.62, 72.31))
+            end
+            return
+        end
+
+        -- Check Mirror Fractal & Valkyrie Helm before RaceV4Progress / Mirage steps
+        local hasMirror = hasInvItem("Mirror Fractal")
+        local hasHelm = hasInvItem("Valkyrie Helm")
+        if not hasMirror or not hasHelm then
+            local missing = {}
+            if not hasMirror then table.insert(missing, "Mirror Fractal") end
+            if not hasHelm then table.insert(missing, "Valkyrie Helm") end
+            pcall(function()
+                if __up[2] and __up[2][1] and __up[2][1].Notify then
+                    __up[2][1]:Notify({ Title = "Auto Pull Lever", Text = "Thiếu: " .. table.concat(missing, ", "), Duration = 5 })
+                end
+            end)
+            _G.Lver = false
+            pcall(function() if __up[1] and __up[1][1] and __up[1][1].Set then __up[1][1]:Set(false) end end)
+            return
+        end
+
+        local okProg, prog = pcall(function() return commF:InvokeServer("RaceV4Progress", "Check") end)
+        if okProg then
+            if prog == 1 then
+                pcall(function() commF:InvokeServer("RaceV4Progress", "Begin") end)
+                task.wait(0.5)
+                return
+            elseif prog == 2 then
+                -- Fixed broken deobfuscated jump (previously jumped to non-existent _pc2 == 21401055!)
+                local greatTreeCF = CFrame.new(3032.780029296875, 2280.85107421875, -7325.47802734375)
+                local hrp = plr and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+                if hrp and (hrp.Position - greatTreeCF.Position).Magnitude > 10 then
+                    _tp(greatTreeCF)
+                else
+                    pcall(function() commF:InvokeServer("RaceV4Progress", "Teleport") end)
+                    task.wait(0.5)
+                end
+                return
+            elseif prog == 3 then
+                pcall(function() commF:InvokeServer("RaceV4Progress", "Continue") end)
+                task.wait(0.5)
+                return
+            end
+        end
+
+        -- Step 4: Mirage Island -> Look at Moon + Activate Race V3 -> Collect Blue Gear
+        local map = workspace:FindFirstChild("Map")
+        local mirage = map and map:FindFirstChild("MysticIsland")
+        if not mirage then
+            if __up[6] and type(__up[6][1]) == "function" then
+                pcall(__up[6][1], { "Mirage Island", "MysticIsland" }, nil, function() return not _G.Lver end)
+            end
+            return
+        end
+
+        local char = plr and plr.Character
+        local hrp = char and char:FindFirstChild("HumanoidRootPart")
+        local hum = char and char:FindFirstChildOfClass("Humanoid")
+        if not (hrp and hum) then return end
+        if hum.Sit then
+            hum.Sit = false
+            task.wait(0.6)
+            return
+        end
+
+        -- Look for spawned Blue Gear first (MeshPart named "Part" with Transparency == 0)
+        for _, child in ipairs(mirage:GetChildren()) do
+            if child:IsA("MeshPart") and child.Name == "Part" and child.Transparency <= 0.05 then
+                _tp(child.CFrame)
+                if type(firetouchinterest) == "function" then
+                    pcall(firetouchinterest, hrp, child, 0)
+                    pcall(firetouchinterest, hrp, child, 1)
+                end
+                task.wait(0.3)
+                return
+            end
+        end
+
+        -- Otherwise fly to Mirage high point, look at moon, and activate Race V3
+        local highCF = mirage.WorldPivot * CFrame.new(0, 500, 0)
+        if (highCF.Position - hrp.Position).Magnitude > 25 then
+            _tp(highCF)
+            return
+        end
+        if type(MoveCamtoMoon) == "function" then
+            pcall(MoveCamtoMoon, function() return not _G.Lver end)
+        end
+        pcall(function()
+            local commE = remFolder and remFolder:FindFirstChild("CommE")
+            if commE then commE:FireServer("ActivateAbility") end
+        end)
+        task.wait(1)
     end
 end
 
@@ -51117,63 +50857,72 @@ Fn_GetNpcCFrame = function(arg1)
 end
 
 Fn_Parent = function(__up)
+    local deepSeaFloorY = -2.2
     return function()
-        local r2, r3, r4, r5, r6, r7, r9
-        r2 = plr.Character
-        if r2 then
-            r3 = r2
-            r3, r4 = r3.FindFirstChild, r3
-            r3 = r3(r4, "HumanoidRootPart")
-            r2, r3 = r3, r2
-            r3, r4 = r3.FindFirstChildOfClass, r3
-            r3 = r3(r4, "Humanoid")
-            if r2 then
-                if r3 then
-                    if r3.Sit then
-                        r2 = __up[1][1]
-                        r2.CanCollide = false
-                    elseif r2.Position["Y"] > -20 then
-                        r4 = __up[1][1]
-                        r4.CanCollide = true
-                        r4 = __up[1][1]
-                        r6 = CFrame.new
-                        r7 = r2.Position["X"]
-                        r9 = r2.Position["Z"]
-                        r6 = r6(r7, -4.5, r9)
-                        r4.CFrame = r6
-                        r3, r4 = r3.GetState, r3
-                        r3 = r3(r4)
-                        if r3 == Enum.HumanoidStateType["Swimming"] then
-                            if r2.Position["Y"] < -1.5 then
-                                if r2.Position["Y"] > -8 then
-                                    r4 = r2.CFrame
-                                    r5 = Vector3.new
-                                    r7 = -0.5 - r2.Position["Y"]
-                                    r5 = r5(0, r7, 0)
-                                    r2.CFrame = r4 + r5
-                                else
-                                end
-                            else
-                            end
-                        else
-                        end
-                    else
-                        r2 = __up[1][1]
-                        r2.CanCollide = false
-                    end
-                else
-                    r2 = __up[1][1]
-                    r2.CanCollide = false
-                end
-            else
-                r2 = __up[1][1]
-                r2.CanCollide = false
-            end
-        else
-            r2 = __up[1][1]
-            r2.CanCollide = false
+        local plat = __up and __up[1] and __up[1][1]
+        if not plat then return end
+        local char = plr and plr.Character
+        local hrp = char and char:FindFirstChild("HumanoidRootPart")
+        local hum = char and char:FindFirstChildOfClass("Humanoid")
+        if not (hrp and hum and hum.Health > 0) then
+            plat.CanCollide = false
+            return
         end
-        return
+        -- Disable platform while seated or driving a boat so it never blocks sailing
+        local isDriving = false
+        pcall(function()
+            local cFolder = replicated and replicated:FindFirstChild("Controllers")
+            local bcMod = cFolder and cFolder:FindFirstChild("BoatController")
+            if bcMod then
+                local okB, bc = pcall(require, bcMod)
+                if okB and bc and type(bc.getDrivenBoat) == "function" and bc.getDrivenBoat() then
+                    isDriving = true
+                end
+            end
+        end)
+        if hum.Sit or hum.SeatPart or isDriving or hrp.Position.Y <= -25 then
+            plat.CanCollide = false
+            return
+        end
+
+        local waterBaseY = -3.5
+        pcall(function()
+            local map = workspace:FindFirstChild("Map")
+            local wb = map and map:FindFirstChild("WaterBase-Plane")
+            if wb and wb:IsA("BasePart") then
+                waterBaseY = wb.Position.Y + (wb.Size.Y * 0.5)
+            end
+        end)
+
+        local pos = hrp.Position
+        local horizDist = math.sqrt(pos.X * pos.X + pos.Z * pos.Z)
+        local inOpenSea = horizDist > 12000
+        local isSwimming = (hum:GetState() == Enum.HumanoidStateType.Swimming)
+
+        -- In Sea Danger 4-6 (open ocean), animated waves rise well above WaterBase-Plane (-3.5) up to Y ~ 8..15.
+        -- Keep the invisible floor above wave crests in open sea, and auto-lift immediately if Swimming triggers!
+        local targetY
+        if inOpenSea then
+            if isSwimming and pos.Y < 28 then
+                deepSeaFloorY = math.max(deepSeaFloorY, waterBaseY + 12.5, pos.Y + 2.5)
+            else
+                deepSeaFloorY = math.max(waterBaseY + 12.5, math.min(deepSeaFloorY, waterBaseY + 18))
+            end
+            targetY = deepSeaFloorY
+        else
+            deepSeaFloorY = waterBaseY + 12.5
+            targetY = math.max(waterBaseY + 0.8, -2.2)
+        end
+
+        plat.CanCollide = true
+        plat.Size = Vector3.new(120, 1.5, 120)
+        plat.CFrame = CFrame.new(pos.X, targetY - 0.75, pos.Z)
+
+        if isSwimming or (inOpenSea and pos.Y < targetY + 1.5) then
+            local liftY = math.max(targetY + 3.2, pos.Y + 2.5)
+            hrp.CFrame = CFrame.new(pos.X, liftY, pos.Z)
+            pcall(function() hum:ChangeState(Enum.HumanoidStateType.Running) end)
+        end
     end
 end
 
@@ -117003,10 +116752,124 @@ Hub_Main = function(__up)
                     return nil
                 end
 
+                local lastBoatJump = 0
+                local function _matchesSelectedSeaEvent(name, kind)
+                    local sel = _G.SelectedSeaEvents
+                    local hasSel = false
+                    local ln = string.lower(tostring(name or ""))
+                    if type(sel) == "table" then
+                        for k, v in pairs(sel) do
+                            local item = (type(v) == "string") and v or ((v == true and type(k) == "string") and k or nil)
+                            if item then
+                                hasSel = true
+                                local li = string.lower(item)
+                                if li:find("sea beast", 1, true) and kind == "beast" and not ln:find("leviathan", 1, true) then return true end
+                                if li:find("leviathan", 1, true) and ln:find("leviathan", 1, true) then return true end
+                                if (li:find("terror", 1, true) and ln:find("terror", 1, true)) then return true end
+                                if (li:find("piranha", 1, true) and ln:find("piranha", 1, true)) then return true end
+                                if (li:find("shark", 1, true) and ln:find("shark", 1, true) and not ln:find("terror", 1, true)) then return true end
+                                if (li:find("fish crew", 1, true) or li:find("fish boat", 1, true)) and (ln:find("fish", 1, true)) then return true end
+                                if (li:find("pirate", 1, true) or li:find("brigade", 1, true) or li:find("ghost", 1, true) or li:find("haunted", 1, true) or li:find("ship", 1, true)) and kind == "boat" then return true end
+                            end
+                        end
+                    end
+                    if not hasSel then
+                        if kind == "beast" and (_G.SeaBeast1 or _G.Leviathan1 or _G.IsAutoFarmingSeaEvent) then return true end
+                        if kind == "mob" and (_G.TerrorShark or _G.IsAutoFarmingSeaEvent) then return true end
+                        if kind == "boat" and (_G.FishBoat or _G.PGB or _G.IsAutoFarmingSeaEvent) then return true end
+                    end
+                    return false
+                end
+
+                local function _hasSelectedSeaTargetNearby(hrp, range)
+                    local sbs = workspace:FindFirstChild("SeaBeasts")
+                    if sbs then
+                        for _, sb in ipairs(sbs:GetChildren()) do
+                            local hp = sb:FindFirstChild("Health")
+                            local p = sb:FindFirstChild("HumanoidRootPart") or sb.PrimaryPart or sb:FindFirstChildWhichIsA("BasePart")
+                            if p and (not hp or (tonumber(hp.Value) or 0) > 0) and (p.Position - hrp.Position).Magnitude <= range then
+                                if _matchesSelectedSeaEvent(sb.Name, "beast") then return true end
+                            end
+                        end
+                    end
+                    local ens = workspace:FindFirstChild("Enemies")
+                    if ens then
+                        for _, m in ipairs(ens:GetChildren()) do
+                            local hum2 = m:FindFirstChildOfClass("Humanoid")
+                            local p = m:FindFirstChild("HumanoidRootPart") or m.PrimaryPart
+                            if hum2 and p and hum2.Health > 0 and isSeaMobName(m.Name) and (p.Position - hrp.Position).Magnitude <= range then
+                                if _matchesSelectedSeaEvent(m.Name, "mob") then return true end
+                            end
+                        end
+                    end
+                    local boats = workspace:FindFirstChild("Boats")
+                    if boats then
+                        local lp2 = plr or game:GetService("Players").LocalPlayer
+                        for _, b in ipairs(boats:GetChildren()) do
+                            local eng = b:FindFirstChild("Engine")
+                            local hp = b:FindFirstChild("Health")
+                            local owner = b:FindFirstChild("Owner")
+                            local isMine = lp2 and owner and (owner.Value == lp2 or owner.Value == lp2.Name or tostring(owner.Value) == lp2.Name)
+                            if eng and not isMine and (not hp or (tonumber(hp.Value) or 0) > 0) and (eng.Position - hrp.Position).Magnitude <= range then
+                                if isEnemyBoatName(b.Name) and _matchesSelectedSeaEvent(b.Name, "boat") then return true end
+                            end
+                        end
+                    end
+                    return false
+                end
+
+                local function _exitBoatSeat(char, hrp, hum)
+                    pcall(function()
+                        local util = replicated and replicated:FindFirstChild("Util")
+                        local ssuMod = util and util:FindFirstChild("ServerSeatUtil")
+                        local mods = replicated and replicated:FindFirstChild("Modules")
+                        local netMod = mods and mods:FindFirstChild("Net")
+                        if ssuMod and netMod then
+                            local okS, ssu = pcall(require, ssuMod)
+                            local okN, net = pcall(require, netMod)
+                            if okS and okN and ssu and ssu.REMOTE_NAME and net and net.RemoteEvent then
+                                local rem = net:RemoteEvent(ssu.REMOTE_NAME)
+                                if rem then pcall(function() rem:FireServer("Unsit") end) end
+                            end
+                        end
+                    end)
+                    pcall(function() hum.Sit = false end)
+                    pcall(function() hum.Jump = true end)
+                    pcall(function() hum:ChangeState(Enum.HumanoidStateType.Jumping) end)
+                    pcall(function() hrp.CFrame = hrp.CFrame + Vector3.new(0, 8, 0) end)
+                end
+
                 local loopDelay = 0.25
                 while task.wait(loopDelay) do
                     loopDelay = 0.25
                     local handledSeaMelee = false
+                    -- -1. Auto Jump Out Boat when sailing & a selected Sea target spawns nearby
+                    if _G.AutoJumpOutBoatSea and (_G.SailBoats or _G.IsAutoFarmingSeaEvent or _G.SeaBeast1 or _G.TerrorShark or _G.FishBoat or _G.PGB or _G.Leviathan1) and (tick() - lastBoatJump >= 1.2) then
+                        pcall(function()
+                            local lp = plr or game:GetService("Players").LocalPlayer
+                            local char = lp and lp.Character
+                            local hrp = char and char:FindFirstChild("HumanoidRootPart")
+                            local hum = char and char:FindFirstChildOfClass("Humanoid")
+                            if not (hrp and hum and hum.Health > 0) then return end
+                            local isSeated = hum.Sit or (hum.SeatPart ~= nil)
+                            if not isSeated then
+                                pcall(function()
+                                    local cFolder = replicated and replicated:FindFirstChild("Controllers")
+                                    local bcMod = cFolder and cFolder:FindFirstChild("BoatController")
+                                    if bcMod then
+                                        local okB, bc = pcall(require, bcMod)
+                                        if okB and bc and type(bc.getDrivenBoat) == "function" and bc.getDrivenBoat() then
+                                            isSeated = true
+                                        end
+                                    end
+                                end)
+                            end
+                            if isSeated and _hasSelectedSeaTargetNearby(hrp, 480) then
+                                lastBoatJump = tick()
+                                _exitBoatSeat(char, hrp, hum)
+                            end
+                        end)
+                    end
                     -- 0. Dedicated Sea Event M1 Melee Engine (Arceus X safe, no __namecall)
                     if _G.FarmM1MeleeSea and not (_G.FishBoat or _G.PGB) then
                         pcall(function()
@@ -122195,6 +122058,19 @@ Hub_Main = function(__up)
         _R[551].Callback = _R[555]
         _R[556], _R[557] = _R[501](52379004, "Toggle", _R[551])
         _R[548](_R[549], _R[557])
+        _G.AutoJumpOutBoatSea = true
+        pcall(function()
+            local _, jumpBoatCfg = _R[501](52379004, "Toggle", {
+                Text = "Auto Jump Out Boat (Sea Event)",
+                Description = "Tự động nhảy khỏi thuyền khi đang lái mà gặp quái Sea đã chọn để tự đánh",
+                Default = true,
+                Flag = "AutoJumpOutBoatSea",
+                Callback = function(v)
+                    _G.AutoJumpOutBoatSea = v
+                end,
+            })
+            _R[511]:Toggle(jumpBoatCfg)
+        end)
         _R[558] = _R[511]
         _R[558], _R[559] = _R[558].Toggle, _R[558]
         _R[561] = {
@@ -122984,6 +122860,84 @@ Hub_Main = function(__up)
         _R[528] = OnBtn_TurnOnLowCPU
         _R[526].Callback = _R[528]
         _R[524](_R[525], _R[526])
+        pcall(function()
+            _R[510]:Button({
+                Name = "Max Potato Graphics (Giảm Max Đồ Họa)",
+                Desc = "Xóa toàn bộ texture, hiệu ứng, bóng, mây, lá & chuyển block sang SmoothPlastic để max FPS",
+                Callback = function()
+                    task.spawn(function()
+                        local lp = plr or game:GetService("Players").LocalPlayer
+                        local lighting = game:GetService("Lighting")
+                        pcall(function()
+                            lighting.GlobalShadows = false
+                            lighting.FogEnd = 9e9
+                            lighting.FogStart = 9e9
+                            lighting.Brightness = 1
+                            for _, e in ipairs(lighting:GetChildren()) do
+                                if e:IsA("PostEffect") or e:IsA("Atmosphere") or e:IsA("Clouds") or e:IsA("Sky") then
+                                    if e:IsA("PostEffect") then e.Enabled = false else pcall(function() e:Destroy() end) end
+                                end
+                            end
+                        end)
+                        pcall(function()
+                            local ter = workspace:FindFirstChildOfClass("Terrain")
+                            if ter then
+                                ter.WaterWaveSize = 0
+                                ter.WaterWaveSpeed = 0
+                                ter.WaterReflectance = 0
+                                ter.WaterTransparency = 0
+                                pcall(function() ter.Decoration = false end)
+                            end
+                        end)
+                        pcall(function()
+                            local s = settings and settings()
+                            if s and s.Rendering then
+                                s.Rendering.QualityLevel = Enum.QualityLevel.Level01
+                            end
+                        end)
+                        local function stripObj(obj)
+                            if not (obj and obj.Parent) then return end
+                            if lp and lp.Character and obj:IsDescendantOf(lp.Character) then return end
+                            if obj.Name == "WaterBase-Plane" then return end
+                            if obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Beam") or obj:IsA("Fire") or obj:IsA("Smoke") or obj:IsA("Sparkles") or obj:IsA("Explosion") then
+                                pcall(function() obj.Enabled = false end)
+                                pcall(function() obj:Destroy() end)
+                            elseif obj:IsA("Decal") or obj:IsA("Texture") or obj:IsA("SurfaceAppearance") then
+                                pcall(function() obj:Destroy() end)
+                            elseif obj:IsA("MeshPart") then
+                                pcall(function()
+                                    obj.Material = Enum.Material.SmoothPlastic
+                                    obj.Reflectance = 0
+                                    obj.CastShadow = false
+                                    obj.TextureID = ""
+                                end)
+                            elseif obj:IsA("BasePart") then
+                                pcall(function()
+                                    obj.Material = Enum.Material.SmoothPlastic
+                                    obj.Reflectance = 0
+                                    obj.CastShadow = false
+                                end)
+                            end
+                        end
+                        local list = workspace:GetDescendants()
+                        for i = 1, #list do
+                            stripObj(list[i])
+                            if i % 400 == 0 then task.wait() end
+                        end
+                        if not _G.__MaxPotatoConn then
+                            _G.__MaxPotatoConn = workspace.DescendantAdded:Connect(function(d)
+                                pcall(stripObj, d)
+                            end)
+                        end
+                        pcall(function()
+                            if _R[98] and _R[98].Notify then
+                                _R[98]:Notify({ Title = "Max Potato Graphics", Text = "Đã giảm max đồ họa & xóa toàn bộ hiệu ứng!", Duration = 4 })
+                            end
+                        end)
+                    end)
+                end,
+            })
+        end)
         _R[529] = _R[510]
         _R[529], _R[530] = _R[529].Toggle, _R[529]
         _R[532] = {
