@@ -116700,10 +116700,12 @@ Hub_Main = function(__up)
 
                 local function findSeaMeleeTarget(hrp, seaActive, maxRange)
                     local bestPart, bestModel, bestKind, bestDist = nil, nil, nil, maxRange
-                    local function consider(model, part, kind)
+                    local beastMaxRange = seaActive and math.max(maxRange, 2300) or maxRange
+                    local function consider(model, part, kind, customLimit)
                         if not (model and part and part.Parent) then return end
                         local d = (part.Position - hrp.Position).Magnitude
-                        if d < bestDist then
+                        local lim = customLimit or maxRange
+                        if d <= lim and (not bestPart or d < bestDist) then
                             bestDist = d
                             bestPart = part
                             bestModel = model
@@ -116718,7 +116720,7 @@ Hub_Main = function(__up)
                             local ehrp = m:FindFirstChild("HumanoidRootPart") or m.PrimaryPart
                             if hum and ehrp and hum.Health > 0 then
                                 if isSeaMobName(m.Name) or (seaActive and (ehrp.Position - hrp.Position).Magnitude <= maxRange) then
-                                    consider(m, ehrp, "mob")
+                                    consider(m, ehrp, "mob", maxRange)
                                 end
                             end
                         end
@@ -116730,7 +116732,7 @@ Hub_Main = function(__up)
                             local hp = sb:FindFirstChild("Health")
                             local sbp = sb:FindFirstChild("HumanoidRootPart") or sb.PrimaryPart or sb:FindFirstChildWhichIsA("BasePart")
                             if sbp and (not hp or (tonumber(hp.Value) or 0) > 0) then
-                                consider(sb, sbp, "beast")
+                                consider(sb, sbp, "beast", beastMaxRange)
                             end
                         end
                     end
@@ -116810,10 +116812,11 @@ Hub_Main = function(__up)
                 local function _hasSelectedSeaTargetNearby(hrp, range)
                     local sbs = workspace:FindFirstChild("SeaBeasts")
                     if sbs then
+                        local sbRange = math.max(range, 1800)
                         for _, sb in ipairs(sbs:GetChildren()) do
                             local hp = sb:FindFirstChild("Health")
                             local p = sb:FindFirstChild("HumanoidRootPart") or sb.PrimaryPart or sb:FindFirstChildWhichIsA("BasePart")
-                            if p and (not hp or (tonumber(hp.Value) or 0) > 0) and (p.Position - hrp.Position).Magnitude <= range then
+                            if p and (not hp or (tonumber(hp.Value) or 0) > 0) and (p.Position - hrp.Position).Magnitude <= sbRange then
                                 if _matchesSelectedSeaEvent(sb.Name, "beast") then return true end
                             end
                         end
@@ -116935,7 +116938,7 @@ Hub_Main = function(__up)
                                 end
                             end)
                             if isDriving then return end
-                            local maxRange = seaActive and 350 or 150
+                            local maxRange = seaActive and 1200 or 150
                             local targetModel, targetPart, targetKind, dist = findSeaMeleeTarget(hrp, seaActive, maxRange)
                             if not (targetModel and targetPart) then return end
 
@@ -116945,11 +116948,15 @@ Hub_Main = function(__up)
                             if env then env.Mousepos = CFrame.new(targetPart.Position) end
 
                             local meleeTool = equipMeleeTool(char, lp)
-                            if seaActive and dist > 16 and dist <= 320 and (tick() - lastMeleeMove >= 0.14) then
+                            if seaActive and dist > 16 and dist <= 2300 and (tick() - lastMeleeMove >= 0.14) then
                                 lastMeleeMove = tick()
-                                local yOff = (targetKind == "boat") and -10 or ((targetKind == "beast") and 12 or 14)
+                                local yOff = (targetKind == "boat") and -10 or ((targetKind == "beast") and 18 or 14)
                                 local dest = targetPart.Position + Vector3.new(0, yOff, 0)
-                                hrp.CFrame = CFrame.lookAt(dest, targetPart.Position)
+                                if dist > 280 and type(_tp) == "function" then
+                                    pcall(_tp, CFrame.new(dest))
+                                else
+                                    hrp.CFrame = CFrame.lookAt(dest, targetPart.Position)
+                                end
                             elseif (targetPart.Position - hrp.Position).Magnitude > 1 then
                                 local flatTarget = Vector3.new(targetPart.Position.X, hrp.Position.Y, targetPart.Position.Z)
                                 if (flatTarget - hrp.Position).Magnitude > 1 then
@@ -122904,8 +122911,8 @@ Hub_Main = function(__up)
         _R[524](_R[525], _R[526])
         pcall(function()
             _R[510]:Button({
-                Name = "Max Potato Graphics (Giảm Max Đồ Họa)",
-                Desc = "Xóa toàn bộ texture, hiệu ứng, bóng, mây, lá & chuyển block sang SmoothPlastic để max FPS",
+                Name = "Max Potato (Xóa Full Map & Hiệu Ứng)",
+                Desc = "Xóa sạch toàn bộ đảo, cây, nhà, đá, nước, mây, hiệu ứng để treo AFK siêu nhẹ (giữ quái/NPC/thuyền)",
                 Callback = function()
                     task.spawn(function()
                         local lp = plr or game:GetService("Players").LocalPlayer
@@ -122915,9 +122922,15 @@ Hub_Main = function(__up)
                             lighting.FogEnd = 9e9
                             lighting.FogStart = 9e9
                             lighting.Brightness = 1
+                            lighting.ClockTime = 12
                             for _, e in ipairs(lighting:GetChildren()) do
-                                if e:IsA("PostEffect") or e:IsA("Atmosphere") or e:IsA("Clouds") or e:IsA("Sky") then
-                                    if e:IsA("PostEffect") then e.Enabled = false else pcall(function() e:Destroy() end) end
+                                if e:IsA("PostEffect") then
+                                    pcall(function() e.Enabled = false end)
+                                elseif e:IsA("Atmosphere") then
+                                    -- Keep BaseAtmosphere parented in Lighting so Blox Fruits LightingEnvironment never spams errors
+                                    pcall(function() e.Density = 0; e.Offset = 0; e.Glare = 0; e.Haze = 0 end)
+                                elseif e:IsA("Clouds") or e:IsA("Sky") then
+                                    pcall(function() e:Destroy() end)
                                 end
                             end
                         end)
@@ -122927,8 +122940,9 @@ Hub_Main = function(__up)
                                 ter.WaterWaveSize = 0
                                 ter.WaterWaveSpeed = 0
                                 ter.WaterReflectance = 0
-                                ter.WaterTransparency = 0
+                                ter.WaterTransparency = 1
                                 pcall(function() ter.Decoration = false end)
+                                pcall(function() ter:Clear() end)
                             end
                         end)
                         pcall(function()
@@ -122937,48 +122951,110 @@ Hub_Main = function(__up)
                                 s.Rendering.QualityLevel = Enum.QualityLevel.Level01
                             end
                         end)
-                        local function stripObj(obj)
+
+                        local function isProtected(obj)
+                            if not (obj and obj.Parent) then return true end
+                            if lp and lp.Character and (obj == lp.Character or obj:IsDescendantOf(lp.Character)) then return true end
+                            local enemies = workspace:FindFirstChild("Enemies")
+                            if enemies and (obj == enemies or obj:IsDescendantOf(enemies)) then return true end
+                            local sbs = workspace:FindFirstChild("SeaBeasts")
+                            if sbs and (obj == sbs or obj:IsDescendantOf(sbs)) then return true end
+                            local boats = workspace:FindFirstChild("Boats")
+                            if boats and (obj == boats or obj:IsDescendantOf(boats)) then return true end
+                            local npcs = workspace:FindFirstChild("NPCs")
+                            if npcs and (obj == npcs or obj:IsDescendantOf(npcs)) then return true end
+                            local chars = workspace:FindFirstChild("Characters")
+                            if chars and (obj == chars or obj:IsDescendantOf(chars)) then return true end
+                            local n = tostring(obj.Name or "")
+                            if n == "WaterBase-Plane" or n == "Lever" or n == "Mirage Island" or n == "Kitsune Island" or n == "Prehistoric Island" then return true end
+                            if obj:IsA("Camera") or obj:IsA("Terrain") or obj:IsA("ProximityPrompt") or obj:IsA("ClickDetector") or obj:IsA("Seat") or obj:IsA("VehicleSeat") or obj:IsA("SpawnLocation") then return true end
+                            return false
+                        end
+
+                        local function hasInteractiveChild(obj)
+                            if obj:FindFirstChildOfClass("ProximityPrompt") or obj:FindFirstChildOfClass("ClickDetector") or obj:FindFirstChildOfClass("Seat") or obj:FindFirstChildOfClass("VehicleSeat") then
+                                return true
+                            end
+                            return false
+                        end
+
+                        local function wipeObj(obj)
                             if not (obj and obj.Parent) then return end
-                            if lp and lp.Character and obj:IsDescendantOf(lp.Character) then return end
-                            if obj.Name == "WaterBase-Plane" then return end
-                            if obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Beam") or obj:IsA("Fire") or obj:IsA("Smoke") or obj:IsA("Sparkles") or obj:IsA("Explosion") then
+                            if obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Beam") or obj:IsA("Fire") or obj:IsA("Smoke") or obj:IsA("Sparkles") or obj:IsA("Explosion") or obj:IsA("PointLight") or obj:IsA("SpotLight") or obj:IsA("SurfaceLight") then
                                 pcall(function() obj.Enabled = false end)
                                 pcall(function() obj:Destroy() end)
-                            elseif obj:IsA("Decal") or obj:IsA("Texture") or obj:IsA("SurfaceAppearance") then
-                                pcall(function() obj:Destroy() end)
-                            elseif obj:IsA("MeshPart") then
-                                pcall(function()
-                                    obj.Material = Enum.Material.SmoothPlastic
-                                    obj.Reflectance = 0
-                                    obj.CastShadow = false
-                                    obj.TextureID = ""
-                                end)
-                            elseif obj:IsA("BasePart") then
-                                pcall(function()
-                                    obj.Material = Enum.Material.SmoothPlastic
-                                    obj.Reflectance = 0
-                                    obj.CastShadow = false
-                                end)
+                                return
+                            end
+                            if obj:IsA("Decal") or obj:IsA("Texture") or obj:IsA("SurfaceAppearance") or obj:IsA("Sound") then
+                                if not (lp and lp.Character and obj:IsDescendantOf(lp.Character)) then
+                                    pcall(function() obj:Destroy() end)
+                                end
+                                return
+                            end
+                            if isProtected(obj) then
+                                if obj:IsA("BasePart") and tostring(obj.Name) == "WaterBase-Plane" then
+                                    pcall(function() obj.Transparency = 1; obj.CastShadow = false end)
+                                end
+                                return
+                            end
+                            -- Destroy all non-essential map geometry, trees, rocks, buildings, clouds, debris
+                            if obj:IsA("BasePart") or obj:IsA("MeshPart") or obj:IsA("UnionOperation") then
+                                if hasInteractiveChild(obj) then
+                                    pcall(function()
+                                        obj.Transparency = 1
+                                        obj.CastShadow = false
+                                        obj.Material = Enum.Material.SmoothPlastic
+                                    end)
+                                else
+                                    pcall(function() obj:Destroy() end)
+                                end
                             end
                         end
+
+                        -- Wipe Debris / CutParts / _WorldOrigin visual trash first
+                        for _, fname in ipairs({ "Debris", "CutParts", "_WorldOrigin" }) do
+                            local f = workspace:FindFirstChild(fname)
+                            if f then
+                                for _, c in ipairs(f:GetChildren()) do
+                                    if not isProtected(c) then
+                                        pcall(function() c:Destroy() end)
+                                    end
+                                end
+                            end
+                        end
+
                         local list = workspace:GetDescendants()
                         for i = 1, #list do
-                            stripObj(list[i])
-                            if i % 400 == 0 then task.wait() end
+                            wipeObj(list[i])
+                            if i % 300 == 0 then task.wait() end
                         end
+
                         if not _G.__MaxPotatoConn then
                             _G.__MaxPotatoConn = workspace.DescendantAdded:Connect(function(d)
-                                pcall(stripObj, d)
+                                task.defer(function() pcall(wipeObj, d) end)
                             end)
                         end
                         pcall(function()
                             if _R[98] and _R[98].Notify then
-                                _R[98]:Notify({ Title = "Max Potato Graphics", Text = "Đã giảm max đồ họa & xóa toàn bộ hiệu ứng!", Duration = 4 })
+                                _R[98]:Notify({ Title = "Max Potato", Text = "Đã xóa full map, terrain & hiệu ứng (giữ quái/NPC/thuyền)!", Duration = 4 })
                             end
                         end)
                     end)
                 end,
             })
+            local _, blackScrCfg = _R[501](52379004, "Toggle", {
+                Text = "Black Screen AFK (Tắt Render 3D)",
+                Description = "Tắt hẳn render 3D (màn hình đen) để treo máy siêu mát & gần như 0% GPU",
+                Default = false,
+                Flag = "BlackScreenAFK",
+                Callback = function(v)
+                    _G.BlackScreenAFK = v
+                    pcall(function()
+                        game:GetService("RunService"):Set3dRenderingEnabled(not v)
+                    end)
+                end,
+            })
+            _R[510]:Toggle(blackScrCfg)
         end)
         _R[529] = _R[510]
         _R[529], _R[530] = _R[529].Toggle, _R[529]
