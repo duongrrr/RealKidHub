@@ -431,13 +431,58 @@ function Library:CreateWindow(o)
 				val = multi and {} or list[1]
 			end
 			local suppress = false
+			local multiMap = {}
+			local function syncMultiMapFromTable(tbl)
+				multiMap = {}
+				if type(tbl) ~= "table" then return end
+				for k, v in pairs(tbl) do
+					if type(k) == "number" and type(v) == "string" then
+						multiMap[v] = true
+					elseif type(k) == "string" and v == true then
+						multiMap[k] = true
+					end
+				end
+			end
+			local function buildMultiArray()
+				local arr, seen = {}, {}
+				for _, opt in ipairs(list) do
+					if multiMap[opt] and not seen[opt] then
+						seen[opt] = true
+						table.insert(arr, opt)
+					end
+				end
+				for k, on in pairs(multiMap) do
+					if on and not seen[k] then
+						seen[k] = true
+						table.insert(arr, k)
+					end
+				end
+				return arr
+			end
+			if multi then
+				syncMultiMapFromTable(val)
+				val = buildMultiArray()
+			end
 			if flag ~= nil then Library.Flags[flag] = val end
 
-			local function onPick(v)
-				val = v
-				if flag ~= nil then Library.Flags[flag] = v end
+			local function onPick(a, b)
+				local outVal = a
+				if multi then
+					if type(a) == "table" then
+						syncMultiMapFromTable(a)
+					elseif type(a) == "string" then
+						if type(b) == "boolean" then
+							multiMap[a] = b and true or nil
+						else
+							multiMap[a] = (not multiMap[a]) and true or nil
+						end
+					end
+					outVal = buildMultiArray()
+				end
+				val = outVal
+				if flag ~= nil then Library.Flags[flag] = outVal end
 				if suppress then return end
-				local okC, errC = pcall(cb, v)
+				local okC, errC = pcall(cb, outVal)
 				if not okC then warn("[HubUI Dropdown '" .. name .. "'] " .. tostring(errC)) end
 			end
 

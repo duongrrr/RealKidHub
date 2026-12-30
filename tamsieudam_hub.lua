@@ -50903,8 +50903,8 @@ Fn_Parent = function(__up)
         local inOpenSea = horizDist > 12000
         local isSwimming = (hum:GetState() == Enum.HumanoidStateType.Swimming)
 
-        -- Steady invisible floor above Sea 4-6 wave crests (Y ~ 10.0) without frame-by-frame CFrame snapping
-        local targetY = inOpenSea and (waterBaseY + 13.5) or math.max(waterBaseY + 0.8, -2.2)
+        -- Steady invisible floor above Sea 4-6 wave crests (Y ~ 21.0, player stands at Y ~ 23.5 -> zero wave damage)
+        local targetY = inOpenSea and (waterBaseY + 24.5) or math.max(waterBaseY + 0.8, -2.2)
 
         plat.CanCollide = true
         plat.Size = Vector3.new(140, 2.0, 140)
@@ -116949,19 +116949,25 @@ Hub_Main = function(__up)
                             if env then env.Mousepos = CFrame.new(targetPart.Position) end
 
                             local meleeTool = equipMeleeTool(char, lp)
-                            if seaActive and dist > 16 and dist <= 2300 and (tick() - lastMeleeMove >= 0.14) then
-                                lastMeleeMove = tick()
-                                local yOff = (targetKind == "boat") and -10 or ((targetKind == "beast") and 18 or 14)
+                            if seaActive and dist <= 2300 then
+                                local yOff = (targetKind == "boat") and -10 or ((targetKind == "beast") and 22 or 14)
                                 local dest = targetPart.Position + Vector3.new(0, yOff, 0)
                                 if dist > 280 and type(_tp) == "function" then
-                                    pcall(_tp, CFrame.new(dest))
+                                    if tick() - lastMeleeMove >= 0.2 then
+                                        lastMeleeMove = tick()
+                                        pcall(_tp, CFrame.new(dest))
+                                    end
                                 else
-                                    hrp.CFrame = CFrame.lookAt(dest, targetPart.Position)
-                                end
-                            elseif (targetPart.Position - hrp.Position).Magnitude > 1 then
-                                local flatTarget = Vector3.new(targetPart.Position.X, hrp.Position.Y, targetPart.Position.Z)
-                                if (flatTarget - hrp.Position).Magnitude > 1 then
-                                    hrp.CFrame = CFrame.lookAt(hrp.Position, flatTarget)
+                                    -- Keep character strictly UPRIGHT (no downward pitch CFrame.lookAt) & zero vertical drift to eliminate jitter
+                                    local horizErr = (Vector3.new(dest.X, 0, dest.Z) - Vector3.new(hrp.Position.X, 0, hrp.Position.Z)).Magnitude
+                                    local vertErr = math.abs(dest.Y - hrp.Position.Y)
+                                    if horizErr > 4 or vertErr > 2.5 then
+                                        local rot = hrp.CFrame - hrp.CFrame.Position
+                                        hrp.CFrame = CFrame.new(dest) * rot
+                                    end
+                                    pcall(function()
+                                        hrp.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
+                                    end)
                                 end
                             end
 
