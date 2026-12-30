@@ -30980,6 +30980,10 @@ end
 Route_Sea1PirateVillageTavernBrawl = function(arg1)
     local r2
     r2 = _G
+    r2._UserSailBoats = arg1
+    if not arg1 then
+        r2._ResumeSailBoatsAfterCombat = false
+    end
     r2.SailBoats = arg1
     return
 end
@@ -50857,7 +50861,7 @@ Fn_GetNpcCFrame = function(arg1)
 end
 
 Fn_Parent = function(__up)
-    local deepSeaFloorY = -2.2
+    local lastLiftTick = 0
     return function()
         local plat = __up and __up[1] and __up[1][1]
         if not plat then return end
@@ -50899,28 +50903,26 @@ Fn_Parent = function(__up)
         local inOpenSea = horizDist > 12000
         local isSwimming = (hum:GetState() == Enum.HumanoidStateType.Swimming)
 
-        -- In Sea Danger 4-6 (open ocean), animated waves rise well above WaterBase-Plane (-3.5) up to Y ~ 8..15.
-        -- Keep the invisible floor above wave crests in open sea, and auto-lift immediately if Swimming triggers!
-        local targetY
-        if inOpenSea then
-            if isSwimming and pos.Y < 28 then
-                deepSeaFloorY = math.max(deepSeaFloorY, waterBaseY + 12.5, pos.Y + 2.5)
-            else
-                deepSeaFloorY = math.max(waterBaseY + 12.5, math.min(deepSeaFloorY, waterBaseY + 18))
-            end
-            targetY = deepSeaFloorY
-        else
-            deepSeaFloorY = waterBaseY + 12.5
-            targetY = math.max(waterBaseY + 0.8, -2.2)
-        end
+        -- Steady invisible floor above Sea 4-6 wave crests (Y ~ 10.0) without frame-by-frame CFrame snapping
+        local targetY = inOpenSea and (waterBaseY + 13.5) or math.max(waterBaseY + 0.8, -2.2)
 
         plat.CanCollide = true
-        plat.Size = Vector3.new(120, 1.5, 120)
-        plat.CFrame = CFrame.new(pos.X, targetY - 0.75, pos.Z)
+        plat.Size = Vector3.new(140, 2.0, 140)
+        plat.CFrame = CFrame.new(pos.X, targetY - 1.0, pos.Z)
 
-        if isSwimming or (inOpenSea and pos.Y < targetY + 1.5) then
-            local liftY = math.max(targetY + 3.2, pos.Y + 2.5)
-            hrp.CFrame = CFrame.new(pos.X, liftY, pos.Z)
+        -- Only lift if character actually dipped below floor or entered Swimming (with 0.3s cooldown & rotation preserved)
+        local now = tick()
+        if (isSwimming or (inOpenSea and pos.Y < targetY - 0.5)) and (now - lastLiftTick >= 0.3) then
+            lastLiftTick = now
+            local liftY = math.max(targetY + 3.0, pos.Y + 2.5)
+            local rot = hrp.CFrame - hrp.CFrame.Position
+            hrp.CFrame = CFrame.new(pos.X, liftY, pos.Z) * rot
+            pcall(function()
+                local v = hrp.AssemblyLinearVelocity
+                if v and v.Y < 0 then
+                    hrp.AssemblyLinearVelocity = Vector3.new(v.X, 0, v.Z)
+                end
+            end)
             pcall(function() hum:ChangeState(Enum.HumanoidStateType.Running) end)
         end
     end
@@ -82652,19 +82654,43 @@ local function _hasLiveSeaBeast()
 end
 
 local function _hasLiveEnemyBoat()
-    local boats = workspace and workspace:FindFirstChild("Boats")
-    if not boats then return false end
     local lp = plr or game:GetService("Players").LocalPlayer
-    for _, b in ipairs(boats:GetChildren()) do
-        local eng = b:FindFirstChild("Engine")
-        local hp = b:FindFirstChild("Health")
+    local char = lp and lp.Character
+    local hrp = char and char:FindFirstChild("HumanoidRootPart")
+    local function isEnemyBoatModel(b, fromEnemiesFolder)
+        if not b then return false end
+        local ln = string.lower(tostring(b.Name or ""))
+        local isKnownName = ln:find("piratebrigade", 1, true) or ln:find("pirategrandbrigade", 1, true)
+            or ln:find("fishboat", 1, true) or ln:find("ghostship", 1, true) or ln:find("hauntedship", 1, true)
+            or ln:find("ghost ship", 1, true) or ln:find("haunted ship", 1, true)
+        if not isKnownName and not fromEnemiesFolder then
+            if b:FindFirstChild("VehicleSeat") ~= nil then return false end
+        elseif not isKnownName then
+            return false
+        end
         local owner = b:FindFirstChild("Owner")
-        local isMine = lp and owner and (owner.Value == lp or owner.Value == lp.Name or tostring(owner.Value) == lp.Name)
-        if eng and not isMine and (not hp or (tonumber(hp.Value) or 0) > 0) then
-            local ln = string.lower(tostring(b.Name or ""))
-            if ln:find("piratebrigade", 1, true) or ln:find("pirategrandbrigade", 1, true) or ln:find("fishboat", 1, true) or ln:find("ghostship", 1, true) or ln:find("hauntedship", 1, true) or b:FindFirstChild("VehicleSeat") == nil then
-                return true
-            end
+        if lp and owner and (owner.Value == lp or owner.Value == lp.Name or tostring(owner.Value) == lp.Name) then
+            return false
+        end
+        local hp = b:FindFirstChild("Health")
+        if hp and (tonumber(hp.Value) or 0) <= 0 then return false end
+        local hum = b:FindFirstChildOfClass("Humanoid")
+        if hum and hum.Health <= 0 then return false end
+        local part = b:FindFirstChild("Engine") or b:FindFirstChild("HumanoidRootPart") or b.PrimaryPart
+        if not part then return false end
+        if hrp and (part.Position - hrp.Position).Magnitude > 2400 then return false end
+        return true
+    end
+    local enemies = workspace and workspace:FindFirstChild("Enemies")
+    if enemies then
+        for _, b in ipairs(enemies:GetChildren()) do
+            if isEnemyBoatModel(b, true) then return true end
+        end
+    end
+    local boats = workspace and workspace:FindFirstChild("Boats")
+    if boats then
+        for _, b in ipairs(boats:GetChildren()) do
+            if isEnemyBoatModel(b, false) then return true end
         end
     end
     return false
@@ -82672,11 +82698,11 @@ end
 
 local function _isSeaM1MeleeActive()
     if not _G.FarmM1MeleeSea then return false end
-    -- Enemy boats / Ghost Ships DO NOT take Melee M1 damage in Blox Fruits: allow skills when fighting boats!
-    if (_G.FishBoat or _G.PGB) and not (_G.SeaBeast1 or _G.TerrorShark or _G.Leviathan1) then
+    -- Enemy boats / Ghost Ships DO NOT take Melee M1 damage in Blox Fruits: always allow skills when an enemy boat is live!
+    if _hasLiveEnemyBoat() then
         return false
     end
-    if _G.IsAutoFarmingSeaEvent and _hasLiveEnemyBoat() and not (_G.SeaBeast1 or _G.TerrorShark or _G.Leviathan1 or _hasLiveSeaBeast()) then
+    if (_G.FishBoat or _G.PGB) and not (_G.SeaBeast1 or _G.TerrorShark or _G.Leviathan1) then
         return false
     end
     if _G.SeaBeast1 or _G.TerrorShark or _G.Leviathan1 or _G.IsAutoFarmingSeaEvent then
@@ -116840,38 +116866,54 @@ Hub_Main = function(__up)
                 end
 
                 local loopDelay = 0.25
+                local lastSeaCombatSeen = 0
                 while task.wait(loopDelay) do
                     loopDelay = 0.25
                     local handledSeaMelee = false
-                    -- -1. Auto Jump Out Boat when sailing & a selected Sea target spawns nearby
-                    if _G.AutoJumpOutBoatSea and (_G.SailBoats or _G.IsAutoFarmingSeaEvent or _G.SeaBeast1 or _G.TerrorShark or _G.FishBoat or _G.PGB or _G.Leviathan1) and (tick() - lastBoatJump >= 1.2) then
+                    -- -1. Auto Jump Out Boat when sailing & a selected Sea target spawns nearby (pauses SailBoats during combat to avoid ping-pong)
+                    if _G.AutoJumpOutBoatSea and (_G.SailBoats or _G._ResumeSailBoatsAfterCombat or _G.IsAutoFarmingSeaEvent or _G.SeaBeast1 or _G.TerrorShark or _G.FishBoat or _G.PGB or _G.Leviathan1) then
                         pcall(function()
                             local lp = plr or game:GetService("Players").LocalPlayer
                             local char = lp and lp.Character
                             local hrp = char and char:FindFirstChild("HumanoidRootPart")
                             local hum = char and char:FindFirstChildOfClass("Humanoid")
                             if not (hrp and hum and hum.Health > 0) then return end
-                            local isSeated = hum.Sit or (hum.SeatPart ~= nil)
-                            if not isSeated then
-                                pcall(function()
-                                    local cFolder = replicated and replicated:FindFirstChild("Controllers")
-                                    local bcMod = cFolder and cFolder:FindFirstChild("BoatController")
-                                    if bcMod then
-                                        local okB, bc = pcall(require, bcMod)
-                                        if okB and bc and type(bc.getDrivenBoat) == "function" and bc.getDrivenBoat() then
-                                            isSeated = true
-                                        end
+                            local hasNearTarget = _hasSelectedSeaTargetNearby(hrp, 520) or _hasLiveEnemyBoat()
+                            if hasNearTarget then
+                                lastSeaCombatSeen = tick()
+                                if _G.SailBoats then
+                                    _G._ResumeSailBoatsAfterCombat = true
+                                    _G.SailBoats = false
+                                end
+                                if tick() - lastBoatJump >= 1.2 then
+                                    local isSeated = hum.Sit or (hum.SeatPart ~= nil)
+                                    if not isSeated then
+                                        pcall(function()
+                                            local cFolder = replicated and replicated:FindFirstChild("Controllers")
+                                            local bcMod = cFolder and cFolder:FindFirstChild("BoatController")
+                                            if bcMod then
+                                                local okB, bc = pcall(require, bcMod)
+                                                if okB and bc and type(bc.getDrivenBoat) == "function" and bc.getDrivenBoat() then
+                                                    isSeated = true
+                                                end
+                                            end
+                                        end)
                                     end
-                                end)
-                            end
-                            if isSeated and _hasSelectedSeaTargetNearby(hrp, 480) then
-                                lastBoatJump = tick()
-                                _exitBoatSeat(char, hrp, hum)
+                                    if isSeated then
+                                        lastBoatJump = tick()
+                                        _exitBoatSeat(char, hrp, hum)
+                                    end
+                                end
+                            elseif _G._ResumeSailBoatsAfterCombat and (tick() - lastSeaCombatSeen >= 2.5) then
+                                if _G._UserSailBoats ~= false then
+                                    _G.SailBoats = true
+                                end
+                                _G._ResumeSailBoatsAfterCombat = false
                             end
                         end)
                     end
-                    -- 0. Dedicated Sea Event M1 Melee Engine (Arceus X safe, no __namecall)
-                    if _G.FarmM1MeleeSea and not (_G.FishBoat or _G.PGB) then
+                    -- 0. Dedicated Sea Event M1 Melee Engine (Arceus X safe, no __namecall; yields to enemy boats so skills fire!)
+                    if _G.FarmM1MeleeSea and not (_G.FishBoat or _G.PGB) and not _hasLiveEnemyBoat() then
                         pcall(function()
                             local seaActive = _G.SeaBeast1 or _G.TerrorShark or _G.Leviathan1 or _G.IsAutoFarmingSeaEvent or (_G.AutoTrialRace and workspace:FindFirstChild("SeaBeasts") ~= nil and #workspace.SeaBeasts:GetChildren() > 0)
                             local lp = plr or game:GetService("Players").LocalPlayer
