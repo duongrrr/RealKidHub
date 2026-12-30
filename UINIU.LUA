@@ -694,6 +694,60 @@ function Library:CreateWindow(o)
 					end)
 				end)
 
+				-- SnowGlobe / Christmas Chimney diagnostics
+				pcall(function()
+					local envG = (getgenv and getgenv()) or _G
+					local sd = envG and envG._SnowGlobeDebug
+					if type(sd) == "table" then
+						local parts = {}
+						for k, v in pairs(sd) do
+							table.insert(parts, tostring(k) .. "=" .. tostring(v))
+						end
+						table.sort(parts)
+						add("SnowGlobeDebug: " .. table.concat(parts, " | "))
+					else
+						add("SnowGlobeDebug: not_called_yet")
+					end
+					local map = workspace:FindFirstChild("Map")
+					local rooms = map and map:FindFirstChild("ChristmasChimneyRooms")
+					if rooms then
+						local info = {}
+						for _, r in ipairs(rooms:GetChildren()) do
+							local sg = r:FindFirstChild("SnowGlobe", true)
+							local seat = r:FindFirstChild("CannonSeat", true)
+							local glass = r:FindFirstChild("SnowGlobeGlass", true)
+							local bubble = r:FindFirstChild("Bubble", true)
+							local bT = (bubble and bubble:IsA("BasePart")) and string.format("%.2f", bubble.Transparency) or "nil"
+							local occ = (seat and seat:IsA("Seat") and seat.Occupant) and seat.Occupant.Parent.Name or "none"
+							if sg or seat or glass or bubble then
+								table.insert(info, r.Name .. "(sg=" .. tostring(sg ~= nil) .. ",seat=" .. tostring(seat ~= nil) .. ",occ=" .. occ .. ",glass=" .. tostring(glass ~= nil) .. ",bubbleT=" .. bT .. ")")
+							end
+						end
+						add("ChimneyRooms: " .. (#info > 0 and table.concat(info, "; ") or ("children=" .. #rooms:GetChildren())))
+					end
+					if type(getconnections) == "function" then
+						local uis = game:GetService("UserInputService")
+						local scrs = {}
+						local okC, conns = pcall(getconnections, uis.InputBegan)
+						if okC and type(conns) == "table" then
+							for _, c in ipairs(conns) do
+								if c and type(c.Function) == "function" then
+									local okE, e = pcall(getfenv, c.Function)
+									local sc = okE and type(e) == "table" and e.script
+									if typeof(sc) == "Instance" then
+										local nm = sc.Name
+										local ln = string.lower(nm)
+										if ln:find("snow") or ln:find("house") or ln:find("christ") or ln:find("cannon") or ln:find("chimney") then
+											table.insert(scrs, sc:GetFullName())
+										end
+									end
+								end
+							end
+							add("InputBeganChristmas: total=" .. #conns .. " | matched=" .. (#scrs > 0 and table.concat(scrs, ", ") or "none"))
+						end
+					end
+				end)
+
 				pcall(function()
 					local cache = env and env.RealKidInventoryCache
 					if type(cache) == "table" and type(cache.Materials) == "table" then

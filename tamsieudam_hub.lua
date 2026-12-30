@@ -112414,13 +112414,257 @@ end
 
 Util_Fn_9737 = function(__up)
     return function(arg1)
+        local envG = (getgenv and getgenv()) or _G
+        local dbg = envG._SnowGlobeDebug or { calls = 0 }
+        envG._SnowGlobeDebug = dbg
+        dbg.calls = (dbg.calls or 0) + 1
+        dbg.lastTime = os.date("%H:%M:%S")
+        dbg.lastErr = nil
+
         local cam = workspace.CurrentCamera
-        if not cam or typeof(arg1) ~= "Vector3" then return end
+        if not cam or typeof(arg1) ~= "Vector3" then
+            dbg.lastErr = "no_cam_or_arg"
+            return
+        end
+        dbg.arg1 = string.format("%.1f,%.1f,%.1f", arg1.X, arg1.Y, arg1.Z)
+
         local state = __up and __up[1] and __up[1][1]
         local inputInfo = state and state.Input
         local kind = inputInfo and inputInfo.Kind
         local isSnowGlobe = (kind == "SnowGlobe")
         local projMethod = isSnowGlobe and "WorldToViewportPoint" or "WorldToScreenPoint"
+        dbg.kind = tostring(kind)
+
+        local guiInset = Vector2.new(0, 0)
+        pcall(function()
+            local gs = game:GetService("GuiService")
+            local a = gs:GetGuiInset()
+            if a then guiInset = a end
+        end)
+        dbg.guiInset = string.format("%.1f,%.1f", guiInset.X, guiInset.Y)
+
+        local function dispatchHouseFxInput(posVec, scriptRoot, fallbackRoot, sendEnd)
+            local matchedScripts = {}
+            local totalConns = 0
+            local matchedCount = 0
+            if type(getconnections) ~= "function" then
+                dbg.connsTotal = -1
+                dbg.connsMatched = 0
+                dbg.matchedScripts = "no_getconnections"
+                return
+            end
+            pcall(function()
+                local uis = game:GetService("UserInputService")
+                local beginState = Enum.UserInputState and Enum.UserInputState.Begin or nil
+                local endState = Enum.UserInputState and Enum.UserInputState.End or nil
+                local pos3 = Vector3.new(posVec.X, posVec.Y, 0)
+                local mouseBegin = {
+                    UserInputType = Enum.UserInputType.MouseButton1,
+                    UserInputState = beginState,
+                    KeyCode = Enum.KeyCode.Unknown,
+                    Position = pos3,
+                    Delta = Vector3.new(0, 0, 0),
+                }
+                local touchBegin = {
+                    UserInputType = Enum.UserInputType.Touch,
+                    UserInputState = beginState,
+                    KeyCode = Enum.KeyCode.Unknown,
+                    Position = pos3,
+                    Delta = Vector3.new(0, 0, 0),
+                }
+                local mouseEnd = {
+                    UserInputType = Enum.UserInputType.MouseButton1,
+                    UserInputState = endState,
+                    KeyCode = Enum.KeyCode.Unknown,
+                    Position = pos3,
+                    Delta = Vector3.new(0, 0, 0),
+                }
+                local touchEnd = {
+                    UserInputType = Enum.UserInputType.Touch,
+                    UserInputState = endState,
+                    KeyCode = Enum.KeyCode.Unknown,
+                    Position = pos3,
+                    Delta = Vector3.new(0, 0, 0),
+                }
+
+                local function matchesScript(scr, root, allowFallback)
+                    if typeof(scr) ~= "Instance" then return false end
+                    if root and (scr == root or scr:IsDescendantOf(root)) then return true end
+                    if allowFallback then
+                        if fallbackRoot and (scr == fallbackRoot or scr:IsDescendantOf(fallbackRoot)) then return true end
+                        local sn = string.lower(scr.Name)
+                        if sn:find("snowglobe", 1, true) or sn:find("cannon", 1, true) or sn:find("christmas", 1, true) or sn:find("chimney", 1, true) then
+                            return true
+                        end
+                    end
+                    return false
+                end
+
+                local function fireSignal(sig, argsList, allowFallback)
+                    if not sig then return 0 end
+                    local okC, conns = pcall(getconnections, sig)
+                    if not (okC and type(conns) == "table") then return 0 end
+                    local hits = 0
+                    for _, conn in ipairs(conns) do
+                        totalConns = totalConns + 1
+                        local fn = conn and conn.Function
+                        if type(fn) == "function" then
+                            local okEnv, env = pcall(getfenv, fn)
+                            local scr = okEnv and type(env) == "table" and env.script or nil
+                            if matchesScript(scr, scriptRoot, allowFallback) then
+                                hits = hits + 1
+                                matchedCount = matchedCount + 1
+                                local sName = tostring(scr.Name)
+                                if not table.find(matchedScripts, sName) then
+                                    table.insert(matchedScripts, sName)
+                                end
+                                for _, a in ipairs(argsList) do
+                                    task.spawn(pcall, fn, table.unpack(a, 1, a.n or #a))
+                                end
+                            end
+                        end
+                    end
+                    return hits
+                end
+
+                local beginArgs = isSnowGlobe
+                    and { table.pack(mouseBegin, false), table.pack(touchBegin, false) }
+                    or { table.pack(mouseBegin, false) }
+                local endArgs = isSnowGlobe
+                    and { table.pack(mouseEnd, false), table.pack(touchEnd, false) }
+                    or { table.pack(mouseEnd, false) }
+
+                local h = fireSignal(uis.InputBegan, beginArgs, false)
+                if h == 0 and isSnowGlobe then
+                    fireSignal(uis.InputBegan, beginArgs, true)
+                end
+                if isSnowGlobe and sendEnd then
+                    task.delay(0.05, function()
+                        pcall(function()
+                            local he = fireSignal(uis.InputEnded, endArgs, false)
+                            if he == 0 then
+                                fireSignal(uis.InputEnded, endArgs, true)
+                            end
+                        end)
+                    end)
+                end
+                if isSnowGlobe then
+                    local tapPos = { Vector2.new(posVec.X, posVec.Y) }
+                    pcall(function() fireSignal(uis.TouchTap, { table.pack(tapPos, false) }, true) end)
+                    pcall(function() fireSignal(uis.TouchTapInWorld, { table.pack(Vector2.new(posVec.X, posVec.Y), false) }, true) end)
+                end
+            end)
+            dbg.connsTotal = totalConns
+            dbg.connsMatched = matchedCount
+            dbg.matchedScripts = (#matchedScripts > 0) and table.concat(matchedScripts, ",") or "none"
+        end
+
+        if isSnowGlobe then
+            local houseFx = state and state.Script and state.Script:FindFirstChild("HouseFx")
+            local targetScript = houseFx and kind and houseFx:FindFirstChild(kind) or nil
+            dbg.targetScript = targetScript and targetScript:GetFullName() or "nil"
+
+            -- Aim camera directly at the SnowGlobe mark so off-screen targets & mobile shots hit reliably
+            pcall(function()
+                local camPos = cam.CFrame.Position
+                if (arg1 - camPos).Magnitude > 0.5 then
+                    cam.CFrame = CFrame.lookAt(camPos, arg1)
+                end
+            end)
+            pcall(function() RunSer.PreRender:Wait() end)
+            local vp, onScreen = cam[projMethod](cam, arg1)
+            if not onScreen or vp.Z <= 0 then
+                pcall(function()
+                    local camPos = cam.CFrame.Position
+                    if (arg1 - camPos).Magnitude > 0.5 then
+                        cam.CFrame = CFrame.lookAt(camPos, arg1)
+                    end
+                end)
+                pcall(function() RunSer.PreRender:Wait() end)
+                vp, onScreen = cam[projMethod](cam, arg1)
+            end
+            dbg.onScreen = tostring(onScreen)
+            if not vp or vp.Z <= 0 then
+                dbg.lastErr = "vp_invalid"
+                return
+            end
+            local vs = cam.ViewportSize
+            local vx = (vs and vs.X > 0) and math.clamp(vp.X, 4, vs.X - 4) or vp.X
+            local vy = (vs and vs.Y > 0) and math.clamp(vp.Y, 4, vs.Y - 4) or vp.Y
+            local sx, sy = vx, vy
+            pcall(function()
+                local sp = cam:WorldToScreenPoint(arg1)
+                if sp and sp.Z > 0 then
+                    sx = (vs and vs.X > 0) and math.clamp(sp.X, 4, vs.X - 4) or sp.X
+                    sy = (vs and vs.Y > 0) and math.clamp(sp.Y, 4, vs.Y - 4) or sp.Y
+                end
+            end)
+            dbg.vp = string.format("%.1f,%.1f", vx, vy)
+            dbg.sp = string.format("%.1f,%.1f", sx, sy)
+
+            local targetEnd = tick() + 0.16
+            while tick() < targetEnd do
+                pcall(function()
+                    local np = cam.WorldToViewportPoint(cam, arg1)
+                    if np and np.Z > 0 then
+                        vx = (vs and vs.X > 0) and math.clamp(np.X, 4, vs.X - 4) or np.X
+                        vy = (vs and vs.Y > 0) and math.clamp(np.Y, 4, vs.Y - 4) or np.Y
+                    end
+                    local sp = cam.WorldToScreenPoint(cam, arg1)
+                    if sp and sp.Z > 0 then
+                        sx = (vs and vs.X > 0) and math.clamp(sp.X, 4, vs.X - 4) or sp.X
+                        sy = (vs and vs.Y > 0) and math.clamp(sp.Y, 4, vs.Y - 4) or sp.Y
+                    end
+                    if vim1 then vim1:SendMouseMoveEvent(vx, vy, game) end
+                end)
+                pcall(function() RunSer.PreRender:Wait() end)
+            end
+
+            -- 1. Dispatch synthetic MouseButton1 + Touch Begin/End + TouchTap directly to HouseFx.SnowGlobe
+            dispatchHouseFxInput(Vector3.new(vx, vy, 0), targetScript, houseFx, true)
+
+            -- 2. Send real VirtualInputManager Mouse + Touch events (with viewport coords, and screen coords if inset differs)
+            pcall(function()
+                if vim1 then
+                    vim1:SendMouseMoveEvent(vx, vy, game)
+                    vim1:SendMouseButtonEvent(vx, vy, 0, true, game, 0)
+                    if type(vim1.SendTouchEvent) == "function" then
+                        pcall(function() vim1:SendTouchEvent(9, 0, vx, vy) end)
+                    end
+                    task.wait(0.05)
+                    vim1:SendMouseButtonEvent(vx, vy, 0, false, game, 0)
+                    if type(vim1.SendTouchEvent) == "function" then
+                        pcall(function() vim1:SendTouchEvent(9, 2, vx, vy) end)
+                    end
+                    if math.abs(sy - vy) >= 8 then
+                        vim1:SendMouseMoveEvent(sx, sy, game)
+                        vim1:SendMouseButtonEvent(sx, sy, 0, true, game, 0)
+                        if type(vim1.SendTouchEvent) == "function" then
+                            pcall(function() vim1:SendTouchEvent(10, 0, sx, sy) end)
+                        end
+                        task.wait(0.05)
+                        vim1:SendMouseButtonEvent(sx, sy, 0, false, game, 0)
+                        if type(vim1.SendTouchEvent) == "function" then
+                            pcall(function() vim1:SendTouchEvent(10, 2, sx, sy) end)
+                        end
+                    end
+                end
+            end)
+            return
+        end
+
+        local vp, onScreen = cam[projMethod](cam, arg1)
+        if not onScreen or vp.Z <= 0 then return end
+        pcall(function()
+            if vim1 then vim1:SendMouseMoveEvent(vp.X, vp.Y, game) end
+        end)
+        pcall(function() RunSer.PreRender:Wait() end)
+        local houseFx = state and state.Script and state.Script:FindFirstChild("HouseFx")
+        local targetScript = houseFx and kind and houseFx:FindFirstChild(kind) or nil
+        dispatchHouseFxInput(vp, targetScript, houseFx, false)
+        return
+    end
+end
 
         local function dispatchHouseFxInput(posVec, scriptRoot)
             if type(getconnections) ~= "function" then return end
