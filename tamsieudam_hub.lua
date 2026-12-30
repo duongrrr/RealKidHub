@@ -112666,6 +112666,35 @@ Util_Fn_9737 = function(__up)
                     end
                 end
             end)
+            -- 2b. Also trigger ClickDetector / ProximityPrompt on the mark part nearest arg1 if present
+            pcall(function()
+                local map = workspace:FindFirstChild("Map")
+                local rooms = map and map:FindFirstChild("ChristmasChimneyRooms")
+                if not rooms then return end
+                local bestPart, bestDist = nil, 10
+                for _, d in ipairs(rooms:GetDescendants()) do
+                    if d:IsA("BasePart") then
+                        local dist = (d.Position - arg1).Magnitude
+                        if dist < bestDist then
+                            bestDist = dist
+                            bestPart = d
+                        end
+                    end
+                end
+                if bestPart then
+                    dbg.markPart = bestPart:GetFullName()
+                    local cd = bestPart:FindFirstChildOfClass("ClickDetector") or (bestPart.Parent and bestPart.Parent:FindFirstChildOfClass("ClickDetector"))
+                    if cd and type(fireclickdetector) == "function" then
+                        pcall(fireclickdetector, cd)
+                        dbg.firedCD = true
+                    end
+                    local pp = bestPart:FindFirstChildOfClass("ProximityPrompt") or (bestPart.Parent and bestPart.Parent:FindFirstChildOfClass("ProximityPrompt"))
+                    if pp and type(fireproximityprompt) == "function" then
+                        pcall(fireproximityprompt, pp)
+                        dbg.firedPP = true
+                    end
+                end
+            end)
             -- 3. Also press any visible SnowGlobe/FIRE GuiButton via firesignal if present
             if type(firesignal) == "function" then
                 pcall(function()

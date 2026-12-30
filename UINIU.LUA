@@ -843,6 +843,78 @@ function Library:CreateWindow(o)
 						end
 						add("SG_Buttons: " .. (#btns > 0 and table.concat(btns, ", ") or "none"))
 					end)
+					-- Inspect nearest mark part, CAS bound actions, and SnowGlobe Cannon/Shot modules
+					pcall(function()
+						local cas = game:GetService("ContextActionService")
+						local info = cas:GetAllBoundActionInfo()
+						if type(info) == "table" then
+							local names = {}
+							for k in pairs(info) do table.insert(names, tostring(k)) end
+							table.sort(names)
+							add("SG_CAS: " .. (#names > 0 and table.concat(names, ", ") or "none"))
+						end
+					end)
+					pcall(function()
+						local envG = (getgenv and getgenv()) or _G
+						local sd = envG and envG._SnowGlobeDebug
+						local map = workspace:FindFirstChild("Map")
+						local rooms = map and map:FindFirstChild("ChristmasChimneyRooms")
+						if rooms then
+							for _, d in ipairs(rooms:GetDescendants()) do
+								if d:IsA("ClickDetector") or d:IsA("ProximityPrompt") then
+									add("SG_Interactable: " .. d.ClassName .. " @ " .. d:GetFullName())
+								end
+							end
+							if sd and type(sd.arg1) == "string" then
+								local x, y, z = sd.arg1:match("([%-%d%.]+),([%-%d%.]+),([%-%d%.]+)")
+								if x then
+									local target = Vector3.new(tonumber(x), tonumber(y), tonumber(z))
+									local best, bd = nil, 15
+									for _, d in ipairs(rooms:GetDescendants()) do
+										if d:IsA("BasePart") then
+											local dd = (d.Position - target).Magnitude
+											if dd < bd then bd = dd; best = d end
+										end
+									end
+									if best then
+										local ch = {}
+										for _, c in ipairs(best:GetChildren()) do table.insert(ch, c.Name .. ":" .. c.ClassName) end
+										add("SG_MarkPart: " .. best:GetFullName() .. " T=" .. string.format("%.2f", best.Transparency) .. " children=" .. table.concat(ch, ","))
+									end
+								end
+							end
+						end
+					end)
+					pcall(function()
+						local ps = lp and lp:FindFirstChild("PlayerScripts")
+						local cl = ps and ps:FindFirstChild("ChristmasLocal")
+						local hf = cl and cl:FindFirstChild("HouseFx")
+						local sg = hf and hf:FindFirstChild("SnowGlobe")
+						if not sg then return end
+						for _, mName in ipairs({ "Cannon", "Shot", "Config" }) do
+							local modInst = sg:FindFirstChild(mName)
+							if modInst then
+								local okM, mod = pcall(require, modInst)
+								if okM and type(mod) == "table" then
+									local ks = {}
+									for k, v in pairs(mod) do table.insert(ks, tostring(k) .. ":" .. type(v)) end
+									table.sort(ks)
+									add("SG_Sub_" .. mName .. ": " .. table.concat(ks, ", "))
+								end
+								if (mName == "Cannon" or mName == "Shot") and type(decompile) == "function" then
+									local okD, src = pcall(decompile, modInst)
+									if okD and type(src) == "string" then
+										add("=== DECOMPILE " .. mName .. " (" .. #src .. " bytes) ===")
+										local ln = 0
+										for line in src:gmatch("[^\n]+") do
+											ln = ln + 1
+											if ln <= 70 then add(line) end
+										end
+									end
+								end
+							end
+						end
+					end)
 				end)
 
 				pcall(function()
