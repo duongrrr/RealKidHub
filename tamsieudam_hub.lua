@@ -117874,6 +117874,240 @@ Hub_Main = function(__up)
         _R[535].Callback = _R[537]
         _R[538], _R[539] = _R[501](52379004, "Toggle", _R[535])
         _R[532](_R[533], _R[539])
+        do
+            local pvpTab = _R[511]
+            local PlayersSvc = game:GetService("Players")
+            local RunSvc = game:GetService("RunService")
+
+            pvpTab:Section("QuantumOnyx PvP")
+            local pvpStatus = pvpTab:AddParagraph({
+                Title = "PvP Target Status",
+                Text = "Chưa bật | Chọn player ở trên hoặc tự khóa đối thủ gần nhất",
+            })
+            local function setPvpStatus(msg)
+                pcall(function()
+                    if pvpStatus then
+                        if type(pvpStatus.SetText) == "function" then pvpStatus:SetText(msg)
+                        elseif type(pvpStatus.Set) == "function" then pvpStatus:Set(msg) end
+                    end
+                end)
+            end
+
+            local function isEnemyPlayer(lp, target)
+                if not (lp and target and target ~= lp) then return false end
+                local myTeam = lp.Team and tostring(lp.Team.Name or lp.Team) or ""
+                local theirTeam = target.Team and tostring(target.Team.Name or target.Team) or ""
+                if myTeam == "Marines" and theirTeam == "Marines" then return false end
+                local ch = target.Character
+                local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+                local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+                if not (hum and hrp and hum.Health > 0) then return false end
+                return true
+            end
+
+            local function getPvpTarget()
+                local lp = plr or PlayersSvc.LocalPlayer
+                local myHrp = lp and lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+                if not myHrp then return nil end
+                local chosen = _G.SelectPly or _G.SelectedPlayer or (getgenv and getgenv().SelectPlayer)
+                if type(chosen) == "string" and chosen ~= "" and chosen ~= "Nearest" then
+                    local p = PlayersSvc:FindFirstChild(chosen)
+                    if isEnemyPlayer(lp, p) then return p end
+                end
+                local best, bestDist = nil, 2500
+                for _, p in ipairs(PlayersSvc:GetPlayers()) do
+                    if isEnemyPlayer(lp, p) then
+                        local d = (p.Character.HumanoidRootPart.Position - myHrp.Position).Magnitude
+                        if d < bestDist then
+                            bestDist = d
+                            best = p
+                        end
+                    end
+                end
+                return best
+            end
+
+            local function getPredictedPos(target)
+                local hrp = target and target.Character and target.Character:FindFirstChild("HumanoidRootPart")
+                if not hrp then return nil end
+                local vel = hrp.AssemblyLinearVelocity or Vector3.new(0, 0, 0)
+                return hrp.Position + Vector3.new(vel.X, vel.Y * 0.35, vel.Z) * 0.14
+            end
+
+            local _, camLockCfg = _R[501](52379004, "Toggle", {
+                Text = "Cam Lock (Khóa Camera)",
+                Description = "Khóa góc nhìn camera mượt theo mục tiêu PvP (có dự đoán di chuyển)",
+                Default = false,
+                Flag = "PvP_CamLock",
+                Callback = function(v)
+                    _G.PvP_CamLock = v
+                    if not v and not _G.PvP_PredictionAim and not _G.PvP_TPPlayer then
+                        setPvpStatus("Đã tắt PvP | Chọn mục tiêu và bật tính năng để chiến")
+                    end
+                end,
+            })
+            pvpTab:Toggle(camLockCfg)
+
+            local _, predAimCfg = _R[501](52379004, "Toggle", {
+                Text = "Aimbot Dự Đoán (Prediction Aim)",
+                Description = "Tự ngắm hướng nhân vật & chiêu/súng theo vận tốc đối thủ (an toàn trên Arceus X)",
+                Default = false,
+                Flag = "PvP_PredictionAim",
+                Callback = function(v) _G.PvP_PredictionAim = v end,
+            })
+            pvpTab:Toggle(predAimCfg)
+
+            local _, tpPlayerCfg = _R[501](52379004, "Toggle", {
+                Text = "Teleport / Đuổi Theo Player",
+                Description = "Tự bay bám sát sau lưng / trên đầu mục tiêu PvP đã chọn",
+                Default = false,
+                Flag = "PvP_TPPlayer",
+                Callback = function(v) _G.PvP_TPPlayer = v end,
+            })
+            pvpTab:Toggle(tpPlayerCfg)
+
+            local _, autoPvpKenCfg = _R[501](52379004, "Toggle", {
+                Text = "Auto Bật PvP + Ken + Race V3",
+                Description = "Tự bật PvP, giữ Haki Quan Sát (Ken) và tự bật kỹ năng Race V3 khi mất máu",
+                Default = false,
+                Flag = "PvP_AutoEnableAndKen",
+                Callback = function(v) _G.PvP_AutoEnableAndKen = v end,
+            })
+            pvpTab:Toggle(autoPvpKenCfg)
+
+            local _, lowHpCfg = _R[501](52379004, "Toggle", {
+                Text = "Auto Né Khi Máu Thấp (Safe Retreat)",
+                Description = "Tự bay cao né đòn khi máu dưới 28%, hồi trên 70% tự quay lại đánh",
+                Default = false,
+                Flag = "PvP_LowHPRetreat",
+                Callback = function(v) _G.PvP_LowHPRetreat = v end,
+            })
+            pvpTab:Toggle(lowHpCfg)
+
+            pvpTab:Button({
+                Name = "Nhận Nhiệm Vụ Săn Người (Player Hunter)",
+                Desc = "Nhận nhanh nhiệm vụ Player Hunter Quest",
+                Callback = function()
+                    pcall(function()
+                        local repl = replicated or game:GetService("ReplicatedStorage")
+                        local remotes = repl and repl:FindFirstChild("Remotes")
+                        local comm = remotes and remotes:FindFirstChild("CommF_")
+                        if comm then
+                            local res = comm:InvokeServer("PlayerHunter")
+                            setPvpStatus("Player Hunter Quest: " .. tostring(res or "Đã gửi yêu cầu"))
+                        end
+                    end)
+                end,
+            })
+
+            local retreating = false
+            RunSvc.RenderStepped:Connect(function()
+                if not (_G.PvP_CamLock or _G.PvP_PredictionAim) then return end
+                pcall(function()
+                    local target = getPvpTarget()
+                    if not target then return end
+                    local pred = getPredictedPos(target)
+                    if not pred then return end
+                    if _G.PvP_CamLock then
+                        local cam = workspace.CurrentCamera
+                        if cam then
+                            cam.CFrame = CFrame.lookAt(cam.CFrame.Position, pred)
+                        end
+                    end
+                    if _G.PvP_PredictionAim then
+                        local env = (getgenv and getgenv()) or _G
+                        if env then env.Mousepos = CFrame.new(pred) end
+                        local lp = plr or PlayersSvc.LocalPlayer
+                        local hrp = lp and lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+                        if hrp then
+                            local flat = Vector3.new(pred.X, hrp.Position.Y, pred.Z)
+                            if (flat - hrp.Position).Magnitude > 1 then
+                                hrp.CFrame = CFrame.lookAt(hrp.Position, flat)
+                            end
+                        end
+                    end
+                end)
+            end)
+
+            task.spawn(function()
+                local lastPvpCheck = 0
+                local lastV3 = 0
+                while task.wait(0.3) do
+                    local anyOn = _G.PvP_CamLock or _G.PvP_PredictionAim or _G.PvP_TPPlayer or _G.PvP_AutoEnableAndKen or _G.PvP_LowHPRetreat
+                    if anyOn then
+                        pcall(function()
+                            local lp = plr or PlayersSvc.LocalPlayer
+                            local char = lp and lp.Character
+                            local hum = char and char:FindFirstChildOfClass("Humanoid")
+                            local hrp = char and char:FindFirstChild("HumanoidRootPart")
+                            if not (hum and hrp and hum.Health > 0) then return end
+
+                            -- Safe Retreat when HP < 28%
+                            if _G.PvP_LowHPRetreat then
+                                local pct = (hum.MaxHealth > 0) and (hum.Health / hum.MaxHealth) or 1
+                                if pct < 0.28 then
+                                    retreating = true
+                                elseif pct > 0.70 then
+                                    retreating = false
+                                end
+                                if retreating then
+                                    setPvpStatus(string.format("Đang né hồi máu (%.0f%%)...", pct * 100))
+                                    if hrp.Position.Y < 450 then
+                                        hrp.CFrame = CFrame.new(hrp.Position.X, hrp.Position.Y + 350, hrp.Position.Z)
+                                    end
+                                    return
+                                end
+                            else
+                                retreating = false
+                            end
+
+                            -- Auto Enable PvP + Ken + Race V3
+                            if _G.PvP_AutoEnableAndKen then
+                                local repl = replicated or game:GetService("ReplicatedStorage")
+                                local remotes = repl and repl:FindFirstChild("Remotes")
+                                if tick() - lastPvpCheck >= 3 then
+                                    lastPvpCheck = tick()
+                                    local comm = remotes and remotes:FindFirstChild("CommF_")
+                                    if comm then
+                                        pcall(function() comm:InvokeServer("EnablePvp") end)
+                                    end
+                                    local commE = remotes and remotes:FindFirstChild("CommE")
+                                    if commE then
+                                        pcall(function() commE:FireServer("Ken", true) end)
+                                    end
+                                end
+                                if hum.MaxHealth > 0 and (hum.Health / hum.MaxHealth) < 0.80 and (tick() - lastV3 >= 6) then
+                                    lastV3 = tick()
+                                    local commE = remotes and remotes:FindFirstChild("CommE")
+                                    if commE then
+                                        pcall(function() commE:FireServer("ActivateAbility") end)
+                                    end
+                                end
+                            end
+
+                            local target = getPvpTarget()
+                            if target and target.Character and target.Character:FindFirstChild("HumanoidRootPart") then
+                                local thrp = target.Character.HumanoidRootPart
+                                local thum = target.Character:FindFirstChildOfClass("Humanoid")
+                                local dist = math.floor((thrp.Position - hrp.Position).Magnitude)
+                                local hpStr = thum and string.format("%d/%d", math.floor(thum.Health), math.floor(thum.MaxHealth)) or "?"
+                                setPvpStatus(string.format("Mục tiêu: %s | HP: %s | Cách: %dm", target.Name, hpStr, dist))
+                                if _G.PvP_TPPlayer then
+                                    local dest = thrp.CFrame * CFrame.new(0, 6, 8)
+                                    if type(_tp) == "function" then
+                                        pcall(_tp, dest)
+                                    else
+                                        hrp.CFrame = dest
+                                    end
+                                end
+                            else
+                                setPvpStatus("Đang quét đối thủ PvP trong tầm 2500m...")
+                            end
+                        end)
+                    end
+                end
+            end)
+        end
         _R[540] = require
         _R[541] = replicated.Mouse
         _R[540] = _R[540](_R[541])
