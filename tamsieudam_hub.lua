@@ -32851,22 +32851,24 @@ SeaEvent_Fn_1800 = function(__up)
         local r35, r36, r37, r38, r39, r40
         r26 = __up[1][1]()
         if r26 then
-            if _G.Shark then
+            local _bossPriorityAlive = (_G.TerrorShark and type(CheckTerrorShark) == "function" and CheckTerrorShark())
+                or (_G.SeaBeast1 and type(CheckSeaBeast) == "function" and CheckSeaBeast())
+            if _G.Shark and not _bossPriorityAlive and not _G._SeaLowHpDodge then
                 r29 = CheckShark
                 r30 = __up[3][1].Kill
                 __up[2][1]("Shark", "Shark", r29, r30)
             end
-            if _G.Piranha then
+            if _G.Piranha and not _bossPriorityAlive and not _G._SeaLowHpDodge then
                 r29 = CheckPiranha
                 r30 = __up[3][1].Kill
                 __up[2][1]("Piranha", "Piranha", r29, r30)
             end
-            if _G.MobCrew then
+            if _G.MobCrew and not _bossPriorityAlive and not _G._SeaLowHpDodge then
                 r29 = CheckFishCrew
                 r30 = __up[3][1].Kill
                 __up[2][1]("Fish Crew Member", "MobCrew", r29, r30)
             end
-            if _G.HCM then
+            if _G.HCM and not _bossPriorityAlive and not _G._SeaLowHpDodge then
                 r29 = CheckHauntedCrew
                 r30 = __up[3][1].Kill
                 __up[2][1]("Haunted Crew Member", "HCM", r29, r30)
@@ -116698,18 +116700,28 @@ Hub_Main = function(__up)
                     return false
                 end
 
+                local function isSeaBossName(name)
+                    local ln = string.lower(tostring(name or ""))
+                    return ln:find("terrorshark", 1, true) ~= nil
+                        or ln:find("terror shark", 1, true) ~= nil
+                        or ln:find("leviathan", 1, true) ~= nil
+                        or ln:find("sea beast", 1, true) ~= nil
+                end
+
                 local function findSeaMeleeTarget(hrp, seaActive, maxRange)
-                    local bestPart, bestModel, bestKind, bestDist = nil, nil, nil, maxRange
+                    local bestPart, bestModel, bestKind, bestDist, bestPrio = nil, nil, nil, maxRange, 99
                     local beastMaxRange = seaActive and math.max(maxRange, 2300) or maxRange
-                    local function consider(model, part, kind, customLimit)
+                    local function consider(model, part, kind, customLimit, prio)
                         if not (model and part and part.Parent) then return end
                         local d = (part.Position - hrp.Position).Magnitude
                         local lim = customLimit or maxRange
-                        if d <= lim and (not bestPart or d < bestDist) then
+                        local p = prio or 2
+                        if d <= lim and (not bestPart or p < bestPrio or (p == bestPrio and d < bestDist)) then
                             bestDist = d
                             bestPart = part
                             bestModel = model
                             bestKind = kind
+                            bestPrio = p
                         end
                     end
 
@@ -116721,7 +116733,8 @@ Hub_Main = function(__up)
                             if hum and ehrp and hum.Health > 0 then
                                 -- Strictly Sea Event mobs ONLY (never attack land/island mobs or enemy boats!)
                                 if isSeaMobName(m.Name) and not isEnemyBoatName(m.Name) then
-                                    consider(m, ehrp, "mob", maxRange)
+                                    local prio = isSeaBossName(m.Name) and 1 or 2
+                                    consider(m, ehrp, "mob", prio == 1 and beastMaxRange or maxRange, prio)
                                 end
                             end
                         end
@@ -116733,7 +116746,7 @@ Hub_Main = function(__up)
                             local hp = sb:FindFirstChild("Health")
                             local sbp = sb:FindFirstChild("HumanoidRootPart") or sb.PrimaryPart or sb:FindFirstChildWhichIsA("BasePart")
                             if sbp and (not hp or (tonumber(hp.Value) or 0) > 0) then
-                                consider(sb, sbp, "beast", beastMaxRange)
+                                consider(sb, sbp, "beast", beastMaxRange, 1)
                             end
                         end
                     end
@@ -116916,8 +116929,49 @@ Hub_Main = function(__up)
                             end
                         end)
                     end
-                    -- 0. Dedicated Sea Event M1 Melee Engine (Arceus X safe, no __namecall; yields to enemy boats so skills fire!)
-                    if _G.FarmM1MeleeSea and not (_G.FishBoat or _G.PGB) and not _hasLiveEnemyBoat() then
+                    -- -0.5 Top-Level Low-HP Safe Sky Dodge (runs for ALL Sea Events even when FishBoat/PGB are ticked!)
+                    local _anySeaOn = _G.IsAutoFarmingSeaEvent or _G.SeaBeast1 or _G.TerrorShark or _G.Shark or _G.Piranha or _G.FishBoat or _G.PGB or _G.Leviathan1 or _G._SeaLowHpDodge
+                    if _anySeaOn then
+                        pcall(function()
+                            local lp = plr or game:GetService("Players").LocalPlayer
+                            local char = lp and lp.Character
+                            local hrp = char and char:FindFirstChild("HumanoidRootPart")
+                            local hum = char and char:FindFirstChildOfClass("Humanoid")
+                            if not (hrp and hum and hum.Health > 0 and hum.MaxHealth and hum.MaxHealth > 0) then return end
+                            local hpRatio = hum.Health / hum.MaxHealth
+                            if hpRatio < 0.35 then
+                                if not _G._SeaLowHpDodge then
+                                    _G._SeaLowHpDodge = true
+                                    _G._PausedSeaFlagsForDodge = {
+                                        Shark = _G.Shark, Piranha = _G.Piranha, TerrorShark = _G.TerrorShark,
+                                        MobCrew = _G.MobCrew, HCM = _G.HCM, SeaBeast1 = _G.SeaBeast1,
+                                        FishBoat = _G.FishBoat, PGB = _G.PGB,
+                                    }
+                                    _G.Shark = false; _G.Piranha = false; _G.TerrorShark = false
+                                    _G.MobCrew = false; _G.HCM = false; _G.SeaBeast1 = false
+                                    _G.FishBoat = false; _G.PGB = false
+                                end
+                            elseif _G._SeaLowHpDodge and hpRatio >= 0.65 then
+                                _G._SeaLowHpDodge = false
+                                if type(_G._PausedSeaFlagsForDodge) == "table" then
+                                    for k, v in pairs(_G._PausedSeaFlagsForDodge) do _G[k] = v end
+                                    _G._PausedSeaFlagsForDodge = nil
+                                end
+                            end
+                            if _G._SeaLowHpDodge then
+                                handledSeaMelee = true
+                                loopDelay = 0.05
+                                local pos = hrp.Position
+                                local rot = hrp.CFrame - hrp.CFrame.Position
+                                if pos.Y < 85 then
+                                    hrp.CFrame = CFrame.new(pos.X, 92, pos.Z) * rot
+                                end
+                                pcall(function() hrp.AssemblyLinearVelocity = Vector3.new(0, 0, 0) end)
+                            end
+                        end)
+                    end
+                    -- 0. Dedicated Sea Event M1 Melee Engine (Arceus X safe, no __namecall; yields ONLY when an enemy boat is actually live!)
+                    if not _G._SeaLowHpDodge and _G.FarmM1MeleeSea and not _hasLiveEnemyBoat() then
                         pcall(function()
                             local seaActive = _G.SeaBeast1 or _G.TerrorShark or _G.Leviathan1 or _G.IsAutoFarmingSeaEvent or (_G.AutoTrialRace and workspace:FindFirstChild("SeaBeasts") ~= nil and #workspace.SeaBeasts:GetChildren() > 0)
                             local lp = plr or game:GetService("Players").LocalPlayer
@@ -117000,7 +117054,8 @@ Hub_Main = function(__up)
                     -- 1. Safe Aim + Gun M1 + Skill cast for Sea Event & Mastery Gun/Fruit on Arceus X
                     if not handledSeaMelee then pcall(function()
                         local seaActive = _G.SeaBeast1 or _G.TerrorShark or _G.FishBoat or _G.PGB or _G.Leviathan1 or _G.IsAutoFarmingSeaEvent
-                        if _G.FarmM1MeleeSea and not (_G.FishBoat or _G.PGB) and (seaActive or (_G.AutoTrialRace and workspace:FindFirstChild("SeaBeasts") ~= nil and #workspace.SeaBeasts:GetChildren() > 0)) then return end
+                        if _G._SeaLowHpDodge then return end
+                        if _G.FarmM1MeleeSea and not _hasLiveEnemyBoat() and (seaActive or (_G.AutoTrialRace and workspace:FindFirstChild("SeaBeasts") ~= nil and #workspace.SeaBeasts:GetChildren() > 0)) then return end
                         local masActive = (_G.AutoFarmGeneral or _G.Level or _G.Auto_Cake_Prince or _G.AutoFarm_Bone or _G.AutoFarmNear) and (_G.FarmMastery_G or _G.FarmMastery_Dev)
                         if not (seaActive or masActive) then return end
                         local env = (getgenv and getgenv()) or _G
