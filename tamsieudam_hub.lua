@@ -108340,14 +108340,20 @@ end
 
 Util_Fn_6494 = function(__up)
     return function(arg1, arg2)
+        if not arg1 then return end
         local r3, r4, r5
-        r3 = arg1.Instance
-        r3, r4 = r3.SetAttribute, r3
-        r3(r4, "RealKidParagraphText", arg2)
+        pcall(function()
+            if arg1.Instance and type(arg1.Instance.SetAttribute) == "function" then
+                arg1.Instance:SetAttribute("RealKidParagraphText", arg2)
+            end
+        end)
         r3 = arg1
-        r3, r4 = r3.Set, r3
-        r5 = table.pack(__up[1][1](arg2))
-        r3(r4, table.unpack(r5, 1, r5.n))
+        if type(r3.Set) == "function" then
+            pcall(function()
+                r5 = table.pack(__up[1][1](arg2))
+                r3:Set(table.unpack(r5, 1, r5.n))
+            end)
+        end
         return
     end
 end
@@ -111412,6 +111418,7 @@ end
 
 Util_Fn_8645 = function(__up)
     return function()
+        if not (__up and __up[1] and __up[1][1] and __up[1][1].Gui) then return end
         local _tfor_fn, _tfor_st, _tfor_var = {}, {}, {}
         local v1, v2, r3, r4, r5, r8, r9, r10
         r4 = __up[1][1].Gui
@@ -119249,8 +119256,8 @@ Hub_Main = function(__up)
         _R[359] = _R[520]
         _R[520] = Fruit_Fn_782({ { _R[357] }, { _R[100] } })
         _R[360] = _R[520]
-        _R[520](_R[358], false)
-        _R[360](_R[359], true)
+        task.spawn(function() pcall(_R[520], _R[358], false) end)
+        task.spawn(function() pcall(_R[360], _R[359], true) end)
         _R[520] = task.spawn
         _R[521] = Util_Fn_3812({ { _R[360] }, { _R[358] }, { _R[359] } })
         _R[520](_R[521])

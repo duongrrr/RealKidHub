@@ -105,6 +105,7 @@ function Library:CreateWindow(o)
 
 	local Window = {
 		Alive = true,
+		Gui = BananaHub.Gui,
 		ThemeName = themeName,
 		EffectsEnabled = false,
 		EffectsHint = "UI Settings > Menu",
@@ -232,7 +233,17 @@ function Library:CreateWindow(o)
 				return b
 			end
 			local ok, raw = pcall(function() return getSec():AddLabel(fmt(title, body)) end)
-			local obj = { Instance = nil }
+			local inst = (ok and raw and raw.Frame) or nil
+			if not inst then
+				pcall(function()
+					inst = Instance.new("Frame")
+					inst.Visible = false
+				end)
+			end
+			if inst and type(inst.SetAttribute) == "function" then
+				pcall(function() inst:SetAttribute("RealKidParagraphText", body) end)
+			end
+			local obj = { Instance = inst }
 			function obj:Set(newBody)
 				body = tostring(newBody or "")
 				if Window.Alive and ok and raw and type(raw.SetText) == "function" then

@@ -423,6 +423,10 @@ function Library:CreateWindow(Setting)
     
     if Setting.Image then
         getgenv().UIColor["Logo Image"] = Setting.Image
+        pcall(function()
+            imgHide.Image = Setting.Image
+            imgHide.ScaleType = Enum.ScaleType.Crop
+        end)
     end
     
 	local djtmemay = false
@@ -675,7 +679,9 @@ function Library:CreateWindow(Setting)
 	ControlTitle.Position = UDim2.new(0, 5, 0, 0)
 	ControlTitle.Size = UDim2.new(1, 0, 0, 25)
 	ControlTitle.Font = Enum.Font.GothamBold
-	ControlTitle.Text = TitleNameMain
+	ControlTitle.Text = ""
+	ControlTitle.RichText = true
+	ControlTitle.Visible = false
 	ControlTitle.TextSize = 14.000
 	ControlTitle.TextXAlignment = Enum.TextXAlignment.Left
 	ControlTitle.TextColor3 = getgenv().UIColor["GUI Text Color"]
@@ -688,10 +694,10 @@ function Library:CreateWindow(Setting)
 
 	PageSearch.Name = "PageSearch"
 	PageSearch.Parent = PageControl
-	PageSearch.AnchorPoint = Vector2.new(1, 0)
 	PageSearch.BackgroundColor3 = Color3.fromRGB(38, 38, 46)
-	PageSearch.Position = UDim2.new(1, -5, 0, 5)
-	PageSearch.Size = UDim2.new(0, 170, 0, 25)
+	PageSearch.Position = UDim2.new(0, 4, 0, 2)
+	PageSearch.AnchorPoint = Vector2.new(0, 0)
+	PageSearch.Size = UDim2.new(1, -8, 0, 24)
 	PageSearch.ClipsDescendants = true
 
 	PageSearchCorner.Parent = PageSearch
@@ -723,10 +729,10 @@ function Library:CreateWindow(Setting)
     SearchBox.Size = UDim2.new(1, -30, 1, 0)
     SearchBox.Font = Enum.Font.GothamBold
     SearchBox.PlaceholderColor3 = Color3.fromRGB(170, 170, 160)
-    SearchBox.PlaceholderText = "Search section or Function..."
+    SearchBox.PlaceholderText = "Search..."
     SearchBox.Text = ""
     SearchBox.TextColor3 = Color3.fromRGB(235, 235, 230)
-    SearchBox.TextSize = 14
+    SearchBox.TextSize = 12
     SearchBox.TextXAlignment = Enum.TextXAlignment.Left
 
 	MainPage.Name = "MainPage"
@@ -1011,6 +1017,7 @@ function Library:CreateWindow(Setting)
 		PageTitle.Position = UDim2.new(0, 5, 0, 0)
 		PageTitle.Size = UDim2.new(1, 0, 0, 25)
 		PageTitle.Font = Enum.Font.GothamBold
+		PageTitle.RichText = true
 		PageTitle.Text = Page_Title
 		PageTitle.TextSize = 16.000
 		PageTitle.TextXAlignment = Enum.TextXAlignment.Left
@@ -1747,7 +1754,8 @@ function Library:CreateWindow(Setting)
                 LabelStroke.Transparency = 0.7
                 
                 
-                TextColor.Name = "TextColor"
+                TextColor.Name = "ParagraphBody"
+                TextColor.RichText = true
                 TextColor.Parent = LabelBG
                 TextColor.AutomaticSize = Enum.AutomaticSize.Y
                 TextColor.BackgroundColor3 = Color3.fromRGB(163,162,165)
@@ -1761,7 +1769,7 @@ function Library:CreateWindow(Setting)
                 TextColor.TextStrokeTransparency = 0.8500000238418579
                 TextColor.TextWrapped = true
                 TextColor.TextXAlignment = Enum.TextXAlignment.Left
-				local labelFunction = {}
+				local labelFunction = { Frame = LabelBG, Label = TextColor, Root = LabelFrame }
 				function labelFunction:SetText(text)
 					TextColor.Text = text
 				end
