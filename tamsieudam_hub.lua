@@ -55445,296 +55445,133 @@ end
 
 RaceV4_Fn_2840 = function(__up)
     return function()
-        local _C2 = { nil }
-        local _C3 = { nil }
-        local r4, r5, r6, r7, r8, r10, r11
-        r4 = plr.Character
-        if r4 then
-            r4, r5 = r4.FindFirstChild, r4
-            r4 = r4(r5, "Humanoid")
-            if r4 then
-                if r4.Health <= 0 then
-                    return
-                else
-                    r7 = replicated.Remotes["CommF_"]
-                    r7, r8 = r7.InvokeServer, r7
-                    r5 = tonumber
-                    r6 = tostring
-                    r7 = table.pack(r7(r8, "CyborgTrainer", "Check"))
-                    r6 = table.pack(r6(table.unpack(r7, 1, r7.n)))
-                    r5 = r5(table.unpack(r6, 1, r6.n))
-                    r6 = tostring
-                    r7 = plr.Data["Race"].Value
-                    r6 = r6(r7)
-                    local _pc4
-                    if r6 == "Cyborg" then
-                        _pc4 = 18400647
-                    else
-                        _pc4 = 18400642
-                    end
-                    while _pc4 do
-                        if _pc4 == 18400642 then
-                            if r5 == 2 then
-                                _pc4 = 18400647
-                            else
-                                _pc4 = 18400140
-                            end
-                        elseif _pc4 == 18400140 then
-                            r6 = replicated.Remotes["CommF_"]
-                            r6, r7 = r6.InvokeServer, r6
-                            r6 = r6(r7, "CheckBlockPart")
-                            if r5 == 1 then
-                                _pc4 = 22800123
-                            else
-                                _pc4 = 18400170
-                            end
-                        elseif _pc4 == 18400170 then
-                            if r6 then
-                                _pc4 = 22800123
-                            else
-                                _pc4 = 18400385
-                            end
-                        elseif _pc4 == 18400385 then
-                            r5 = GetBP
-                            r5 = r5("Core Brain")
-                            if r5 then
-                                _pc4 = 22800579
-                            else
-                                _pc4 = 22800463
-                            end
-                        elseif _pc4 == 22800463 then
-                            r5 = GetBP
-                            r5 = r5("Fist of Darkness")
-                            if __up[5][1] then
-                                _pc4 = 21400387
-                            else
-                                _pc4 = 22800328
-                            end
-                        elseif _pc4 == 22800328 then
-                            if r5 then
-                                _pc4 = 21400214
-                            else
-                                _pc4 = 21400387
-                            end
-                        elseif _pc4 == 21400214 then
-                            r6 = _G
-                            r6.AutoCyborgChest = false
-                            __up[1][1] = false
-                            r6 = r4
-                            r6, r7 = r6.EquipTool, r6
-                            r5, r6, r7 = r6, r7, r5
-                            r5(r6, r7)
-                            r5 = task.wait
-                            r5(0.3)
-                            r5 = __up[4][1]()
-                            if r5 then
-                                _pc4 = 21400280
-                            else
-                                _pc4 = 21400438
-                            end
-                        elseif _pc4 == 21400280 then
-                            r4 = r5
-                            r4, r5 = fireclickdetector, r4
-                            r4(r5)
-                            _pc4 = 21400438
-                        elseif _pc4 == 21400438 then
-                            r4 = task.wait
-                            r4(1)
-                            r4 = GetBP
-                            r4 = r4("Fist of Darkness")
-                            __up[6][1] = not r4
-                            r4 = __up[6][1]
-                            __up[5][1] = r4
-                            return
-                        elseif _pc4 == 21400387 then
-                            if __up[5][1] then
-                                _pc4 = 21400400
-                            else
-                                _pc4 = 21400230
-                            end
-                        elseif _pc4 == 21400230 then
-                            r5 = _G
-                            r5.AutoCyborgChest = false
-                            __up[1][1] = false
-                            r4, r5 = r4.UnequipTools, r4
-                            r4(r5)
-                            r4 = task.wait
-                            r4(0.2)
-                            _C2[1] = ""
-                            r4 = getgenv
-                            r4 = r4()
-                            r4 = r4.RealKidRawNotice["Event"]
-                            r4, r5 = r4.Connect, r4
-                            _C3[1] = __vm_key__ - 3001254971
-                            r7 = Util_Fn_5581({ _C2, _C3 })
-                            _C3[1] = bit32.bxor(_C3[1], bit32.bor(__vm_key_w + 740975048, 0))
-                            r10 = r4(r5, r7)
-                            r11 = __up[4][1]()
-                            if r11 then
-                                _pc4 = 21400273
-                            else
-                                _pc4 = 21400335
-                            end
-                        elseif _pc4 == 21400335 then
-                            r4 = r10
-                            _pc4 = 21400481
-                        elseif _pc4 == 21400273 then
-                            r4 = r10
-                            r5, r6 = fireclickdetector, r11
-                            r5(r6)
-                            _pc4 = 21400481
-                        elseif _pc4 == 21400481 then
-                            r5 = task.wait
-                            r5(2)
-                            r4, r5 = r4.Disconnect, r4
-                            r4(r5)
-                            r4 = string.find
-                            r4 = r4(_C2[1], "core brain", 1, true)
-                            if r4 then
-                                _pc4 = 21400523
-                            else
-                                _pc4 = 21400563
-                            end
-                        elseif _pc4 == 21400563 then
-                            r4 = string.find
-                            r4 = r4(_C2[1], "microchip", 1, true)
-                            if r4 then
-                                _pc4 = 12700224
-                            else
-                                _pc4 = 12700406
-                            end
-                        elseif _pc4 == 12700224 then
-                            __up[6][1] = false
-                            __up[5][1] = true
-                            _pc4 = 12700406
-                        elseif _pc4 == 21400523 then
-                            __up[6][1] = true
-                            __up[5][1] = true
-                            _pc4 = 12700406
-                        elseif _pc4 == 12700406 then
-                            return
-                        elseif _pc4 == 21400400 then
-                            if __up[6][1] then
-                                _pc4 = 12700260
-                            else
-                                _pc4 = 12700276
-                            end
-                        elseif _pc4 == 12700276 then
-                            __up[1][1] = false
-                            if r5 then
-                                _pc4 = 12700555
-                            else
-                                _pc4 = 12700625
-                            end
-                        elseif _pc4 == 12700625 then
-                            r4 = _G
-                            r4.AutoCyborgChest = true
-                            _pc4 = 12700609
-                        elseif _pc4 == 12700555 then
-                            r6 = _G
-                            r6.AutoCyborgChest = false
-                            r6 = r4
-                            r6, r7 = r6.EquipTool, r6
-                            r5, r6, r7 = r6, r7, r5
-                            r5(r6, r7)
-                            r5 = task.wait
-                            r5(0.3)
-                            r5 = __up[4][1]()
-                            if r5 then
-                                _pc4 = 12700460
-                            else
-                                _pc4 = 12700207
-                            end
-                        elseif _pc4 == 12700460 then
-                            r4 = r5
-                            r4, r5 = fireclickdetector, r4
-                            r4(r5)
-                            _pc4 = 12700207
-                        elseif _pc4 == 12700207 then
-                            r4 = task.wait
-                            r4(1)
-                            r4 = GetBP
-                            r4 = r4("Fist of Darkness")
-                            __up[6][1] = not r4
-                            r4 = __up[6][1]
-                            __up[5][1] = r4
-                            _pc4 = 12700609
-                        elseif _pc4 == 12700260 then
-                            r4 = _G
-                            r4.AutoCyborgChest = false
-                            __up[1][1] = true
-                            _pc4 = 12700609
-                        elseif _pc4 == 12700609 then
-                            return
-                        elseif _pc4 == 22800579 then
-                            r5 = _G
-                            r5.AutoCyborgChest = false
-                            __up[1][1] = false
-                            r4, r5 = r4.UnequipTools, r4
-                            r4(r5)
-                            r4 = task.wait
-                            r4(0.3)
-                            r4 = __up[4][1]()
-                            if r4 then
-                                _pc4 = 22800565
-                            else
-                                _pc4 = 22800338
-                            end
-                        elseif _pc4 == 22800565 then
-                            r4, r5 = fireclickdetector, r4
-                            r4(r5)
-                            _pc4 = 22800338
-                        elseif _pc4 == 22800338 then
-                            r4 = task.wait
-                            r4(1)
-                            return
-                        elseif _pc4 == 22800123 then
-                            r4 = _G
-                            r4.AutoCyborgChest = false
-                            __up[1][1] = false
-                            if plr.Data["Fragments"].Value >= 2500 then
-                                _pc4 = 22800064
-                            else
-                                _pc4 = 22800134
-                            end
-                        elseif _pc4 == 22800064 then
-                            r4 = tick
-                            r4 = r4()
-                            if r4 - __up[3][1] >= 5 then
-                                _pc4 = 22800050
-                            else
-                                _pc4 = 22800134
-                            end
-                        elseif _pc4 == 22800050 then
-                            r4 = tick
-                            r4 = r4()
-                            __up[3][1] = r4
-                            r4 = replicated.Remotes["CommF_"]
-                            r4, r5 = r4.InvokeServer, r4
-                            r4(r5, "CyborgTrainer", "Buy")
-                            _pc4 = 22800134
-                        elseif _pc4 == 22800134 then
-                            return
-                        elseif _pc4 == 18400647 then
-                            r4 = _G
-                            r4.AutoCyborg = false
-                            r4 = _G
-                            r4.AutoCyborgChest = false
-                            __up[1][1] = false
-                            r4 = __up[2][1]
-                            r4, r5 = r4.Set, r4
-                            r4(r5, false)
-                            return
-                        else
-                            break
-                        end
-                    end
-                end
-            else
-                return
-            end
-        else
+        local char = plr and plr.Character
+        local hum = char and char:FindFirstChild("Humanoid")
+        local hrp = char and char:FindFirstChild("HumanoidRootPart")
+        if not (hum and hrp and hum.Health > 0) then return end
+
+        local comm = replicated and replicated:FindFirstChild("Remotes") and replicated.Remotes:FindFirstChild("CommF_")
+        local checkVal = 0
+        if comm then
+            local okC, resC = pcall(function() return comm:InvokeServer("CyborgTrainer", "Check") end)
+            if okC then checkVal = tonumber(tostring(resC)) or 0 end
+        end
+        local curRace = ""
+        pcall(function() curRace = tostring(plr.Data.Race.Value) end)
+        if curRace == "Cyborg" or checkVal == 2 then
+            _G.AutoCyborg = false
+            _G.AutoCyborgChest = false
+            __up[1][1] = false
+            pcall(function() if __up[2][1] and __up[2][1].Set then __up[2][1]:Set(false) end end)
             return
+        end
+
+        local doorOpen = false
+        if comm then
+            local okD, resD = pcall(function() return comm:InvokeServer("CheckBlockPart") end)
+            if okD and resD then doorOpen = true end
+        end
+        if checkVal == 1 or doorOpen then
+            _G.AutoCyborgChest = false
+            __up[1][1] = false
+            local frags = 0
+            pcall(function() frags = tonumber(plr.Data.Fragments.Value) or 0 end)
+            if frags >= 2500 and (tick() - (__up[3][1] or 0) >= 5) then
+                __up[3][1] = tick()
+                if comm then pcall(function() comm:InvokeServer("CyborgTrainer", "Buy") end) end
+            end
+            return
+        end
+
+        local function getLabButton()
+            local btn = nil
+            pcall(function() if type(__up[4][1]) == "function" then btn = __up[4][1]() end end)
+            if btn then return btn end
+            pcall(function()
+                local map = workspace:FindFirstChild("Map")
+                local circle = map and map:FindFirstChild("CircleIsland")
+                local raid = circle and circle:FindFirstChild("RaidSummon")
+                local b = raid and raid:FindFirstChild("Button")
+                local cd = b and b:FindFirstChild("Main") and b.Main:FindFirstChildOfClass("ClickDetector")
+                if cd then btn = cd end
+            end)
+            return btn
+        end
+
+        local labCFrame = CFrame.new(-6217.202, 28.047, -5053.135)
+        local function gotoLabAndClick(equipToolObj)
+            if (hrp.Position - labCFrame.Position).Magnitude > 25 then
+                if type(_tp) == "function" then pcall(_tp, labCFrame) end
+                task.wait(0.6)
+            end
+            if equipToolObj then
+                pcall(function() hum:EquipTool(equipToolObj) end)
+            else
+                pcall(function() hum:UnequipTools() end)
+            end
+            task.wait(0.25)
+            local cd = getLabButton()
+            if cd and type(fireclickdetector) == "function" then
+                pcall(fireclickdetector, cd)
+            end
+        end
+
+        local coreBrain = (type(GetBP) == "function" and GetBP("Core Brain")) or (plr.Backpack and plr.Backpack:FindFirstChild("Core Brain")) or char:FindFirstChild("Core Brain")
+        if coreBrain then
+            _G.AutoCyborgChest = false
+            __up[1][1] = false
+            gotoLabAndClick(coreBrain)
+            task.wait(1)
+            return
+        end
+
+        local fist = (type(GetBP) == "function" and GetBP("Fist of Darkness")) or (plr.Backpack and plr.Backpack:FindFirstChild("Fist of Darkness")) or char:FindFirstChild("Fist of Darkness")
+        if fist then
+            _G.AutoCyborgChest = false
+            __up[1][1] = false
+            gotoLabAndClick(fist)
+            task.wait(1)
+            local stillHas = (type(GetBP) == "function" and GetBP("Fist of Darkness")) or (plr.Backpack and plr.Backpack:FindFirstChild("Fist of Darkness")) or char:FindFirstChild("Fist of Darkness")
+            if not stillHas then
+                __up[6][1] = true
+                __up[5][1] = true
+            end
+            return
+        end
+
+        if not __up[5][1] then
+            _G.AutoCyborgChest = false
+            __up[1][1] = false
+            local noticeText = ""
+            local conn = nil
+            pcall(function()
+                local ev = getgenv and getgenv().RealKidRawNotice and getgenv().RealKidRawNotice.Event
+                if ev then
+                    conn = ev:Connect(function(msg)
+                        noticeText = noticeText .. " " .. string.lower(tostring(msg or ""))
+                    end)
+                end
+            end)
+            gotoLabAndClick(nil)
+            task.wait(1.8)
+            pcall(function() if conn then conn:Disconnect() end end)
+            __up[5][1] = true
+            if noticeText:find("core brain", 1, true) then
+                __up[6][1] = true
+            else
+                __up[6][1] = false
+            end
+            return
+        end
+
+        if __up[6][1] then
+            -- Fist already inserted -> run Law Raid (Order boss) for Core Brain
+            _G.AutoCyborgChest = false
+            __up[1][1] = true
+        else
+            -- Need Fist of Darkness -> hunt chests across Sea 2
+            __up[1][1] = false
+            _G.AutoCyborgChest = true
         end
     end
 end
@@ -70827,93 +70664,151 @@ end
 
 RaceV4_Fn_8068 = function(__up)
     return function()
-        local _C1 = { nil }
-        local _C2 = { nil }
-        local r3, r4, r5, r6, r8, r12, r13
-        r3 = tostring
-        r4 = plr.Data["Race"].Value
-        r3 = r3(r4)
-        if r3 == "Ghoul" then
-            r3 = __up[1][1]
-            r3, r4 = r3.Set, r3
-            r3(r4, false)
+        local char = plr and plr.Character
+        local hrp = char and char:FindFirstChild("HumanoidRootPart")
+        local hum = char and char:FindFirstChildOfClass("Humanoid")
+        if not (hrp and hum and hum.Health > 0) then return end
+
+        local curRace = ""
+        pcall(function() curRace = tostring(plr.Data.Race.Value) end)
+        if curRace == "Ghoul" then
+            _G.AutoGhoul = false
+            _G.AutoEctoplasm = false
+            pcall(function() if __up[1][1] and __up[1][1].Set then __up[1][1]:Set(false) end end)
             return
-        else
-            r3 = replicated.Remotes["CommF_"]
-            r3, r4 = r3.InvokeServer, r3
-            r3(r4, "Ectoplasm", "Change", 4)
-            r3 = task.wait
-            r3(0.5)
-            if _G.AutoGhoul then
-                r3 = tostring
-                r4 = plr.Data["Race"].Value
-                r3 = r3(r4)
-                if r3 == "Ghoul" then
-                    r3 = __up[1][1]
-                    r3, r4 = r3.Set, r3
-                    r3(r4, false)
-                    return
-                else
-                    r3 = GetM
-                    r3 = r3("Ectoplasm")
-                    if r3 < 100 then
-                        if _G.AutoGhoul then
-                            if not _G.AutoEctoplasm then
-                                r3 = _G
-                                r3.AutoEctoplasm = true
-                                __up[2][1] = true
-                            end
-                            return
-                        else
-                            return
-                        end
-                    elseif _G.AutoGhoul then
-                        if __up[2][1] then
-                            r3 = _G
-                            r3.AutoEctoplasm = false
-                            __up[2][1] = false
-                        end
-                        r3 = GetBP
-                        r3 = r3("Hellfire Torch")
-                        if r3 then
-                            r3 = replicated.Remotes["CommF_"]
-                            r3, r4 = r3.InvokeServer, r3
-                            r3(r4, "Ectoplasm", "BuyCheck", 4)
-                            if _G.AutoGhoul then
-                                r3 = replicated.Remotes["CommF_"]
-                                r3, r4 = r3.InvokeServer, r3
-                                r3(r4, "Ectoplasm", "Buy", 4)
-                                return
-                            else
-                                return
-                            end
-                        else
-                            r3 = GetConnectionEnemies
-                            r3 = r3("Cursed Captain")
-                            if r3 then
-                                _C2[1] = 35655850
-                                r4 = __up[3][1].Kill
-                                r5 = _G.AutoGhoul
-                                r8 = RaceV4_Fn_8975({ _C2 })
-                                _C2[1] = 358446702
-                                r12, r13 = nil, nil
-                                r4(r3, r5, r12, r13, r8)
-                            else
-                                r4 = { "Cursed Captain" }
-                                _C1[1] = 50452221
-                                r6 = RaceV4_Fn_7722({ _C1 })
-                                _C1[1] = bit32.bxor(_C1[1], __vm_key__ - 3217425122)
-                                __up[4][1](r4, __up[5][1], r6)
-                            end
-                            return
-                        end
-                    else
-                        return
-                    end
-                end
-            else
+        end
+
+        local comm = replicated and replicated:FindFirstChild("Remotes") and replicated.Remotes:FindFirstChild("CommF_")
+        if comm then
+            pcall(function() comm:InvokeServer("Ectoplasm", "Change", 4) end)
+            task.wait(0.3)
+            pcall(function() curRace = tostring(plr.Data.Race.Value) end)
+            if curRace == "Ghoul" then
+                _G.AutoGhoul = false
+                _G.AutoEctoplasm = false
+                pcall(function() if __up[1][1] and __up[1][1].Set then __up[1][1]:Set(false) end end)
                 return
             end
+        end
+        if not _G.AutoGhoul then return end
+
+        -- Ensure inside Cursed Ship (Z > 25000) via requestEntrance when farming Ectoplasm / Cursed Captain
+        local function enterCursedShip()
+            if hrp.Position.Z < 25000 and comm then
+                pcall(function()
+                    comm:InvokeServer("requestEntrance", Vector3.new(923.21252441406, 126.9760055542, 32852.83203125))
+                end)
+                task.wait(0.6)
+            end
+        end
+
+        local ecto = 0
+        pcall(function() if type(GetM) == "function" then ecto = tonumber(GetM("Ectoplasm")) or 0 end end)
+        if ecto < 100 then
+            pcall(function()
+                local cache = getgenv and getgenv().RealKidInventoryCache
+                if type(cache) == "table" then
+                    for _, item in pairs(cache) do
+                        if type(item) == "table" and item.Name == "Ectoplasm" then
+                            ecto = math.max(ecto, tonumber(item.Count) or 0)
+                        end
+                    end
+                end
+            end)
+        end
+
+        if ecto < 100 then
+            enterCursedShip()
+            if not _G.AutoEctoplasm then
+                _G.AutoEctoplasm = true
+                __up[2][1] = true
+            end
+            return
+        end
+
+        if __up[2][1] or _G.AutoEctoplasm then
+            _G.AutoEctoplasm = false
+            __up[2][1] = false
+        end
+
+        local torch = (type(GetBP) == "function" and GetBP("Hellfire Torch")) or (plr.Backpack and plr.Backpack:FindFirstChild("Hellfire Torch")) or char:FindFirstChild("Hellfire Torch")
+        if torch then
+            if comm then
+                pcall(function() comm:InvokeServer("Ectoplasm", "BuyCheck", 4) end)
+                if _G.AutoGhoul then
+                    pcall(function() comm:InvokeServer("Ectoplasm", "Buy", 4) end)
+                end
+            end
+            return
+        end
+
+        -- Find Cursed Captain in workspace.Enemies or ReplicatedStorage
+        local boss = (type(GetConnectionEnemies) == "function" and GetConnectionEnemies("Cursed Captain")) or nil
+        if not boss then
+            local ens = workspace:FindFirstChild("Enemies")
+            if ens then boss = ens:FindFirstChild("Cursed Captain") end
+        end
+        if not boss and replicated then
+            boss = replicated:FindFirstChild("Cursed Captain")
+        end
+
+        if boss then
+            enterCursedShip()
+            if __up[3][1] and type(__up[3][1].Kill) == "function" then
+                __up[3][1].Kill(boss, _G.AutoGhoul, nil, nil, function() return not _G.AutoGhoul end)
+            end
+            return
+        end
+
+        -- Cursed Captain not in this server -> Auto Hop via live API (raw.banana-hub.xyz/api/data/recent)
+        if tick() - (_G._LastGhoulHopTick or 0) >= 6 then
+            _G._LastGhoulHopTick = tick()
+            pcall(function()
+                local HttpService = game:GetService("HttpService")
+                local TeleportService = game:GetService("TeleportService")
+                local url = "https://raw.banana-hub.xyz/api/data/recent?name=Cursed%20Captain&limit=30"
+                local reqFn = request or http_request or (syn and syn.request) or (http and http.request)
+                local body = nil
+                if type(reqFn) == "function" then
+                    local okR, resR = pcall(reqFn, { Url = url, Method = "GET" })
+                    if okR and type(resR) == "table" and type(resR.Body) == "string" then body = resR.Body end
+                end
+                if not body then
+                    local okG, resG = pcall(function() return game:HttpGet(url) end)
+                    if okG and type(resG) == "string" then body = resG end
+                end
+                local hopped = false
+                if body and #body > 0 then
+                    local okJ, dec = pcall(function() return HttpService:JSONDecode(body) end)
+                    if okJ and type(dec) == "table" and type(dec.data) == "table" then
+                        for _, row in ipairs(dec.data) do
+                            local jid = type(row) == "table" and tostring(row.jobid or row.jobId or "") or ""
+                            local plrs = type(row) == "table" and (tonumber(row.Players or row.player_count) or 0) or 12
+                            local pid = type(row) == "table" and (tonumber(row.placeid or row.placeId) or game.PlaceId) or game.PlaceId
+                            if #jid >= 32 and jid ~= tostring(game.JobId) and plrs < 12 and pid == game.PlaceId then
+                                hopped = true
+                                TeleportService:TeleportToPlaceInstance(pid, jid, plr)
+                                break
+                            end
+                        end
+                    end
+                end
+                if not hopped then
+                    -- Fallback to __ServerBrowser hop if API has no Cursed Captain right now
+                    local sb = replicated and replicated:FindFirstChild("__ServerBrowser")
+                    if sb then
+                        local res = sb:InvokeServer(math.random(1, 10))
+                        if type(res) == "table" then
+                            for jid, info in pairs(res) do
+                                if tostring(jid) ~= tostring(game.JobId) and type(info) == "table" and (tonumber(info.Count) or 0) < 11 then
+                                    sb:InvokeServer("teleport", tostring(jid))
+                                    break
+                                end
+                            end
+                        end
+                    end
+                end
+            end)
         end
     end
 end
