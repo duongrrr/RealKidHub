@@ -116679,7 +116679,7 @@ Hub_Main = function(__up)
                 local lastMeleeMove = 0
                 local lastMeleeHit = 0
                 local cachedNetMod = nil
-                local seaMobNames = { "terrorshark", "terror shark", "piranha", "shark", "fish crew", "sea beast" }
+                local seaMobNames = { "terrorshark", "terror shark", "piranha", "shark", "fish crew", "haunted crew", "sea beast", "leviathan" }
                 local enemyBoatNames = { "piratebrigade", "pirategrandbrigade", "fishboat", "ghostship", "hauntedship" }
 
                 local function isSeaMobName(name)
@@ -116719,7 +116719,8 @@ Hub_Main = function(__up)
                             local hum = m:FindFirstChildOfClass("Humanoid")
                             local ehrp = m:FindFirstChild("HumanoidRootPart") or m.PrimaryPart
                             if hum and ehrp and hum.Health > 0 then
-                                if isSeaMobName(m.Name) or (seaActive and (ehrp.Position - hrp.Position).Magnitude <= maxRange) then
+                                -- Strictly Sea Event mobs ONLY (never attack land/island mobs or enemy boats!)
+                                if isSeaMobName(m.Name) and not isEnemyBoatName(m.Name) then
                                     consider(m, ehrp, "mob", maxRange)
                                 end
                             end
