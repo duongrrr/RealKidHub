@@ -112493,7 +112493,10 @@ Util_Fn_9737 = function(__up)
                     if allowFallback then
                         if fallbackRoot and (scr == fallbackRoot or scr:IsDescendantOf(fallbackRoot)) then return true end
                         local sn = string.lower(scr.Name)
-                        if sn:find("snowglobe", 1, true) or sn:find("cannon", 1, true) or sn:find("christmas", 1, true) or sn:find("chimney", 1, true) then
+                        if sn:find("cannonammo", 1, true) or sn:find("cannoncontroller", 1, true) then
+                            return false
+                        end
+                        if sn:find("snowglobe", 1, true) or sn:find("christmas", 1, true) or sn:find("chimney", 1, true) then
                             return true
                         end
                     end
@@ -112549,9 +112552,22 @@ Util_Fn_9737 = function(__up)
                     end)
                 end
                 if isSnowGlobe then
-                    local tapPos = { Vector2.new(posVec.X, posVec.Y) }
-                    pcall(function() fireSignal(uis.TouchTap, { table.pack(tapPos, false) }, true) end)
-                    pcall(function() fireSignal(uis.TouchTapInWorld, { table.pack(Vector2.new(posVec.X, posVec.Y), false) }, true) end)
+                    local v2pos = Vector2.new(posVec.X, posVec.Y)
+                    pcall(function() fireSignal(uis.TouchTap, { table.pack({ v2pos }, false) }, true) end)
+                    pcall(function() fireSignal(uis.TouchTapInWorld, { table.pack(v2pos, false) }, true) end)
+                    pcall(function() fireSignal(uis.TouchStarted, { table.pack(touchBegin, false) }, true) end)
+                    pcall(function()
+                        local lp = game:GetService("Players").LocalPlayer
+                        local mouse = lp and lp:GetMouse()
+                        if mouse then
+                            fireSignal(mouse.Button1Down, { table.pack() }, true)
+                            if sendEnd then
+                                task.delay(0.05, function()
+                                    pcall(function() fireSignal(mouse.Button1Up, { table.pack() }, true) end)
+                                end)
+                            end
+                        end
+                    end)
                 end
             end)
             dbg.connsTotal = totalConns
@@ -112638,18 +112654,40 @@ Util_Fn_9737 = function(__up)
                     end
                     if math.abs(sy - vy) >= 8 then
                         vim1:SendMouseMoveEvent(sx, sy, game)
-                        vim1:SendMouseButtonEvent(sx, sy, 0, true, game, 0)
+                        vim1:SendMouseButtonEvent(sx, sy, 0, true, game, 1)
                         if type(vim1.SendTouchEvent) == "function" then
                             pcall(function() vim1:SendTouchEvent(10, 0, sx, sy) end)
                         end
                         task.wait(0.05)
-                        vim1:SendMouseButtonEvent(sx, sy, 0, false, game, 0)
+                        vim1:SendMouseButtonEvent(sx, sy, 0, false, game, 1)
                         if type(vim1.SendTouchEvent) == "function" then
                             pcall(function() vim1:SendTouchEvent(10, 2, sx, sy) end)
                         end
                     end
                 end
             end)
+            -- 3. Also press any visible SnowGlobe/FIRE GuiButton via firesignal if present
+            if type(firesignal) == "function" then
+                pcall(function()
+                    local lp = game:GetService("Players").LocalPlayer
+                    local pg = lp and lp:FindFirstChild("PlayerGui")
+                    if not pg then return end
+                    for _, d in ipairs(pg:GetDescendants()) do
+                        if d:IsA("GuiButton") and d.Visible then
+                            local ln = string.lower(d.Name)
+                            local lt = (d:IsA("TextButton") and string.lower(d.Text or "")) or ""
+                            if ln:find("snowglobe", 1, true) or lt == "fire" or ln == "fire" or ln == "shoot" then
+                                local p = d:FindFirstAncestorOfClass("ScreenGui")
+                                if p and p.Enabled then
+                                    pcall(firesignal, d.Activated)
+                                    pcall(firesignal, d.MouseButton1Click)
+                                    dbg.firedBtn = d:GetFullName()
+                                end
+                            end
+                        end
+                    end
+                end)
+            end
             return
         end
 

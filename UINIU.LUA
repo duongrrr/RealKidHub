@@ -746,6 +746,103 @@ function Library:CreateWindow(o)
 							add("InputBeganChristmas: total=" .. #conns .. " | matched=" .. (#scrs > 0 and table.concat(scrs, ", ") or "none"))
 						end
 					end
+					-- Detailed SnowGlobe inspector
+					pcall(function()
+						local cam = workspace.CurrentCamera
+						local char = lp and lp.Character
+						local hum = char and char:FindFirstChildOfClass("Humanoid")
+						local vs = cam and cam.ViewportSize or Vector2.new(0, 0)
+						local tagged = false
+						pcall(function() tagged = char and char:HasTag("ServerSeated") or false end)
+						add(string.format("SG_Cam: VS=%.0fx%.0f | Type=%s | Sit=%s | SeatedTag=%s",
+							vs.X, vs.Y, tostring(cam and cam.CameraType), tostring(hum and hum.Sit), tostring(tagged)))
+					end)
+					pcall(function()
+						local ps = lp and lp:FindFirstChild("PlayerScripts")
+						local cl = ps and ps:FindFirstChild("ChristmasLocal")
+						local hf = cl and cl:FindFirstChild("HouseFx")
+						local sg = hf and hf:FindFirstChild("SnowGlobe")
+						if sg then
+							local ch = {}
+							for _, c in ipairs(sg:GetChildren()) do table.insert(ch, c.Name .. ":" .. c.ClassName) end
+							add("SG_Children: " .. (#ch > 0 and table.concat(ch, ", ") or "none"))
+							local okM, mod = pcall(require, sg)
+							if okM and type(mod) == "table" then
+								local ks = {}
+								for k, v in pairs(mod) do table.insert(ks, tostring(k) .. ":" .. type(v)) end
+								table.sort(ks)
+								add("SG_Module: " .. table.concat(ks, ", "))
+							else
+								add("SG_Module: ok=" .. tostring(okM) .. " type=" .. type(mod))
+							end
+						end
+						if cl then
+							local clc = {}
+							for _, c in ipairs(cl:GetChildren()) do table.insert(clc, c.Name .. ":" .. c.ClassName) end
+							add("SG_CLChildren: " .. table.concat(clc, ", "))
+						end
+					end)
+					pcall(function()
+						local rs = game:GetService("ReplicatedStorage")
+						local rems = {}
+						for _, d in ipairs(rs:GetDescendants()) do
+							if d:IsA("RemoteEvent") or d:IsA("RemoteFunction") then
+								local ln = string.lower(d.Name)
+								if ln:find("christ") or ln:find("snow") or ln:find("globe") or ln:find("chimney") or ln:find("santa") or ln:find("house") then
+									table.insert(rems, d.Name)
+								end
+							end
+						end
+						add("SG_Remotes: " .. (#rems > 0 and table.concat(rems, ", ") or "none"))
+					end)
+					if type(getconnections) == "function" then
+						pcall(function()
+							local uis = game:GetService("UserInputService")
+							local mouse = lp and lp:GetMouse()
+							local function dumpSig(label, sig)
+								if not sig then return end
+								local seen, out = {}, {}
+								local okC, conns = pcall(getconnections, sig)
+								if not (okC and type(conns) == "table") then return end
+								for _, c in ipairs(conns) do
+									if c and type(c.Function) == "function" then
+										local okE, e = pcall(getfenv, c.Function)
+										local sc = okE and type(e) == "table" and e.script
+										local nm = (typeof(sc) == "Instance") and sc.Name or "nil"
+										if nm ~= "nil" and not seen[nm] then
+											seen[nm] = true
+											table.insert(out, nm)
+										end
+									end
+								end
+								table.sort(out)
+								add("SG_Sig_" .. label .. "(" .. #conns .. "): " .. table.concat(out, ", "))
+							end
+							dumpSig("InputBegan", uis.InputBegan)
+							dumpSig("TouchTap", uis.TouchTap)
+							dumpSig("TouchTapInWorld", uis.TouchTapInWorld)
+							dumpSig("TouchStarted", uis.TouchStarted)
+							dumpSig("MouseDown", mouse and mouse.Button1Down)
+						end)
+					end
+					pcall(function()
+						local pg = lp and lp:FindFirstChild("PlayerGui")
+						if not pg then return end
+						local btns = {}
+						for _, d in ipairs(pg:GetDescendants()) do
+							if d:IsA("GuiButton") and d.Visible then
+								local sg = d:FindFirstAncestorOfClass("ScreenGui")
+								if sg and sg.Enabled then
+									local ln = string.lower(d.Name)
+									local lt = (d:IsA("TextButton") and string.lower(d.Text or "")) or ""
+									if ln:find("fire") or ln:find("shoot") or ln:find("cannon") or ln:find("globe") or ln:find("snow") or ln:find("exit") or lt == "fire" or lt == "shoot" then
+										table.insert(btns, sg.Name .. "." .. d.Name .. "(" .. lt .. ")")
+									end
+								end
+							end
+						end
+						add("SG_Buttons: " .. (#btns > 0 and table.concat(btns, ", ") or "none"))
+					end)
 				end)
 
 				pcall(function()
