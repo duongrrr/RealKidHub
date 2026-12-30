@@ -33611,7 +33611,7 @@ SeaEvent_Fn_1800 = function(__up)
                             r31 = _tp
                             r32 = v6.Engine["CFrame"]
                             r33 = CFrame.new
-                            r33 = r33(0, 150, -25)
+                            r33 = r33(0, 38, -15)
                             r31(r32 * r33)
                             r26 = v21
                             _pc4 = 21403232
@@ -33825,7 +33825,7 @@ SeaEvent_Fn_1800 = function(__up)
                                 r26 = r36
                                 r37 = v8.Engine["CFrame"]
                                 r38 = CFrame.new
-                                r38 = r38(0, 150, 0)
+                                r38 = r38(0, 38, 0)
                                 r37 = r37 * r38
                                 r27 = r37
                                 if r37 then
@@ -33849,7 +33849,7 @@ SeaEvent_Fn_1800 = function(__up)
                                 r36 = _tp
                                 r37 = v8.Engine["CFrame"]
                                 r38 = CFrame.new
-                                r38 = r38(0, 150, -15)
+                                r38 = r38(0, 38, -12)
                                 r36(r37 * r38)
                                 r26 = v22
                                 _pc4 = 12701998
@@ -34009,7 +34009,7 @@ SeaEvent_Fn_1800 = function(__up)
                                 r36 = _tp
                                 r37 = v8.Engine["CFrame"]
                                 r38 = CFrame.new
-                                r38 = r38(0, 150, -10)
+                                r38 = r38(0, 38, -10)
                                 r36(r37 * r38)
                                 r26 = v22
                                 _pc4 = 12701998
@@ -116950,15 +116950,29 @@ Hub_Main = function(__up)
 
                             local meleeTool = equipMeleeTool(char, lp)
                             if seaActive and dist <= 2300 then
-                                local yOff = (targetKind == "boat") and -10 or ((targetKind == "beast") and 22 or 14)
+                                -- Auto Low-HP Safe Dodge during Sea Event so TerrorShark/Piranha/Waves don't kill player
+                                local hpRatio = (hum.MaxHealth and hum.MaxHealth > 0) and (hum.Health / hum.MaxHealth) or 1
+                                if hpRatio < 0.32 then
+                                    _G._SeaLowHpDodge = true
+                                elseif hpRatio >= 0.60 then
+                                    _G._SeaLowHpDodge = false
+                                end
+                                local yOff = (targetKind == "boat") and 38 or ((targetKind == "beast") and 24 or 22)
                                 local dest = targetPart.Position + Vector3.new(0, yOff, 0)
+                                local horizDistSea = math.sqrt(dest.X * dest.X + dest.Z * dest.Z)
+                                if horizDistSea > 12000 and dest.Y < 25 then
+                                    dest = Vector3.new(dest.X, 25, dest.Z)
+                                end
+                                if _G._SeaLowHpDodge then
+                                    dest = Vector3.new(dest.X, math.max(dest.Y, 75), dest.Z)
+                                end
                                 if dist > 280 and type(_tp) == "function" then
                                     if tick() - lastMeleeMove >= 0.2 then
                                         lastMeleeMove = tick()
                                         pcall(_tp, CFrame.new(dest))
                                     end
                                 else
-                                    -- Keep character strictly UPRIGHT (no downward pitch CFrame.lookAt) & zero vertical drift to eliminate jitter
+                                    -- Keep character strictly UPRIGHT & zero vertical drift to eliminate jitter
                                     local horizErr = (Vector3.new(dest.X, 0, dest.Z) - Vector3.new(hrp.Position.X, 0, hrp.Position.Z)).Magnitude
                                     local vertErr = math.abs(dest.Y - hrp.Position.Y)
                                     if horizErr > 4 or vertErr > 2.5 then
