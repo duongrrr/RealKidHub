@@ -1,21 +1,21 @@
 -- if you find this thing, its nothing, someone else has already published this UI LIB a long time ago
-if getgenv().Nousigi then 
-	if game.CoreGui:FindFirstChild("Nousigi Hub GUI") then
+if getgenv().CustomHubUI then
+	if game.CoreGui:FindFirstChild("Custom Hub GUI") then
 		for i, v in ipairs(game.CoreGui:GetChildren()) do
-			if string.find(v.Name,  "Nousigi Hub") then
+			if string.find(v.Name, "Custom Hub") then
 				v:Destroy()
 			end
 		end
 	end
 end
-getgenv().Nousigi = true
+getgenv().CustomHubUI = true
 
 local DisableAnimation = true
 local T1UIColor = {
 	["Border Color"] = Color3.fromRGB(90, 90, 70),
 	["Click Effect Color"] = Color3.fromRGB(230, 230, 220),
 	["Setting Icon Color"] = Color3.fromRGB(220, 220, 210),
-	["Logo Image"] = "rbxassetid://5009915795",
+	["Logo Image"] = "rbxassetid://96220014754961",
 	["Search Icon Color"] = Color3.fromRGB(240, 240, 230),
 	["Search Icon Highlight Color"] = Color3.fromRGB(255, 214, 94),
 	["GUI Text Color"] = Color3.fromRGB(235, 235, 230),
@@ -98,7 +98,7 @@ end
 
 Library_Function.Gui = Instance.new('ScreenGui')
 Library_Function.Gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-Library_Function.Gui.Name = 'Nousigi Hub GUI'
+Library_Function.Gui.Name = 'Custom Hub GUI'
 Library_Function.Gui.Enabled = true
 getgenv().UIToggled = true
 getgenv().ReadyForGuiLoaded = true
@@ -106,11 +106,11 @@ getgenv().ReadyForGuiLoaded = true
 
 Library_Function.NotiGui = Instance.new('ScreenGui')
 Library_Function.NotiGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-Library_Function.NotiGui.Name = 'Nousigi Hub Notification'
+Library_Function.NotiGui.Name = 'Custom Hub Notification'
 
 Library_Function.HideGui = Instance.new('ScreenGui')
 Library_Function.HideGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-Library_Function.HideGui.Name = 'Nousigi Hub Btn'
+Library_Function.HideGui.Name = 'Custom Hub Btn'
 
 
 local btnHide = Instance.new('TextButton', Library_Function.HideGui) 
@@ -152,9 +152,9 @@ Library.ToggleUI = function()
 	TweenService:Create(btnHideFrame, TweenInfo.new(DisableAnimation and 0 or .25), {
 		BackgroundTransparency = getgenv().UIToggled and 0 or .25
 	}):Play()
-	if game.CoreGui:FindFirstChild("Nousigi Hub GUI") then
+	if game.CoreGui:FindFirstChild("Custom Hub GUI") then
 		for a, b in ipairs(game.CoreGui:GetChildren()) do
-			if b.Name == "Nousigi Hub GUI" then
+			if b.Name == "Custom Hub GUI" then
 				b.Enabled = getgenv().UIToggled
 			end
 		end
@@ -162,9 +162,9 @@ Library.ToggleUI = function()
 end
 
 Library.DestroyUI = function()
-	if game.CoreGui:FindFirstChild("Nousigi Hub GUI") then
+	if game.CoreGui:FindFirstChild("Custom Hub GUI") then
 		for i, v in ipairs(game.CoreGui:GetChildren()) do
-			if string.find(v.Name,  "Nousigi Hub") then
+			if string.find(v.Name, "Custom Hub") then
 				v:Destroy()
 			end
 		end
@@ -311,7 +311,12 @@ local libCreateNoti = function(Setting)
 	local colorG = tostring(Library_Function.Getcolor(getgenv().UIColor['Title Text Color'])[2])
 	local colorB = tostring(Library_Function.Getcolor(getgenv().UIColor['Title Text Color'])[3])
 	local color = colorR .. ',' .. colorG .. ',' .. colorB
-    TextLabelNoti.Text = "<font color=\"rgb(" .. tostring(color or "255,214,94") .. ")\">" .. tostring("Banana Cat Hub") .. "</font> " .. tostring(getgenv().TitleNameNoti or "")
+    local _notiTitle = tostring(getgenv().HubDisplayTitle or "Hub")
+    if _notiTitle:find("<font") then
+        TextLabelNoti.Text = _notiTitle .. " " .. tostring(getgenv().TitleNameNoti or "")
+    else
+        TextLabelNoti.Text = "<font color=\"rgb(" .. tostring(color or "255,214,94") .. ")\">" .. _notiTitle .. "</font> " .. tostring(getgenv().TitleNameNoti or "")
+    end
     
 	TextLabelNoti.Name = "TextLabelNoti"
 	TextLabelNoti.Parent = Topnoti
@@ -418,7 +423,7 @@ end
 -- startup notify removed for direct open
 
 function Library:CreateWindow(Setting)
-    local TitleNameMain = Setting.Title or "Nousigi Hub"
+    local TitleNameMain = Setting.Title or tostring(getgenv().HubDisplayTitle or "Hub")
     getgenv().MainDesc = Setting.Desc or Setting.Subtitle or ""
     
     if Setting.Image then
@@ -610,7 +615,7 @@ function Library:CreateWindow(Setting)
 	local colorG = tostring(Library_Function.Getcolor(getgenv().UIColor['Title Text Color'])[2])
 	local colorB = tostring(Library_Function.Getcolor(getgenv().UIColor['Title Text Color'])[3])
 	local color = colorR .. ',' .. colorG .. ',' .. colorB
-    local _displayTitle = tostring(TitleNameMain or "Banana Hub")
+    local _displayTitle = tostring(TitleNameMain or getgenv().HubDisplayTitle or "Hub")
     if _displayTitle:find("<font") then
         TextLabelMain.Text = _displayTitle .. (tostring(getgenv().MainDesc or "") ~= "" and ("  <font color=\"rgb(190,190,180)\">" .. tostring(getgenv().MainDesc) .. "</font>") or "")
     else
@@ -3647,7 +3652,7 @@ local function SafeCallback(Callback)
 	return function(...)
 		task.spawn(function(...)
 			local Ok, Err = pcall(Callback, ...)
-			if not Ok then warn("[BananaUI] callback error: " .. tostring(Err)) end
+			if not Ok then warn("[HubUI] callback error: " .. tostring(Err)) end
 		end, ...)
 	end
 end
@@ -3766,7 +3771,7 @@ function Hub.CreateMain(Setting)
 				Api[Name] = function(S, Callback)
 					local Ok, Result = pcall(Fn, S, SafeCallback(Callback))
 					if Ok then return Result end
-					warn(("[BananaUI] %s '%s' failed: %s"):format(Name, tostring(type(S) == "table" and S.Title or S), tostring(Result)))
+					warn(("[HubUI] %s '%s' failed: %s"):format(Name, tostring(type(S) == "table" and S.Title or S), tostring(Result)))
 					return Stub
 				end
 			end

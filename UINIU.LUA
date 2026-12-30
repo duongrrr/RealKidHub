@@ -1,11 +1,11 @@
--- Banana Cat Hub UI Adapter for UINIU.LUA API
+-- Custom Hub UI Adapter for UINIU.LUA API
 -- Loads BANANA_UI.LUA from duongrrr/RealKidHub and preserves 100% of UINIU.LUA methods & flags.
 
 local Players = game:GetService("Players")
 local HttpService = game:GetService("HttpService")
 local UserInputService = game:GetService("UserInputService")
 
-local Library = { Controls = {}, Flags = {}, Windows = {}, Version = "3.0-Banana" }
+local Library = { Controls = {}, Flags = {}, Windows = {}, Version = "3.0-Custom" }
 
 local AVATAR_FALLBACK = "rbxassetid://96220014754961"
 local AVATAR_URL = "https://raw.githubusercontent.com/duongrrr/RealKidHub/refs/heads/main/avatar.png"
@@ -53,7 +53,7 @@ do
 	if ok and type(res) == "table" and res.Library then
 		BananaHub = res
 	else
-		error("[BananaUI Adapter] Failed to load BANANA_UI.LUA: " .. tostring(res))
+		error("[HubUI Adapter] Failed to load UI library: " .. tostring(res))
 	end
 end
 
@@ -79,6 +79,7 @@ function Library:CreateWindow(o)
 	local themePair = Library.Themes[themeName] or Library.Themes.Gold
 
 	local env = (getgenv and getgenv()) or _G
+	if env then env.HubDisplayTitle = titleText end
 	if env and type(env.UIColor) == "table" then
 		env.UIColor["Logo Image"] = MENU_AVATAR
 		env.UIColor["Title Text Color"] = themePair[1]
@@ -288,7 +289,7 @@ function Library:CreateWindow(o)
 			local cb = o2.Callback or o2.Func or function() end
 			local safeCb = function()
 				local okC, errC = pcall(cb)
-				if not okC then warn("[BananaUI Button '" .. name .. "'] " .. tostring(errC)) end
+				if not okC then warn("[HubUI Button '" .. name .. "'] " .. tostring(errC)) end
 			end
 			local ok, raw = pcall(function()
 				return getSec():AddButton({
@@ -325,7 +326,7 @@ function Library:CreateWindow(o)
 				if flag ~= nil then Library.Flags[flag] = v end
 				if suppress then return end
 				local okC, errC = pcall(cb, v)
-				if not okC then warn("[BananaUI Toggle '" .. name .. "'] " .. tostring(errC)) end
+				if not okC then warn("[HubUI Toggle '" .. name .. "'] " .. tostring(errC)) end
 			end
 
 			local ok, raw = pcall(function()
@@ -378,7 +379,7 @@ function Library:CreateWindow(o)
 				if flag ~= nil then Library.Flags[flag] = num end
 				if suppress then return end
 				local okC, errC = pcall(cb, num)
-				if not okC then warn("[BananaUI Slider '" .. name .. "'] " .. tostring(errC)) end
+				if not okC then warn("[HubUI Slider '" .. name .. "'] " .. tostring(errC)) end
 			end
 
 			local ok, raw = pcall(function()
@@ -437,7 +438,7 @@ function Library:CreateWindow(o)
 				if flag ~= nil then Library.Flags[flag] = v end
 				if suppress then return end
 				local okC, errC = pcall(cb, v)
-				if not okC then warn("[BananaUI Dropdown '" .. name .. "'] " .. tostring(errC)) end
+				if not okC then warn("[HubUI Dropdown '" .. name .. "'] " .. tostring(errC)) end
 			end
 
 			local ok, raw = pcall(function()
@@ -500,7 +501,7 @@ function Library:CreateWindow(o)
 						val = tostring(v or "")
 						if flag ~= nil then Library.Flags[flag] = val end
 						local okC, errC = pcall(cb, val)
-						if not okC then warn("[BananaUI Textbox '" .. name .. "'] " .. tostring(errC)) end
+						if not okC then warn("[HubUI Textbox '" .. name .. "'] " .. tostring(errC)) end
 					end,
 				})
 			end)

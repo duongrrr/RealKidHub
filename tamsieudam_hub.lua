@@ -32937,7 +32937,7 @@ SeaEvent_Fn_1800 = function(__up)
                                 _pc4 = 22804032
                             end
                         elseif _pc4 == 22804032 then
-                            if _G.FarmM1FruitSea then
+                            if _G.FarmM1FruitSea or _G.FarmM1MeleeSea then
                                 _pc4 = 22803931
                             else
                                 _pc4 = 22804057
@@ -33584,7 +33584,7 @@ SeaEvent_Fn_1800 = function(__up)
                             r32 = tick
                             r32 = r32()
                             v21 = r32
-                            if _G.FarmM1FruitSea then
+                            if _G.FarmM1FruitSea or _G.FarmM1MeleeSea then
                                 _pc4 = 21402975
                             else
                                 _pc4 = 21402995
@@ -33640,7 +33640,7 @@ SeaEvent_Fn_1800 = function(__up)
                             r31 = _tp
                             r32 = v6.Engine["CFrame"]
                             r33 = CFrame.new
-                            if _G.FarmM1FruitSea then
+                            if _G.FarmM1FruitSea or _G.FarmM1MeleeSea then
                                 _pc4 = 21403077
                             else
                                 _pc4 = 21403025
@@ -33655,7 +33655,7 @@ SeaEvent_Fn_1800 = function(__up)
                             r26 = r31
                             r27 = r32
                             r28 = r33
-                            r29 = -30
+                            r29 = (_G.FarmM1MeleeSea and -12) or -30
                             _pc4 = 21403124
                         elseif _pc4 == 21403124 then
                             r35 = r28(0, r29, -15)
@@ -35369,7 +35369,7 @@ SeaEvent_Fn_2721 = function(__up)
                     r9 = 0
                     _pc2 = 21400461
                 elseif _pc2 == 21400461 then
-                    if _G.FarmM1FruitSea then
+                    if _G.FarmM1FruitSea or _G.FarmM1MeleeSea then
                         _pc2 = 21400201
                     else
                         _pc2 = 21400521
@@ -35487,7 +35487,7 @@ SeaEvent_Fn_2721 = function(__up)
                     r10 = CFrame.new
                     r11 = r8.X
                     r13 = r8.Z
-                    r10 = table.pack(r10(r11, r7 + 120, r13))
+                    r10 = table.pack(r10(r11, r7 + ((_G.FarmM1MeleeSea and 15) or 120), r13))
                     r9(table.unpack(r10, 1, r10.n))
                     r9 = weaponSc
                     if _G.FarmM1FruitSea then
@@ -80105,7 +80105,7 @@ Fruit_Fn_2160 = function(__up)
                     return
                 else
                     r7 = get_Monster
-                    if _G.FarmM1FruitSea then
+                    if _G.FarmM1FruitSea or _G.FarmM1MeleeSea then
                         r8 = 300
                     else
                         r8 = 30
@@ -81855,6 +81855,9 @@ OnUI_FarmM1FruitSea = function(arg1)
     local r2
     r2 = _G
     r2.FarmM1FruitSea = arg1
+    if arg1 then
+        r2.FarmM1MeleeSea = false
+    end
     return
 end
 
@@ -82979,6 +82982,9 @@ Fn_UseGlobalSkills = function(__up)
 end
 
 Fn_weaponSc = function(arg1)
+    if _G.FarmM1MeleeSea and (arg1 == "Blox Fruit" or arg1 == "Gun") and (_G.SeaBeast1 or _G.TerrorShark or _G.FishBoat or _G.PGB or _G.Leviathan1 or _G.IsAutoFarmingSeaEvent) then
+        arg1 = "Melee"
+    end
     local char = plr.Character
     if char then
         for _, v in pairs(char:GetChildren()) do
@@ -101587,6 +101593,9 @@ OnUI_FarmM1GunSea = function(arg1)
     local r2
     r2 = _G
     r2.FarmM1Gun = arg1
+    if arg1 then
+        r2.FarmM1MeleeSea = false
+    end
     return
 end
 
@@ -116569,14 +116578,177 @@ Hub_Main = function(__up)
                     end
                 end
             end)
-            -- Safe Sea Event / Gun & Fruit Mastery / Krampus Candy helper (Arceus X compatible without __namecall)
+            -- Safe Sea Event M1 Melee + Aim + Krampus Candy helper (Arceus X compatible without __namecall)
             task.spawn(function()
                 local vim = game:GetService("VirtualInputManager")
                 local lastSkillCast = 0
                 local lastCandyScan = 0
-                while task.wait(0.25) do
+                local lastMeleeMove = 0
+                local lastMeleeHit = 0
+                local cachedNetMod = nil
+                local seaMobNames = { "terrorshark", "terror shark", "piranha", "shark", "fish crew", "sea beast" }
+                local enemyBoatNames = { "piratebrigade", "pirategrandbrigade", "fishboat", "ghostship", "hauntedship" }
+
+                local function isSeaMobName(name)
+                    local ln = string.lower(tostring(name or ""))
+                    for _, pat in ipairs(seaMobNames) do
+                        if ln:find(pat, 1, true) then return true end
+                    end
+                    return false
+                end
+
+                local function isEnemyBoatName(name)
+                    local ln = string.lower(tostring(name or ""))
+                    for _, pat in ipairs(enemyBoatNames) do
+                        if ln:find(pat, 1, true) then return true end
+                    end
+                    return false
+                end
+
+                local function findSeaMeleeTarget(hrp, seaActive, maxRange)
+                    local bestPart, bestModel, bestKind, bestDist = nil, nil, nil, maxRange
+                    local function consider(model, part, kind)
+                        if not (model and part and part.Parent) then return end
+                        local d = (part.Position - hrp.Position).Magnitude
+                        if d < bestDist then
+                            bestDist = d
+                            bestPart = part
+                            bestModel = model
+                            bestKind = kind
+                        end
+                    end
+
+                    local enemies = workspace:FindFirstChild("Enemies")
+                    if enemies then
+                        for _, m in ipairs(enemies:GetChildren()) do
+                            local hum = m:FindFirstChildOfClass("Humanoid")
+                            local ehrp = m:FindFirstChild("HumanoidRootPart") or m.PrimaryPart
+                            if hum and ehrp and hum.Health > 0 then
+                                if isSeaMobName(m.Name) or (seaActive and (ehrp.Position - hrp.Position).Magnitude <= maxRange) then
+                                    consider(m, ehrp, "mob")
+                                end
+                            end
+                        end
+                    end
+
+                    local seaBeasts = workspace:FindFirstChild("SeaBeasts")
+                    if seaBeasts then
+                        for _, sb in ipairs(seaBeasts:GetChildren()) do
+                            local hp = sb:FindFirstChild("Health")
+                            local sbp = sb:FindFirstChild("HumanoidRootPart") or sb.PrimaryPart or sb:FindFirstChildWhichIsA("BasePart")
+                            if sbp and (not hp or (tonumber(hp.Value) or 0) > 0) then
+                                consider(sb, sbp, "beast")
+                            end
+                        end
+                    end
+
+                    local boats = workspace:FindFirstChild("Boats")
+                    if boats then
+                        local lp = plr or game:GetService("Players").LocalPlayer
+                        for _, b in ipairs(boats:GetChildren()) do
+                            local eng = b:FindFirstChild("Engine")
+                            local hp = b:FindFirstChild("Health")
+                            local owner = b:FindFirstChild("Owner")
+                            local isMine = lp and owner and (owner.Value == lp or owner.Value == lp.Name or tostring(owner.Value) == lp.Name)
+                            if eng and not isMine and (not hp or (tonumber(hp.Value) or 0) > 0) then
+                                if isEnemyBoatName(b.Name) or (b:FindFirstChild("VehicleSeat") == nil and (tonumber(hp and hp.Value) or 0) > 0) then
+                                    consider(b, eng, "boat")
+                                end
+                            end
+                        end
+                    end
+
+                    return bestModel, bestPart, bestKind, bestDist
+                end
+
+                local function equipMeleeTool(char, lp)
+                    local cur = char:FindFirstChildOfClass("Tool")
+                    if cur and (cur.ToolTip == "Melee" or cur:GetAttribute("WeaponType") == "Melee") then
+                        return cur
+                    end
+                    local bp = lp and lp:FindFirstChild("Backpack")
+                    if bp then
+                        for _, t in ipairs(bp:GetChildren()) do
+                            if t:IsA("Tool") and (t.ToolTip == "Melee" or t:GetAttribute("WeaponType") == "Melee") then
+                                if type(EquipWeapon) == "function" then
+                                    pcall(EquipWeapon, t.Name)
+                                else
+                                    local hum = char:FindFirstChildOfClass("Humanoid")
+                                    if hum then pcall(function() hum:EquipTool(t) end) end
+                                end
+                                return char:FindFirstChildOfClass("Tool") or t
+                            end
+                        end
+                    end
+                    return cur
+                end
+
+                local function getRegisterHitRemote(netFolder)
+                    local direct = netFolder and (netFolder:FindFirstChild("RE/RegisterHit") or netFolder:FindFirstChild("RegisterHit"))
+                    if direct then return direct end
+                    if not cachedNetMod and netFolder then
+                        local ok, mod = pcall(require, netFolder)
+                        if ok and type(mod) == "table" and mod.RemoteEvent then
+                            cachedNetMod = mod
+                        end
+                    end
+                    if cachedNetMod then
+                        local ok, rem = pcall(function() return cachedNetMod:RemoteEvent("RegisterHit", true) end)
+                        if ok and rem then return rem end
+                    end
+                    return nil
+                end
+
+                local loopDelay = 0.25
+                while task.wait(loopDelay) do
+                    loopDelay = 0.25
+                    local handledSeaMelee = false
+                    -- 0. Dedicated Sea Event M1 Melee Engine (Arceus X safe, no __namecall)
+                    if _G.FarmM1MeleeSea then
+                        pcall(function()
+                            local seaActive = _G.SeaBeast1 or _G.TerrorShark or _G.FishBoat or _G.PGB or _G.Leviathan1 or _G.IsAutoFarmingSeaEvent
+                            local lp = plr or game:GetService("Players").LocalPlayer
+                            local char = lp and lp.Character
+                            local hrp = char and char:FindFirstChild("HumanoidRootPart")
+                            local hum = char and char:FindFirstChildOfClass("Humanoid")
+                            if not (hrp and hum and hum.Health > 0) then return end
+                            if hum.SeatPart then return end
+                            local maxRange = seaActive and 350 or 150
+                            local targetModel, targetPart, targetKind, dist = findSeaMeleeTarget(hrp, seaActive, maxRange)
+                            if not (targetModel and targetPart) then return end
+
+                            handledSeaMelee = true
+                            loopDelay = 0.09
+                            local env = (getgenv and getgenv()) or _G
+                            if env then env.Mousepos = CFrame.new(targetPart.Position) end
+
+                            local meleeTool = equipMeleeTool(char, lp)
+                            if seaActive and dist > 16 and dist <= 320 and (tick() - lastMeleeMove >= 0.14) then
+                                lastMeleeMove = tick()
+                                local yOff = (targetKind == "boat") and -10 or ((targetKind == "beast") and 12 or 14)
+                                local dest = targetPart.Position + Vector3.new(0, yOff, 0)
+                                hrp.CFrame = CFrame.lookAt(dest, targetPart.Position)
+                            elseif (targetPart.Position - hrp.Position).Magnitude > 1 then
+                                local flatTarget = Vector3.new(targetPart.Position.X, hrp.Position.Y, targetPart.Position.Z)
+                                if (flatTarget - hrp.Position).Magnitude > 1 then
+                                    hrp.CFrame = CFrame.lookAt(hrp.Position, flatTarget)
+                                end
+                            end
+
+                            if tick() - lastMeleeHit >= 0.08 then
+                                lastMeleeHit = tick()
+                                local mods = replicated and replicated:FindFirstChild("Modules")
+                                local netFolder = mods and mods:FindFirstChild("Net")
+                                local regAtk = netFolder and netFolder:FindFirstChild("RE/RegisterAttack")
+                                local regHit = getRegisterHitRemote(netFolder)
+                                if regAtk then pcall(function() regAtk:FireServer(0) end) end
+                                if regHit then pcall(function() regHit:FireServer(targetPart, { { targetModel, targetPart } }) end) end
+                                if meleeTool then pcall(function() meleeTool:Activate() end) end
+                            end
+                        end)
+                    end
                     -- 1. Safe Aim + Gun M1 + Skill cast for Sea Event & Mastery Gun/Fruit on Arceus X
-                    pcall(function()
+                    if not handledSeaMelee then pcall(function()
                         local seaActive = _G.SeaBeast1 or _G.TerrorShark or _G.FishBoat or _G.PGB or _G.Leviathan1 or _G.IsAutoFarmingSeaEvent
                         local masActive = (_G.AutoFarmGeneral or _G.Level or _G.Auto_Cake_Prince or _G.AutoFarm_Bone or _G.AutoFarmNear) and (_G.FarmMastery_G or _G.FarmMastery_Dev)
                         if not (seaActive or masActive) then return end
@@ -116612,7 +116784,7 @@ Hub_Main = function(__up)
                                 end
                             end
                         end
-                    end)
+                    end) end
                     -- 2. Auto collect dropped Candy / Gifts during Krampus fight
                     if _G.AutoChristmasKrampus and (tick() - lastCandyScan >= 0.8) then
                         lastCandyScan = tick()
@@ -121832,6 +122004,22 @@ Hub_Main = function(__up)
         _R[548].Callback = _R[550]
         _R[551], _R[552] = _R[501](52379004, "Toggle", _R[548])
         _R[545](_R[546], _R[552])
+        pcall(function()
+            local _, meleeSeaCfg = _R[501](52379004, "Toggle", {
+                Text = "Farm M1 Melee Only",
+                Description = "Chuyển sang Melee và tự spam M1 đánh Sea Event (TerrorShark, Piranha, Shark, Fish Boat, Sea Beast, Leviathan)",
+                Default = false,
+                Flag = "farm_m1_melee_sea",
+                Callback = function(v)
+                    _G.FarmM1MeleeSea = v
+                    if v then
+                        _G.FarmM1FruitSea = false
+                        _G.FarmM1Gun = false
+                    end
+                end,
+            })
+            _R[511]:Toggle(meleeSeaCfg)
+        end)
         _R[553] = _R[511]
         _R[553], _R[554] = _R[553].Dropdown, _R[553]
         _R[556] = { Text = "Select Friend Sea Event" }
