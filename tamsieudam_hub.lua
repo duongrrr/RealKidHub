@@ -112478,34 +112478,34 @@ end
 
 Util_Fn_9737 = function(__up)
     return function(arg1)
-        local envG = (getgenv and getgenv()) or _G
-        local dbg = envG._SnowGlobeDebug or { calls = 0 }
-        envG._SnowGlobeDebug = dbg
-        dbg.calls = (dbg.calls or 0) + 1
-        dbg.lastTime = os.date("%H:%M:%S")
-        dbg.lastErr = nil
-
         local cam = workspace.CurrentCamera
-        if not cam or typeof(arg1) ~= "Vector3" then
-            dbg.lastErr = "no_cam_or_arg"
-            return
-        end
-        dbg.arg1 = string.format("%.1f,%.1f,%.1f", arg1.X, arg1.Y, arg1.Z)
-
+        if not cam or typeof(arg1) ~= "Vector3" then return end
         local state = __up and __up[1] and __up[1][1]
         local inputInfo = state and state.Input
         local kind = inputInfo and inputInfo.Kind
         local isSnowGlobe = (kind == "SnowGlobe")
         local projMethod = isSnowGlobe and "WorldToViewportPoint" or "WorldToScreenPoint"
-        dbg.kind = tostring(kind)
+        local envG = isSnowGlobe and ((getgenv and getgenv()) or _G) or nil
+        local dbg = nil
+        if envG then
+            dbg = envG._SnowGlobeDebug or { calls = 0 }
+            envG._SnowGlobeDebug = dbg
+            dbg.calls = (dbg.calls or 0) + 1
+            dbg.lastTime = os.date("%H:%M:%S")
+            dbg.lastErr = nil
+            dbg.arg1 = string.format("%.1f,%.1f,%.1f", arg1.X, arg1.Y, arg1.Z)
+            dbg.kind = tostring(kind)
+        end
 
         local guiInset = Vector2.new(0, 0)
-        pcall(function()
-            local gs = game:GetService("GuiService")
-            local a = gs:GetGuiInset()
-            if a then guiInset = a end
-        end)
-        dbg.guiInset = string.format("%.1f,%.1f", guiInset.X, guiInset.Y)
+        if isSnowGlobe then
+            pcall(function()
+                local gs = game:GetService("GuiService")
+                local a = gs:GetGuiInset()
+                if a then guiInset = a end
+            end)
+            if dbg then dbg.guiInset = string.format("%.1f,%.1f", guiInset.X, guiInset.Y) end
+        end
 
         local function dispatchHouseFxInput(posVec, scriptRoot, fallbackRoot, sendEnd)
             local matchedScripts = {}
@@ -112804,12 +112804,38 @@ Util_Fn_9737 = function(__up)
             return
         end
 
-        local vp, onScreen = cam[projMethod](cam, arg1)
+        -- Non-SnowGlobe quests (Nutcracker, SnowballFight, etc.): keep original behavior unchanged
+        local vp, onScreen = cam:WorldToScreenPoint(arg1)
         if not onScreen or vp.Z <= 0 then return end
+        pcall(function()
+            if vim1 then vim1:SendMouseMoveEvent(vp.X, vp.Y, game) end
+        end)
         pcall(function() RunSer.PreRender:Wait() end)
         local houseFx = state and state.Script and state.Script:FindFirstChild("HouseFx")
         local targetScript = houseFx and kind and houseFx:FindFirstChild(kind) or nil
-        dispatchHouseFxInput(vp, targetScript, houseFx, false)
+        if type(getconnections) == "function" then
+            pcall(function()
+                local mouseEvt = {
+                    UserInputType = Enum.UserInputType.MouseButton1,
+                    KeyCode = Enum.KeyCode.Unknown,
+                    Position = Vector3.new(vp.X, vp.Y, 0),
+                }
+                local uis = game:GetService("UserInputService")
+                local okC, conns = pcall(getconnections, uis.InputBegan)
+                if not (okC and type(conns) == "table") then return end
+                for _, conn in ipairs(conns) do
+                    local fn = conn and conn.Function
+                    if type(fn) == "function" then
+                        local okEnv, env = pcall(getfenv, fn)
+                        local scr = okEnv and type(env) == "table" and env.script or nil
+                        local match = targetScript and typeof(scr) == "Instance" and (scr == targetScript or scr:IsDescendantOf(targetScript))
+                        if match then
+                            task.spawn(pcall, fn, mouseEvt, false)
+                        end
+                    end
+                end
+            end)
+        end
         return
     end
 end
