@@ -112560,7 +112560,7 @@ Util_Fn_9737 = function(__up)
                         if sn:find("cannonammo", 1, true) or sn:find("cannoncontroller", 1, true) then
                             return false
                         end
-                        if sn:find("snowglobe", 1, true) or sn:find("christmas", 1, true) or sn:find("chimney", 1, true) then
+                        if sn == "cannon" or sn:find("snowglobe", 1, true) or sn:find("christmas", 1, true) or sn:find("chimney", 1, true) then
                             return true
                         end
                     end
@@ -112710,6 +112710,65 @@ Util_Fn_9737 = function(__up)
                 touchX = math.clamp(touchX, 2, vs.X - 2)
                 touchY = math.clamp(touchY, 2, vs.Y - 2)
             end
+
+            -- 0. DIRECT SnowGlobe.Cannon state injection (guaranteed on Arceus X mobile!)
+            -- Verified from decompiled HouseFx.SnowGlobe.Cannon.listen & Shot.aim:
+            --   p_u_17.Cursor is passed to CurrentCamera:ViewportPointToRay(Cursor.X, Cursor.Y)
+            --   p_u_17.Fired = true triggers the shot on the very next PreRender frame.
+            local directFired = false
+            pcall(function()
+                local getUpvals = (debug and debug.getupvalues) or getupvalues
+                local function isCannonState(t)
+                    if type(t) ~= "table" then return false end
+                    local cur = rawget(t, "Cursor")
+                    local fired = rawget(t, "Fired")
+                    if typeof(cur) ~= "Vector2" or type(fired) ~= "boolean" then return false end
+                    if rawget(t, "Pushing") ~= nil or rawget(t, "Misses") ~= nil or rawget(t, "Deck") ~= nil or rawget(t, "Glass") ~= nil then
+                        return true
+                    end
+                    return false
+                end
+                local function tryFireTable(t)
+                    if isCannonState(t) then
+                        t.Cursor = Vector2.new(vx, vy)
+                        t.Fired = true
+                        directFired = true
+                        return true
+                    end
+                    return false
+                end
+                if type(getUpvals) == "function" and type(getconnections) == "function" then
+                    local uis = game:GetService("UserInputService")
+                    for _, sig in ipairs({ uis.InputBegan, uis.InputChanged }) do
+                        local okC, conns = pcall(getconnections, sig)
+                        if okC and type(conns) == "table" then
+                            for _, conn in ipairs(conns) do
+                                local fn = conn and conn.Function
+                                if type(fn) == "function" then
+                                    local okU, uvs = pcall(getUpvals, fn)
+                                    if okU and type(uvs) == "table" then
+                                        for _, uv in pairs(uvs) do
+                                            if tryFireTable(uv) then break end
+                                        end
+                                    end
+                                end
+                                if directFired then break end
+                            end
+                        end
+                        if directFired then break end
+                    end
+                end
+                if not directFired and type(getgc) == "function" then
+                    local okG, gc = pcall(getgc, true)
+                    if okG and type(gc) == "table" then
+                        for _, obj in ipairs(gc) do
+                            if tryFireTable(obj) then break end
+                        end
+                    end
+                end
+            end)
+            dbg.directFired = tostring(directFired)
+            if directFired then return end
 
             -- 1. Move mouse cursor to exact viewport coords (vx, vy) for MouseButton1 / ButtonR2
             pcall(function()
