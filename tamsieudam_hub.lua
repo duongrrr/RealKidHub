@@ -55567,11 +55567,100 @@ RaceV4_Fn_2840 = function(__up)
         if __up[6][1] then
             -- Fist already inserted -> run Law Raid (Order boss) for Core Brain
             _G.AutoCyborgChest = false
+            _G._CyborgLastBeli = nil
+            _G._CyborgLastBeliTick = nil
             __up[1][1] = true
         else
-            -- Need Fist of Darkness -> hunt chests across Sea 2
+            -- Need Fist of Darkness -> hunt chests across Sea 2, then Auto Hop when all chests collected!
             __up[1][1] = false
             _G.AutoCyborgChest = true
+            local curBeli = 0
+            pcall(function() curBeli = tonumber(plr.Data.Beli.Value) or 0 end)
+            if _G._CyborgLastBeli == nil or curBeli > _G._CyborgLastBeli then
+                _G._CyborgLastBeli = curBeli
+                _G._CyborgLastBeliTick = tick()
+            elseif (tick() - (_G._CyborgLastBeliTick or tick()) >= 10) and (tick() - (_G._LastCyborgHopTick or 0) >= 8) then
+                _G._LastCyborgHopTick = tick()
+                _G._CyborgLastBeliTick = tick()
+                pcall(function()
+                    game:GetService("StarterGui"):SetCore("SendNotification", {
+                        Title = "Auto Cyborg V1",
+                        Text = "Đã nhặt hết rương -> Đang Auto Hop tìm Fist of Darkness...",
+                        Duration = 4
+                    })
+                end)
+                pcall(function()
+                    local HttpService = game:GetService("HttpService")
+                    local TeleportService = game:GetService("TeleportService")
+                    local reqFn = request or http_request or (syn and syn.request) or (http and http.request)
+                    local function fetchJson(url)
+                        local body = nil
+                        if type(reqFn) == "function" then
+                            local okR, resR = pcall(reqFn, { Url = url, Method = "GET" })
+                            if okR and type(resR) == "table" and type(resR.Body) == "string" and #resR.Body > 0 then body = resR.Body end
+                        end
+                        if not body then
+                            local okG, resG = pcall(function() return game:HttpGet(url) end)
+                            if okG and type(resG) == "string" and #resG > 0 then body = resG end
+                        end
+                        if not body then return nil end
+                        local okJ, dec = pcall(function() return HttpService:JSONDecode(body) end)
+                        return (okJ and type(dec) == "table") and dec or nil
+                    end
+                    local function doHopJob(jid)
+                        if not jid or jid == "" or tostring(jid) == tostring(game.JobId) then return false end
+                        pcall(function()
+                            local sb = replicated and replicated:FindFirstChild("__ServerBrowser")
+                            if sb then sb:InvokeServer("teleport", tostring(jid)) end
+                        end)
+                        pcall(function() TeleportService:TeleportToPlaceInstance(game.PlaceId, tostring(jid), plr) end)
+                        return true
+                    end
+                    local hopped = false
+                    -- Tier 1: Server 4 Hours (highest Fist of Darkness chance)
+                    local d1 = fetchJson("https://raw.banana-hub.xyz/api/data/recent?name=Server%204%20Hours&limit=30")
+                    if d1 and type(d1.data) == "table" then
+                        for _, row in ipairs(d1.data) do
+                            if type(row) == "table" then
+                                local jid = tostring(row.jobid or row.jobId or "")
+                                local plrs = tonumber(row.Players or row.player_count) or 0
+                                local pid = tonumber(row.placeid or row.placeId) or game.PlaceId
+                                if #jid >= 32 and jid ~= tostring(game.JobId) and plrs < 12 and (pid == game.PlaceId or pid == 4442272183) then
+                                    hopped = doHopJob(jid)
+                                    if hopped then break end
+                                end
+                            end
+                        end
+                    end
+                    -- Tier 2: __ServerBrowser
+                    if not hopped then
+                        local sb = replicated and replicated:FindFirstChild("__ServerBrowser")
+                        if sb then
+                            local okS, res = pcall(function() return sb:InvokeServer(math.random(1, 10)) end)
+                            if okS and type(res) == "table" then
+                                for jid, info in pairs(res) do
+                                    if tostring(jid) ~= tostring(game.JobId) and type(info) == "table" and (tonumber(info.Count) or 0) < 11 then
+                                        hopped = doHopJob(tostring(jid))
+                                        if hopped then break end
+                                    end
+                                end
+                            end
+                        end
+                    end
+                    -- Tier 3: Roblox Public Servers API fallback
+                    if not hopped then
+                        local d3 = fetchJson("https://games.roblox.com/v1/games/" .. tostring(game.PlaceId) .. "/servers/Public?sortOrder=Asc&limit=100")
+                        if d3 and type(d3.data) == "table" then
+                            for _, srv in ipairs(d3.data) do
+                                if type(srv) == "table" and type(srv.id) == "string" and srv.id ~= tostring(game.JobId) and (tonumber(srv.playing) or 0) < (tonumber(srv.maxPlayers) or 12) then
+                                    hopped = doHopJob(srv.id)
+                                    if hopped then break end
+                                end
+                            end
+                        end
+                    end
+                end)
+            end
         end
     end
 end
@@ -70760,50 +70849,81 @@ RaceV4_Fn_8068 = function(__up)
             return
         end
 
-        -- Cursed Captain not in this server -> Auto Hop via live API (raw.banana-hub.xyz/api/data/recent)
-        if tick() - (_G._LastGhoulHopTick or 0) >= 6 then
+        -- Cursed Captain not in this server -> 3-tier Auto Hop (Live Cursed Captain API -> __ServerBrowser -> Roblox Public API)
+        if tick() - (_G._LastGhoulHopTick or 0) >= 5 then
             _G._LastGhoulHopTick = tick()
+            pcall(function()
+                game:GetService("StarterGui"):SetCore("SendNotification", {
+                    Title = "Auto Ghoul V1",
+                    Text = "Đã đủ Ectoplasm (" .. tostring(ecto) .. ") - Đang Hop tìm Cursed Captain...",
+                    Duration = 4
+                })
+            end)
             pcall(function()
                 local HttpService = game:GetService("HttpService")
                 local TeleportService = game:GetService("TeleportService")
-                local url = "https://raw.banana-hub.xyz/api/data/recent?name=Cursed%20Captain&limit=30"
                 local reqFn = request or http_request or (syn and syn.request) or (http and http.request)
-                local body = nil
-                if type(reqFn) == "function" then
-                    local okR, resR = pcall(reqFn, { Url = url, Method = "GET" })
-                    if okR and type(resR) == "table" and type(resR.Body) == "string" then body = resR.Body end
+                local function fetchJson(url)
+                    local body = nil
+                    if type(reqFn) == "function" then
+                        local okR, resR = pcall(reqFn, { Url = url, Method = "GET" })
+                        if okR and type(resR) == "table" and type(resR.Body) == "string" and #resR.Body > 0 then body = resR.Body end
+                    end
+                    if not body then
+                        local okG, resG = pcall(function() return game:HttpGet(url) end)
+                        if okG and type(resG) == "string" and #resG > 0 then body = resG end
+                    end
+                    if not body then return nil end
+                    local okJ, dec = pcall(function() return HttpService:JSONDecode(body) end)
+                    return (okJ and type(dec) == "table") and dec or nil
                 end
-                if not body then
-                    local okG, resG = pcall(function() return game:HttpGet(url) end)
-                    if okG and type(resG) == "string" then body = resG end
+                local function doHopJob(jid)
+                    if not jid or jid == "" or tostring(jid) == tostring(game.JobId) then return false end
+                    pcall(function()
+                        local sb = replicated and replicated:FindFirstChild("__ServerBrowser")
+                        if sb then sb:InvokeServer("teleport", tostring(jid)) end
+                    end)
+                    pcall(function() TeleportService:TeleportToPlaceInstance(game.PlaceId, tostring(jid), plr) end)
+                    return true
                 end
                 local hopped = false
-                if body and #body > 0 then
-                    local okJ, dec = pcall(function() return HttpService:JSONDecode(body) end)
-                    if okJ and type(dec) == "table" and type(dec.data) == "table" then
-                        for _, row in ipairs(dec.data) do
-                            local jid = type(row) == "table" and tostring(row.jobid or row.jobId or "") or ""
-                            local plrs = type(row) == "table" and (tonumber(row.Players or row.player_count) or 0) or 12
-                            local pid = type(row) == "table" and (tonumber(row.placeid or row.placeId) or game.PlaceId) or game.PlaceId
-                            if #jid >= 32 and jid ~= tostring(game.JobId) and plrs < 12 and pid == game.PlaceId then
-                                hopped = true
-                                TeleportService:TeleportToPlaceInstance(pid, jid, plr)
-                                break
+                -- Tier 1: Live Cursed Captain API
+                local d1 = fetchJson("https://raw.banana-hub.xyz/api/data/recent?name=Cursed%20Captain&limit=30")
+                if d1 and type(d1.data) == "table" then
+                    for _, row in ipairs(d1.data) do
+                        if type(row) == "table" then
+                            local jid = tostring(row.jobid or row.jobId or "")
+                            local plrs = tonumber(row.Players or row.player_count) or 0
+                            if #jid >= 32 and jid ~= tostring(game.JobId) and plrs < 12 then
+                                hopped = doHopJob(jid)
+                                if hopped then break end
                             end
                         end
                     end
                 end
+                -- Tier 2: __ServerBrowser
                 if not hopped then
-                    -- Fallback to __ServerBrowser hop if API has no Cursed Captain right now
                     local sb = replicated and replicated:FindFirstChild("__ServerBrowser")
                     if sb then
-                        local res = sb:InvokeServer(math.random(1, 10))
-                        if type(res) == "table" then
+                        local okS, res = pcall(function() return sb:InvokeServer(math.random(1, 10)) end)
+                        if okS and type(res) == "table" then
                             for jid, info in pairs(res) do
                                 if tostring(jid) ~= tostring(game.JobId) and type(info) == "table" and (tonumber(info.Count) or 0) < 11 then
-                                    sb:InvokeServer("teleport", tostring(jid))
-                                    break
+                                    hopped = doHopJob(tostring(jid))
+                                    if hopped then break end
                                 end
+                            end
+                        end
+                    end
+                end
+                -- Tier 3: Roblox Public Servers API fallback
+                if not hopped then
+                    local d3 = fetchJson("https://games.roblox.com/v1/games/" .. tostring(game.PlaceId) .. "/servers/Public?sortOrder=Asc&limit=100")
+                    if d3 and type(d3.data) == "table" then
+                        for _, srv in ipairs(d3.data) do
+                            if type(srv) == "table" and type(srv.id) == "string" and srv.id ~= tostring(game.JobId) and (tonumber(srv.playing) or 0) < (tonumber(srv.maxPlayers) or 12) then
+                                hopped = doHopJob(srv.id)
+                                if hopped then break end
                             end
                         end
                     end
