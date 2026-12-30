@@ -112405,206 +112405,113 @@ end
 
 Util_Fn_9737 = function(__up)
     return function(arg1)
-        local _tfor_fn, _tfor_st, _tfor_var = {}, {}, {}
-        local _C6 = { nil }
-        local v2, v3, v4, v5, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16, r17, r18
-        r7 = workspace.CurrentCamera
-        if r7 then
-            r8 = __up[1][1].Input
-            if r8 then
-                r8 = __up[1][1].Input["Kind"] == "SnowGlobe"
-                if r8 then
-                    r9 = "WorldToViewportPoint"
-                else
-                    r9 = "WorldToScreenPoint"
-                end
-            else
-                r9 = "WorldToScreenPoint"
-            end
-            r10 = r7[r9]
-            r10, r11 = r10(r7, arg1)
-            if r11 then
-                r9 = r10
-                if r10.Z <= 0 then
-                    return
-                elseif r8 then
-                    r8 = tick
-                    r8 = r8()
-                    r7, r8 = r8 + 0.2, r7
-                    while true do
-                        r9 = r8
-                        r9, r10 = r9.WorldToViewportPoint, r9
-                        r9 = r9(r10, arg1)
-                        r10 = vim1
-                        r10, r11 = r10.SendMouseMoveEvent, r10
-                        r12 = r9.X
-                        r13 = r9.Y
-                        r14 = game
-                        r10(r11, r12, r13, r14)
-                        r10 = RunSer.PreRender
-                        r10, r11 = r10.Wait, r10
-                        r10(r11)
-                        r10 = tick
-                        r10 = r10()
-                        if r10 >= r7 then break end
-                    end
-                    r7 = r9
-                    r8 = vim1
-                    r8, r9 = r8.SendMouseMoveEvent, r8
-                    r10 = r7.X
-                    r11 = r7.Y
-                    r12 = game
-                    r8(r9, r10, r11, r12)
-                    r8 = vim1
-                    r8, r9 = r8.SendMouseButtonEvent, r8
-                    r10 = r7.X
-                    r11 = r7.Y
-                    r14 = game
-                    r8(r9, r10, r11, 0, true, r14, 0)
-                    r8 = task.wait
-                    r8(0.05)
-                    r8 = vim1
-                    r8, r9 = r8.SendMouseButtonEvent, r8
-                    r10 = r7.X
-                    r11 = r7.Y
-                    r14 = game
-                    r8(r9, r10, r11, 0, false, r14, 0)
-                    return
-                else
-                    r7 = r9
-                    r8 = vim1
-                    r8, r9 = r8.SendMouseMoveEvent, r8
-                    r10 = r7.X
-                    r11 = r7.Y
-                    r12 = game
-                    r8(r9, r10, r11, r12)
-                    r8 = RunSer.PreRender
-                    r8, r9 = r8.Wait, r8
-                    r8(r9)
-                    r8 = __up[1][1].Input
-                    if r8 then
-                        r8 = __up[1][1].Script["HouseFx"]
-                        r8, r9 = r8.FindFirstChild, r8
-                        r10 = __up[1][1].Input["Kind"]
-                        r8 = r8(r9, r10)
-                        r7, r8 = r8, r7
-                    else
-                        r7, r8 = r8, r7
-                    end
-                    v4 = {}
-                    r13 = Enum.UserInputType["MouseButton1"]
-                    v4.UserInputType = r13
-                    r15 = Enum.KeyCode["Unknown"]
-                    v4.KeyCode = r15
-                    r14 = Vector3.new
-                    r15 = r8.X
-                    r16 = r8.Y
-                    r14 = r14(r15, r16, 0)
-                    v4.Position = r14
-                    r17 = game
-                    r17, r18 = r17.GetService, r17
-                    r15 = ipairs
-                    r16 = getconnections
-                    r17 = r17(r18, "UserInputService")
-                    r17 = r17.InputBegan
-                    r16 = table.pack(r16(r17))
-                    r15, r16, r17 = r15(table.unpack(r16, 1, r16.n))
-                    _tfor_fn[8], _tfor_st[8], _tfor_var[8] = r15, r16, r17
-                    local _pc4 = 12700068
-                    while _pc4 do
-                        if _pc4 == 12700068 then
-                            local _tv1, _tv2 = _tfor_fn[8](_tfor_st[8], _tfor_var[8]); _tfor_var[8] = _tv1
-                            if _tfor_var[8] ~= nil then
-                                v2, v3 = _tv1, _tv2
-                                _pc4 = 12700296
-                            else
-                                break
+        local cam = workspace.CurrentCamera
+        if not cam or typeof(arg1) ~= "Vector3" then return end
+        local state = __up and __up[1] and __up[1][1]
+        local inputInfo = state and state.Input
+        local kind = inputInfo and inputInfo.Kind
+        local isSnowGlobe = (kind == "SnowGlobe")
+        local projMethod = isSnowGlobe and "WorldToViewportPoint" or "WorldToScreenPoint"
+
+        local function dispatchHouseFxInput(posVec, scriptRoot)
+            if type(getconnections) ~= "function" then return end
+            pcall(function()
+                local uis = game:GetService("UserInputService")
+                local conns = getconnections(uis.InputBegan)
+                local mouseEvt = {
+                    UserInputType = Enum.UserInputType.MouseButton1,
+                    KeyCode = Enum.KeyCode.Unknown,
+                    Position = Vector3.new(posVec.X, posVec.Y, 0),
+                }
+                local touchEvt = {
+                    UserInputType = Enum.UserInputType.Touch,
+                    KeyCode = Enum.KeyCode.Unknown,
+                    Position = Vector3.new(posVec.X, posVec.Y, 0),
+                }
+                for _, conn in ipairs(conns) do
+                    local fn = conn and conn.Function
+                    if type(fn) == "function" then
+                        local okEnv, env = pcall(getfenv, fn)
+                        local scr = okEnv and type(env) == "table" and env.script or nil
+                        local match = false
+                        if scriptRoot and typeof(scr) == "Instance" then
+                            match = (scr == scriptRoot) or scr:IsDescendantOf(scriptRoot)
+                        elseif not scriptRoot then
+                            match = false
+                        end
+                        if match then
+                            task.spawn(pcall, fn, mouseEvt, false)
+                            if isSnowGlobe then
+                                task.spawn(pcall, fn, touchEvt, false)
                             end
-                        elseif _pc4 == 12700296 then
-                            v5 = v3.Function
-                            r13 = type
-                            r13 = r13(v5)
-                            r13 = r13 == "function"
-                            if r13 then
-                                _pc4 = 12700106
-                            else
-                                _pc4 = 12700250
-                            end
-                        elseif _pc4 == 12700250 then
-                            r8 = r7
-                            r7 = r13
-                            _pc4 = 12700091
-                        elseif _pc4 == 12700106 then
-                            r13 = getfenv
-                            r13 = r13(v5)
-                            r8 = r7
-                            r7 = r13.script
-                            _pc4 = 12700091
-                        elseif _pc4 == 12700091 then
-                            if r8 then
-                                _pc4 = 12700289
-                            else
-                                _pc4 = 12700270
-                            end
-                        elseif _pc4 == 12700270 then
-                            r9 = r8
-                            _pc4 = 12700233
-                        elseif _pc4 == 12700289 then
-                            r14 = typeof
-                            r14 = r14(r7)
-                            r9 = r14 == "Instance"
-                            _pc4 = 12700233
-                        elseif _pc4 == 12700233 then
-                            if r9 then
-                                _pc4 = 12700197
-                            else
-                                _pc4 = 12700163
-                            end
-                        elseif _pc4 == 12700163 then
-                            r7 = r8
-                            r8 = r9
-                            _pc4 = 12700207
-                        elseif _pc4 == 12700197 then
-                            if r7 == r8 then
-                                _pc4 = 12700135
-                            else
-                                _pc4 = 12700173
-                            end
-                        elseif _pc4 == 12700173 then
-                            r14 = r7
-                            r14, r15 = r14.IsDescendantOf, r14
-                            r14 = r14(r15, r8)
-                            r7 = r8
-                            r8 = r14
-                            _pc4 = 12700207
-                        elseif _pc4 == 12700207 then
-                            if r8 then
-                                _pc4 = 12700143
-                            else
-                                _pc4 = 12700068
-                            end
-                        elseif _pc4 == 12700135 then
-                            r7 = r8
-                            _pc4 = 12700143
-                        elseif _pc4 == 12700143 then
-                            _C6[1] = 346606454
-                            r13 = task.spawn
-                            r14 = Fn_Position_6755({ { v5 }, { v4 }, _C6 })
-                            _C6[1] = bit32.bxor(_C6[1], bit32.bxor(__vm_key_w, 1513086044))
-                            r13(r14)
-                            _pc4 = 12700068
-                        else
-                            break
                         end
                     end
-                    return
                 end
-            else
-                return
+            end)
+        end
+
+        if isSnowGlobe then
+            -- Aim camera directly at the SnowGlobe mark so off-screen targets & mobile shots hit reliably
+            pcall(function()
+                local camPos = cam.CFrame.Position
+                if (arg1 - camPos).Magnitude > 0.5 then
+                    cam.CFrame = CFrame.lookAt(camPos, arg1)
+                end
+            end)
+            pcall(function() RunSer.PreRender:Wait() end)
+            local vp, onScreen = cam[projMethod](cam, arg1)
+            if not onScreen or vp.Z <= 0 then
+                -- Retry aiming once more if camera shifted during PreRender
+                pcall(function()
+                    local camPos = cam.CFrame.Position
+                    if (arg1 - camPos).Magnitude > 0.5 then
+                        cam.CFrame = CFrame.lookAt(camPos, arg1)
+                    end
+                end)
+                pcall(function() RunSer.PreRender:Wait() end)
+                vp, onScreen = cam[projMethod](cam, arg1)
             end
-        else
+            if not vp or vp.Z <= 0 then return end
+            -- Also clamp to viewport bounds so VirtualInputManager never sends negative coordinates on mobile
+            local vs = cam.ViewportSize
+            local x = (vs and vs.X > 0) and math.clamp(vp.X, 4, vs.X - 4) or vp.X
+            local y = (vs and vs.Y > 0) and math.clamp(vp.Y, 4, vs.Y - 4) or vp.Y
+            local targetEnd = tick() + 0.18
+            while tick() < targetEnd do
+                pcall(function()
+                    local np = cam.WorldToViewportPoint(cam, arg1)
+                    if np and np.Z > 0 then
+                        x = (vs and vs.X > 0) and math.clamp(np.X, 4, vs.X - 4) or np.X
+                        y = (vs and vs.Y > 0) and math.clamp(np.Y, 4, vs.Y - 4) or np.Y
+                    end
+                    if vim1 then vim1:SendMouseMoveEvent(x, y, game) end
+                end)
+                pcall(function() RunSer.PreRender:Wait() end)
+            end
+            pcall(function()
+                if vim1 then
+                    vim1:SendMouseMoveEvent(x, y, game)
+                    vim1:SendMouseButtonEvent(x, y, 0, true, game, 0)
+                    task.wait(0.06)
+                    vim1:SendMouseButtonEvent(x, y, 0, false, game, 0)
+                end
+            end)
+            local houseFx = state and state.Script and state.Script:FindFirstChild("HouseFx")
+            local targetScript = houseFx and kind and houseFx:FindFirstChild(kind) or nil
+            dispatchHouseFxInput(Vector3.new(x, y, 0), targetScript)
             return
         end
+
+        local vp, onScreen = cam[projMethod](cam, arg1)
+        if not onScreen or vp.Z <= 0 then return end
+        pcall(function()
+            if vim1 then vim1:SendMouseMoveEvent(vp.X, vp.Y, game) end
+        end)
+        pcall(function() RunSer.PreRender:Wait() end)
+        local houseFx = state and state.Script and state.Script:FindFirstChild("HouseFx")
+        local targetScript = houseFx and kind and houseFx:FindFirstChild(kind) or nil
+        dispatchHouseFxInput(vp, targetScript)
+        return
     end
 end
 
