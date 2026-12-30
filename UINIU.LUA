@@ -901,17 +901,7 @@ function Library:CreateWindow(o)
 									table.sort(ks)
 									add("SG_Sub_" .. mName .. ": " .. table.concat(ks, ", "))
 								end
-								if (mName == "Cannon" or mName == "Shot") and type(decompile) == "function" then
-									local okD, src = pcall(decompile, modInst)
-									if okD and type(src) == "string" then
-										add("=== DECOMPILE " .. mName .. " (" .. #src .. " bytes) ===")
-										local ln = 0
-										for line in src:gmatch("[^\n]+") do
-											ln = ln + 1
-											if ln <= 70 then add(line) end
-										end
-									end
-								end
+
 							end
 						end
 					end)

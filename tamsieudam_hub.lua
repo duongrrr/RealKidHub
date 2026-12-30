@@ -33586,7 +33586,7 @@ SeaEvent_Fn_1800 = function(__up)
                             r32 = tick
                             r32 = r32()
                             v21 = r32
-                            if _G.FarmM1FruitSea or _G.FarmM1MeleeSea then
+                            if _G.FarmM1FruitSea then
                                 _pc4 = 21402975
                             else
                                 _pc4 = 21402995
@@ -33630,7 +33630,7 @@ SeaEvent_Fn_1800 = function(__up)
                             r35 = AitSeaSkill_Custom.Position
                             r34 = r34(r35)
                             r32.Mousepos = r34
-                            if not _G.FarmM1MeleeSea then __up[5][1]() end
+                            __up[5][1]()
                             _pc4 = 21403011
                         elseif _pc4 == 21402975 then
                             if v21 - r26 >= 0.5 then
@@ -33642,7 +33642,7 @@ SeaEvent_Fn_1800 = function(__up)
                             r31 = _tp
                             r32 = v6.Engine["CFrame"]
                             r33 = CFrame.new
-                            if _G.FarmM1FruitSea or _G.FarmM1MeleeSea then
+                            if _G.FarmM1FruitSea then
                                 _pc4 = 21403077
                             else
                                 _pc4 = 21403025
@@ -33657,7 +33657,7 @@ SeaEvent_Fn_1800 = function(__up)
                             r26 = r31
                             r27 = r32
                             r28 = r33
-                            r29 = (_G.FarmM1MeleeSea and -12) or -30
+                            r29 = -30
                             _pc4 = 21403124
                         elseif _pc4 == 21403124 then
                             r35 = r28(0, r29, -15)
@@ -33695,7 +33695,7 @@ SeaEvent_Fn_1800 = function(__up)
                             r35 = AitSeaSkill_Custom.Position
                             r34 = r34(r35)
                             r32.Mousepos = r34
-                            if not _G.FarmM1MeleeSea then __up[5][1]("Gun") end
+                            __up[5][1]("Gun")
                             _pc4 = 21403011
                         elseif _pc4 == 21403011 then
                             r32 = _G.FishBoat
@@ -33815,13 +33815,13 @@ SeaEvent_Fn_1800 = function(__up)
                                 r40 = AitSeaSkill_Custom.Position
                                 r39 = r39(r40)
                                 r37.Mousepos = r39
-                                if not _G.FarmM1MeleeSea then __up[5][1]() end
+                                __up[5][1]()
                                 _pc4 = 12702436
                             elseif _pc4 == 12701933 then
                                 r26 = r36
                                 r37 = v8.Engine["CFrame"]
                                 r38 = CFrame.new
-                                r38 = r38(0, (_G.FarmM1MeleeSea and -12) or 150, 0)
+                                r38 = r38(0, 150, 0)
                                 r37 = r37 * r38
                                 r27 = r37
                                 if r37 then
@@ -33845,7 +33845,7 @@ SeaEvent_Fn_1800 = function(__up)
                                 r36 = _tp
                                 r37 = v8.Engine["CFrame"]
                                 r38 = CFrame.new
-                                r38 = r38(0, (_G.FarmM1MeleeSea and -12) or 150, -15)
+                                r38 = r38(0, 150, -15)
                                 r36(r37 * r38)
                                 r26 = v22
                                 _pc4 = 12701998
@@ -33877,7 +33877,7 @@ SeaEvent_Fn_1800 = function(__up)
                                 r40 = AitSeaSkill_Custom.Position
                                 r39 = r39(r40)
                                 r37.Mousepos = r39
-                                if not _G.FarmM1MeleeSea then __up[5][1]("Gun") end
+                                __up[5][1]("Gun")
                                 _pc4 = 12702436
                             elseif _pc4 == 12702057 then
                                 if r27 then
@@ -82902,9 +82902,35 @@ local function _hasLiveSeaBeast()
     return false
 end
 
+local function _hasLiveEnemyBoat()
+    local boats = workspace and workspace:FindFirstChild("Boats")
+    if not boats then return false end
+    local lp = plr or game:GetService("Players").LocalPlayer
+    for _, b in ipairs(boats:GetChildren()) do
+        local eng = b:FindFirstChild("Engine")
+        local hp = b:FindFirstChild("Health")
+        local owner = b:FindFirstChild("Owner")
+        local isMine = lp and owner and (owner.Value == lp or owner.Value == lp.Name or tostring(owner.Value) == lp.Name)
+        if eng and not isMine and (not hp or (tonumber(hp.Value) or 0) > 0) then
+            local ln = string.lower(tostring(b.Name or ""))
+            if ln:find("piratebrigade", 1, true) or ln:find("pirategrandbrigade", 1, true) or ln:find("fishboat", 1, true) or ln:find("ghostship", 1, true) or ln:find("hauntedship", 1, true) or b:FindFirstChild("VehicleSeat") == nil then
+                return true
+            end
+        end
+    end
+    return false
+end
+
 local function _isSeaM1MeleeActive()
     if not _G.FarmM1MeleeSea then return false end
-    if _G.SeaBeast1 or _G.TerrorShark or _G.FishBoat or _G.PGB or _G.Leviathan1 or _G.IsAutoFarmingSeaEvent then
+    -- Enemy boats / Ghost Ships DO NOT take Melee M1 damage in Blox Fruits: allow skills when fighting boats!
+    if (_G.FishBoat or _G.PGB) and not (_G.SeaBeast1 or _G.TerrorShark or _G.Leviathan1) then
+        return false
+    end
+    if _G.IsAutoFarmingSeaEvent and _hasLiveEnemyBoat() and not (_G.SeaBeast1 or _G.TerrorShark or _G.Leviathan1 or _hasLiveSeaBeast()) then
+        return false
+    end
+    if _G.SeaBeast1 or _G.TerrorShark or _G.Leviathan1 or _G.IsAutoFarmingSeaEvent then
         return true
     end
     if _G.AutoTrialRace and _hasLiveSeaBeast() then
@@ -112674,36 +112700,48 @@ Util_Fn_9737 = function(__up)
                 pcall(function() RunSer.PreRender:Wait() end)
             end
 
-            -- 1. Dispatch synthetic MouseButton1 + Touch Begin/End + TouchTap directly to HouseFx.SnowGlobe
-            dispatchHouseFxInput(Vector3.new(vx, vy, 0), targetScript, houseFx, true)
+            -- Exact fix from decompiled HouseFx.SnowGlobe.Cannon.listen:
+            -- On Touch, Cannon computes Cursor = input.Position + GuiService:GetGuiInset()
+            -- and Shot.aim calls Camera:ViewportPointToRay(Cursor.X, Cursor.Y).
+            -- So Touch MUST send screen coords (sx, sy = vp - guiInset) so Cursor == vp!
+            local touchX = vx - (guiInset.X or 0)
+            local touchY = vy - (guiInset.Y or 0)
+            if vs and vs.X > 0 then
+                touchX = math.clamp(touchX, 2, vs.X - 2)
+                touchY = math.clamp(touchY, 2, vs.Y - 2)
+            end
 
-            -- 2. Send real VirtualInputManager Mouse + Touch events (with viewport coords, and screen coords if inset differs)
+            -- 1. Move mouse cursor to exact viewport coords (vx, vy) for MouseButton1 / ButtonR2
             pcall(function()
                 if vim1 then
                     vim1:SendMouseMoveEvent(vx, vy, game)
+                end
+            end)
+
+            -- 2. Send real Touch event at SCREEN coords (touchX, touchY) so +GuiInset lands EXACTLY on vp!
+            pcall(function()
+                if vim1 then
+                    if type(vim1.SendTouchEvent) == "function" then
+                        pcall(function() vim1:SendTouchEvent(9, 0, touchX, touchY) end)
+                        task.wait(0.04)
+                        pcall(function() vim1:SendTouchEvent(9, 2, touchX, touchY) end)
+                    end
+                    -- Also send MouseButton1 at viewport coords & ButtonR2 (fires without altering Cursor)
+                    vim1:SendMouseMoveEvent(vx, vy, game)
                     vim1:SendMouseButtonEvent(vx, vy, 0, true, game, 0)
-                    if type(vim1.SendTouchEvent) == "function" then
-                        pcall(function() vim1:SendTouchEvent(9, 0, vx, vy) end)
+                    if Enum.KeyCode and Enum.KeyCode.ButtonR2 then
+                        pcall(function() vim1:SendKeyEvent(true, Enum.KeyCode.ButtonR2, false, game) end)
                     end
-                    task.wait(0.05)
+                    task.wait(0.04)
                     vim1:SendMouseButtonEvent(vx, vy, 0, false, game, 0)
-                    if type(vim1.SendTouchEvent) == "function" then
-                        pcall(function() vim1:SendTouchEvent(9, 2, vx, vy) end)
-                    end
-                    if math.abs(sy - vy) >= 8 then
-                        vim1:SendMouseMoveEvent(sx, sy, game)
-                        vim1:SendMouseButtonEvent(sx, sy, 0, true, game, 1)
-                        if type(vim1.SendTouchEvent) == "function" then
-                            pcall(function() vim1:SendTouchEvent(10, 0, sx, sy) end)
-                        end
-                        task.wait(0.05)
-                        vim1:SendMouseButtonEvent(sx, sy, 0, false, game, 1)
-                        if type(vim1.SendTouchEvent) == "function" then
-                            pcall(function() vim1:SendTouchEvent(10, 2, sx, sy) end)
-                        end
+                    if Enum.KeyCode and Enum.KeyCode.ButtonR2 then
+                        pcall(function() vim1:SendKeyEvent(false, Enum.KeyCode.ButtonR2, false, game) end)
                     end
                 end
             end)
+
+            -- 3. Also dispatch synthetic Touch Begin/End at screen coords (touchX, touchY)
+            dispatchHouseFxInput(Vector3.new(touchX, touchY, 0), targetScript, houseFx, true)
             -- 2b. Also trigger ClickDetector / ProximityPrompt on the mark part nearest arg1 if present
             pcall(function()
                 local map = workspace:FindFirstChild("Map")
@@ -116891,21 +116929,7 @@ Hub_Main = function(__up)
                         end
                     end
 
-                    local boats = workspace:FindFirstChild("Boats")
-                    if boats then
-                        local lp = plr or game:GetService("Players").LocalPlayer
-                        for _, b in ipairs(boats:GetChildren()) do
-                            local eng = b:FindFirstChild("Engine")
-                            local hp = b:FindFirstChild("Health")
-                            local owner = b:FindFirstChild("Owner")
-                            local isMine = lp and owner and (owner.Value == lp or owner.Value == lp.Name or tostring(owner.Value) == lp.Name)
-                            if eng and not isMine and (not hp or (tonumber(hp.Value) or 0) > 0) then
-                                if isEnemyBoatName(b.Name) or (b:FindFirstChild("VehicleSeat") == nil and (tonumber(hp and hp.Value) or 0) > 0) then
-                                    consider(b, eng, "boat")
-                                end
-                            end
-                        end
-                    end
+                    -- Skip enemy/ghost boats: they do not take Melee M1 damage in Blox Fruits (handled by skills loop instead).
 
                     return bestModel, bestPart, bestKind, bestDist
                 end
@@ -116953,15 +116977,28 @@ Hub_Main = function(__up)
                     loopDelay = 0.25
                     local handledSeaMelee = false
                     -- 0. Dedicated Sea Event M1 Melee Engine (Arceus X safe, no __namecall)
-                    if _G.FarmM1MeleeSea then
+                    if _G.FarmM1MeleeSea and not (_G.FishBoat or _G.PGB) then
                         pcall(function()
-                            local seaActive = _G.SeaBeast1 or _G.TerrorShark or _G.FishBoat or _G.PGB or _G.Leviathan1 or _G.IsAutoFarmingSeaEvent or (_G.AutoTrialRace and workspace:FindFirstChild("SeaBeasts") ~= nil and #workspace.SeaBeasts:GetChildren() > 0)
+                            local seaActive = _G.SeaBeast1 or _G.TerrorShark or _G.Leviathan1 or _G.IsAutoFarmingSeaEvent or (_G.AutoTrialRace and workspace:FindFirstChild("SeaBeasts") ~= nil and #workspace.SeaBeasts:GetChildren() > 0)
                             local lp = plr or game:GetService("Players").LocalPlayer
                             local char = lp and lp.Character
                             local hrp = char and char:FindFirstChild("HumanoidRootPart")
                             local hum = char and char:FindFirstChildOfClass("Humanoid")
                             if not (hrp and hum and hum.Health > 0) then return end
                             if hum.SeatPart then return end
+                            -- Also skip if actively driving a boat in v31 (BoatController.getDrivenBoat)
+                            local isDriving = false
+                            pcall(function()
+                                local cFolder = replicated and replicated:FindFirstChild("Controllers")
+                                local bcMod = cFolder and cFolder:FindFirstChild("BoatController")
+                                if bcMod then
+                                    local okB, bc = pcall(require, bcMod)
+                                    if okB and bc and type(bc.getDrivenBoat) == "function" and bc.getDrivenBoat() then
+                                        isDriving = true
+                                    end
+                                end
+                            end)
+                            if isDriving then return end
                             local maxRange = seaActive and 350 or 150
                             local targetModel, targetPart, targetKind, dist = findSeaMeleeTarget(hrp, seaActive, maxRange)
                             if not (targetModel and targetPart) then return end
@@ -116999,7 +117036,7 @@ Hub_Main = function(__up)
                     -- 1. Safe Aim + Gun M1 + Skill cast for Sea Event & Mastery Gun/Fruit on Arceus X
                     if not handledSeaMelee then pcall(function()
                         local seaActive = _G.SeaBeast1 or _G.TerrorShark or _G.FishBoat or _G.PGB or _G.Leviathan1 or _G.IsAutoFarmingSeaEvent
-                        if _G.FarmM1MeleeSea and (seaActive or (_G.AutoTrialRace and workspace:FindFirstChild("SeaBeasts") ~= nil and #workspace.SeaBeasts:GetChildren() > 0)) then return end
+                        if _G.FarmM1MeleeSea and not (_G.FishBoat or _G.PGB) and (seaActive or (_G.AutoTrialRace and workspace:FindFirstChild("SeaBeasts") ~= nil and #workspace.SeaBeasts:GetChildren() > 0)) then return end
                         local masActive = (_G.AutoFarmGeneral or _G.Level or _G.Auto_Cake_Prince or _G.AutoFarm_Bone or _G.AutoFarmNear) and (_G.FarmMastery_G or _G.FarmMastery_Dev)
                         if not (seaActive or masActive) then return end
                         local env = (getgenv and getgenv()) or _G
@@ -122257,7 +122294,7 @@ Hub_Main = function(__up)
         pcall(function()
             local _, meleeSeaCfg = _R[501](52379004, "Toggle", {
                 Text = "Farm M1 Melee Only",
-                Description = "Mặc định đánh toàn bộ Sea (Sea Event, Leviathan, Trial V4 Tộc Cá) bằng M1 Melee thay vì dùng chiêu",
+                Description = "Mặc định đánh quái biển/Sea Beast/Leviathan/Trial V4 Tộc Cá bằng M1 Melee (thuyền ma/FishBoat tự dùng chiêu)",
                 Default = true,
                 Flag = "farm_m1_melee_sea",
                 Callback = function(v)
