@@ -55607,13 +55607,19 @@ RaceV4_Fn_2840 = function(__up)
                         local okJ, dec = pcall(function() return HttpService:JSONDecode(body) end)
                         return (okJ and type(dec) == "table") and dec or nil
                     end
+                    _G._TriedHopJobs = _G._TriedHopJobs or {}
+                    _G._TriedHopJobs[tostring(game.JobId or "")] = true
                     local function doHopJob(jid)
-                        if not jid or jid == "" or tostring(jid) == tostring(game.JobId) then return false end
-                        pcall(function()
-                            local sb = replicated and replicated:FindFirstChild("__ServerBrowser")
-                            if sb then sb:InvokeServer("teleport", tostring(jid)) end
-                        end)
-                        pcall(function() TeleportService:TeleportToPlaceInstance(game.PlaceId, tostring(jid), plr) end)
+                        local s = tostring(jid or "")
+                        if #s < 16 or _G._TriedHopJobs[s] then return false end
+                        _G._TriedHopJobs[s] = true
+                        local sb = replicated and replicated:FindFirstChild("__ServerBrowser")
+                        if sb then
+                            -- Use server-side __ServerBrowser teleport ONLY (prevents Roblox Error 773 on Sea 2/3 subplaces!)
+                            pcall(function() sb:InvokeServer("teleport", s) end)
+                            return true
+                        end
+                        pcall(function() TeleportService:TeleportToPlaceInstance(game.PlaceId, s, plr) end)
                         return true
                     end
                     local hopped = false
@@ -70877,13 +70883,19 @@ RaceV4_Fn_8068 = function(__up)
                     local okJ, dec = pcall(function() return HttpService:JSONDecode(body) end)
                     return (okJ and type(dec) == "table") and dec or nil
                 end
+                _G._TriedHopJobs = _G._TriedHopJobs or {}
+                _G._TriedHopJobs[tostring(game.JobId or "")] = true
                 local function doHopJob(jid)
-                    if not jid or jid == "" or tostring(jid) == tostring(game.JobId) then return false end
-                    pcall(function()
-                        local sb = replicated and replicated:FindFirstChild("__ServerBrowser")
-                        if sb then sb:InvokeServer("teleport", tostring(jid)) end
-                    end)
-                    pcall(function() TeleportService:TeleportToPlaceInstance(game.PlaceId, tostring(jid), plr) end)
+                    local s = tostring(jid or "")
+                    if #s < 16 or _G._TriedHopJobs[s] then return false end
+                    _G._TriedHopJobs[s] = true
+                    local sb = replicated and replicated:FindFirstChild("__ServerBrowser")
+                    if sb then
+                        -- Use server-side __ServerBrowser teleport ONLY (prevents Roblox Error 773 on Sea 2/3 subplaces!)
+                        pcall(function() sb:InvokeServer("teleport", s) end)
+                        return true
+                    end
+                    pcall(function() TeleportService:TeleportToPlaceInstance(game.PlaceId, s, plr) end)
                     return true
                 end
                 local hopped = false
