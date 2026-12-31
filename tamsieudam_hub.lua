@@ -70848,8 +70848,31 @@ RaceV4_Fn_8068 = function(__up)
 
         if boss then
             enterCursedShip()
+            -- If boss is still only in ReplicatedStorage (not streamed into Enemies yet), fly to Cursed Ship bridge first
+            if boss.Parent == replicated and type(_tp) == "function" then
+                pcall(_tp, CFrame.new(916.928589, 181.092773, 33422))
+                task.wait(0.5)
+                local ens = workspace:FindFirstChild("Enemies")
+                local streamed = ens and ens:FindFirstChild("Cursed Captain")
+                if streamed then boss = streamed end
+            end
+            if tick() - (_G._LastGhoulBossNotif or 0) >= 8 then
+                _G._LastGhoulBossNotif = tick()
+                pcall(function()
+                    game:GetService("StarterGui"):SetCore("SendNotification", {
+                        Title = "Auto Ghoul V1",
+                        Text = "Đã thấy Cursed Captain -> Đang bay ra đánh!",
+                        Duration = 4
+                    })
+                end)
+            end
             if __up[3][1] and type(__up[3][1].Kill) == "function" then
-                __up[3][1].Kill(boss, _G.AutoGhoul, nil, nil, function() return not _G.AutoGhoul end)
+                -- 5th arg to .Kill is the moveFn(targetCFrame), NOT a stop condition!
+                __up[3][1].Kill(boss, _G.AutoGhoul, nil, nil, function(cf)
+                    if _G.AutoGhoul and type(_tp) == "function" then
+                        _tp(cf)
+                    end
+                end)
             end
             return
         end
