@@ -118538,6 +118538,27 @@ Hub_Main = function(__up)
             })
             pvpTab:Toggle(tpPlayerCfg)
 
+            pcall(function()
+                pvpTab:Button({
+                    Name = "Chạy Auto Bounty (Full Combo + Auto Hop)",
+                    Desc = "Khởi chạy module Auto Bounty săn người chơi tự động (đã gỡ key, hỗ trợ Hop server)",
+                    Callback = function()
+                        task.spawn(function()
+                            pcall(function()
+                                if _R[98] and _R[98].Notify then
+                                    _R[98]:Notify({ Title = "Auto Bounty", Text = "Đang tải module Auto Bounty...", Duration = 3 })
+                                end
+                            end)
+                            getgenv().LoadScript = nil
+                            local ok, err = pcall(function()
+                                loadstring(game:HttpGet("https://raw.githubusercontent.com/duongrrr/RealKidHub/refs/heads/main/auto_bounty.lua?v=" .. tostring(math.floor(tick()))))()
+                            end)
+                            if not ok then warn("[Auto Bounty] " .. tostring(err)) end
+                        end)
+                    end,
+                })
+            end)
+
             local _, autoPvpKenCfg = _R[501](52379004, "Toggle", {
                 Text = "Auto Bật PvP + Ken + Race V3",
                 Description = "Tự bật PvP, giữ Haki Quan Sát (Ken) và tự bật kỹ năng Race V3 khi mất máu",
@@ -119797,6 +119818,26 @@ Hub_Main = function(__up)
         _R[512], _R[513] = _R[512].AddParagraph, _R[512]
         _R[514] = { Title = "Check Fruit", Text = "Đang kiểm tra..." }
         _R[512] = _R[512](_R[513], _R[514])
+        pcall(function()
+            _R[506]:Button({
+                Name = "Chạy Auto Farm Fruit (Săn Trái + Cất + Hop)",
+                Desc = "Khởi chạy module Auto Farm Fruit tìm trái rơi, tự cất kho & tự Hop server (đã gỡ key)",
+                Callback = function()
+                    task.spawn(function()
+                        pcall(function()
+                            if _R[98] and _R[98].Notify then
+                                _R[98]:Notify({ Title = "Auto Farm Fruit", Text = "Đang tải module Auto Farm Fruit...", Duration = 3 })
+                            end
+                        end)
+                        getgenv().__BF_FRUIT_LOADED = nil
+                        local ok, err = pcall(function()
+                            loadstring(game:HttpGet("https://raw.githubusercontent.com/duongrrr/RealKidHub/refs/heads/main/farm_fruit.lua?v=" .. tostring(math.floor(tick()))))()
+                        end)
+                        if not ok then warn("[Auto Farm Fruit] " .. tostring(err)) end
+                    end)
+                end,
+            })
+        end)
         _R[355] = _R[512]
         _R[512] = task.spawn
         _R[513] = Util_Fn_6102({ { _R[100] }, { _R[355] } })
