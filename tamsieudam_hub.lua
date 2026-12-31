@@ -55613,14 +55613,13 @@ RaceV4_Fn_2840 = function(__up)
                         local s = tostring(jid or "")
                         if #s < 16 or _G._TriedHopJobs[s] then return false end
                         _G._TriedHopJobs[s] = true
-                        local sb = replicated and replicated:FindFirstChild("__ServerBrowser")
+                        local rs = game:GetService("ReplicatedStorage")
+                        local sb = rs:FindFirstChild("__ServerBrowser") or rs:WaitForChild("__ServerBrowser", 3)
                         if sb then
-                            -- Use server-side __ServerBrowser teleport ONLY (prevents Roblox Error 773 on Sea 2/3 subplaces!)
                             pcall(function() sb:InvokeServer("teleport", s) end)
                             return true
                         end
-                        pcall(function() TeleportService:TeleportToPlaceInstance(game.PlaceId, s, plr) end)
-                        return true
+                        return false
                     end
                     local hopped = false
                     -- Tier 1: Server 4 Hours (highest Fist of Darkness chance)
@@ -70889,14 +70888,13 @@ RaceV4_Fn_8068 = function(__up)
                     local s = tostring(jid or "")
                     if #s < 16 or _G._TriedHopJobs[s] then return false end
                     _G._TriedHopJobs[s] = true
-                    local sb = replicated and replicated:FindFirstChild("__ServerBrowser")
+                    local rs = game:GetService("ReplicatedStorage")
+                    local sb = rs:FindFirstChild("__ServerBrowser") or rs:WaitForChild("__ServerBrowser", 3)
                     if sb then
-                        -- Use server-side __ServerBrowser teleport ONLY (prevents Roblox Error 773 on Sea 2/3 subplaces!)
                         pcall(function() sb:InvokeServer("teleport", s) end)
                         return true
                     end
-                    pcall(function() TeleportService:TeleportToPlaceInstance(game.PlaceId, s, plr) end)
-                    return true
+                    return false
                 end
                 local hopped = false
                 -- Tier 1: Live Cursed Captain API
@@ -70906,7 +70904,8 @@ RaceV4_Fn_8068 = function(__up)
                         if type(row) == "table" then
                             local jid = tostring(row.jobid or row.jobId or "")
                             local plrs = tonumber(row.Players or row.player_count) or 0
-                            if #jid >= 32 and jid ~= tostring(game.JobId) and plrs < 12 then
+                            local pid = tonumber(row.placeid or row.placeId)
+                            if #jid >= 32 and jid ~= tostring(game.JobId) and plrs < 12 and (not pid or pid == game.PlaceId) then
                                 hopped = doHopJob(jid)
                                 if hopped then break end
                             end
@@ -115652,6 +115651,12 @@ Hub_Main = function(__up)
                 local targetPlace = tonumber(placeIdOverride) or game.PlaceId
                 setHopStatus("Đang vào server (" .. tostring(label or "Hop") .. "): " .. tostring(jobId):sub(1, 8) .. "...")
                 local lp = plr or game:GetService("Players").LocalPlayer
+                local rs = game:GetService("ReplicatedStorage")
+                local sb = rs:FindFirstChild("__ServerBrowser")
+                if sb and targetPlace == game.PlaceId then
+                    local ok = pcall(function() sb:InvokeServer("teleport", tostring(jobId)) end)
+                    return ok
+                end
                 local ok = pcall(function()
                     TeleportService:TeleportToPlaceInstance(targetPlace, tostring(jobId), lp)
                 end)
