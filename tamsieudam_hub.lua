@@ -85029,7 +85029,16 @@ ServerHop_Fn_6271 = function(__up)
     return function()
         local uiLib = __up[1][1]
         local tabObj = __up[5][1]
-        local rawTarget = tostring(__up[4][1] or "")
+        local rawInput = __up[4][1]
+        local rawTargets = {}
+        if type(rawInput) == "table" then
+            for _, t in ipairs(rawInput) do
+                if type(t) == "string" and t ~= "" then table.insert(rawTargets, t) end
+            end
+        elseif type(rawInput) == "string" and rawInput ~= "" then
+            table.insert(rawTargets, rawInput)
+        end
+        local rawTarget = (#rawTargets > 0) and rawTargets[1] or "Server"
         pcall(function()
             if uiLib and type(uiLib.Notify) == "function" then
                 uiLib:Notify({
@@ -85076,7 +85085,17 @@ ServerHop_Fn_6271 = function(__up)
             ["Raid Castle"] = { "Raid Castle" },
             ["Castle Raid"] = { "Raid Castle" },
         }
-        local queries = queryMap[rawTarget] or { rawTarget }
+        local queries, qSeen = {}, {}
+        for _, rt in ipairs(rawTargets) do
+            local mapped = queryMap[rt] or { rt }
+            for _, q in ipairs(mapped) do
+                if not qSeen[q] then
+                    qSeen[q] = true
+                    table.insert(queries, q)
+                end
+            end
+        end
+        if #queries == 0 then queries = { rawTarget } end
         local reqFn = request or http_request or (syn and syn.request) or (fluxus and fluxus.request) or (http and http.request)
         local function fetchJson(url)
             local body = nil
