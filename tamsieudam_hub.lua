@@ -19585,7 +19585,7 @@ Plain_PvP_AutoRaceV3Stalker = function(__up)
         local U = __up[5][1]
         local g = __up[7][1]
         local S=_G.Auto_RaceV3
-        if(not S or plr.Character~=k)or not b.Alive(k)or plr:GetAttribute("PvpDisabled")==true or P:GetAttribute("PvpDisabled")==true or not P.Parent then
+        if(not S or plr.Character~=k)or not b.Alive(k)or plr:GetAttribute("PvpDisabled")==true or P:GetAttribute("PvpDisabled")==true or (_G._IsPlayerInSafeZone and _G._IsPlayerInSafeZone(P)) or not P.Parent then
             __up[8][1]:Disconnect()
             return
         elseif u.Parent then
@@ -52776,11 +52776,64 @@ RaceV4_Fn_10328 = function(arg1)
     return r2
 end
 
+_G._IsPlayerInSafeZone = function(target)
+    if not target then return true end
+    local okA, pvpOff = pcall(function()
+        return target:GetAttribute("PvpDisabled") == true
+            or target:GetAttribute("InSafeZone") == true
+            or target:GetAttribute("SafeZone") == true
+    end)
+    if okA and pvpOff then return true end
+    local ch = target.Character
+    if not ch then return true end
+    if ch:FindFirstChildOfClass("ForceField") then return true end
+    local okCA, chSafe = pcall(function()
+        return ch:GetAttribute("InSafeZone") == true or ch:GetAttribute("SafeZone") == true
+    end)
+    if okCA and chSafe then return true end
+    local hrp = ch:FindFirstChild("HumanoidRootPart")
+    if not hrp then return true end
+    local pos = hrp.Position
+    -- Check Blox Fruits actual SafeZones volumes
+    local inVol = false
+    pcall(function()
+        local wo = workspace:FindFirstChild("_WorldOrigin")
+        local szs = wo and wo:FindFirstChild("SafeZones")
+        if szs then
+            for _, sz in ipairs(szs:GetChildren()) do
+                if sz:IsA("BasePart") then
+                    local rel = sz.CFrame:PointToObjectSpace(pos)
+                    local half = sz.Size * 0.5
+                    if math.abs(rel.X) <= half.X + 8 and math.abs(rel.Y) <= half.Y + 8 and math.abs(rel.Z) <= half.Z + 8 then
+                        inVol = true
+                        break
+                    end
+                end
+            end
+        end
+    end)
+    if inVol then return true end
+    -- Fallback known Safe Zone centers (in case _WorldOrigin was wiped by Max Potato)
+    local knownZones = {
+        { Vector3.new(-380, 73, 297), 145 },      -- Sea 2 Cafe
+        { Vector3.new(-12550, 337, -7475), 185 }, -- Sea 3 Mansion
+        { Vector3.new(-5075, 314, -3150), 185 },  -- Sea 3 Castle on the Sea
+    }
+    for _, z in ipairs(knownZones) do
+        if (pos - z[1]).Magnitude <= z[2] then
+            return true
+        end
+    end
+    return false
+end
+
 RaceV4_Fn_10531 = function(__up)
     return function(arg1)
         local r2, r3, r4
         if arg1 then
             if arg1 == plr then
+                return false
+            elseif _G._IsPlayerInSafeZone and _G._IsPlayerInSafeZone(arg1) then
                 return false
             elseif __up[1][1][arg1.UserId] then
                 return false
@@ -73116,7 +73169,7 @@ RaceV4_Fn_9271 = function(__up)
                             r10 = v1
                             r10, r11 = r10.GetAttribute, r10
                             r10 = r10(r11, "PvpDisabled")
-                            if r10 == true then
+                            if r10 == true or (_G._IsPlayerInSafeZone and _G._IsPlayerInSafeZone(v1)) then
                                 break
                             else
                                 _pc4 = 22800307
@@ -118349,6 +118402,7 @@ Hub_Main = function(__up)
                 local hum = ch and ch:FindFirstChildOfClass("Humanoid")
                 local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
                 if not (hum and hrp and hum.Health > 0) then return false end
+                if _G._IsPlayerInSafeZone and _G._IsPlayerInSafeZone(target) then return false end
                 return true
             end
 
