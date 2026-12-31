@@ -55676,7 +55676,7 @@ RaceV4_Fn_2840 = function(__up)
                     end
                     local hopped = false
                     -- Tier 1: Server 4 Hours (highest Fist of Darkness chance)
-                    local d1 = fetchJson("https://raw.banana-hub.xyz/api/data/recent?name=Server%204%20Hours&limit=30")
+                    local d1 = fetchJson("https://raw.banana-hub.xyz/api/data/recent?name=Near4Hours&limit=30")
                     if d1 and type(d1.data) == "table" then
                         for _, row in ipairs(d1.data) do
                             if type(row) == "table" then
@@ -85069,6 +85069,12 @@ ServerHop_Fn_6271 = function(__up)
             ["Cursed Captain"] = { "Cursed Captain" },
             ["Haki Colors"] = { "Pure Red", "Snow White", "Winter Sky" },
             ["Legendary Swords"] = { "Shizu", "Oroshi", "Saishi" },
+            ["Server 4 Hours"] = { "Near4Hours" },
+            ["4 Hours"] = { "Near4Hours" },
+            ["Near4Hours"] = { "Near4Hours" },
+            ["Pirate Raid"] = { "Raid Castle" },
+            ["Raid Castle"] = { "Raid Castle" },
+            ["Castle Raid"] = { "Raid Castle" },
         }
         local queries = queryMap[rawTarget] or { rawTarget }
         local reqFn = request or http_request or (syn and syn.request) or (fluxus and fluxus.request) or (http and http.request)
@@ -85112,12 +85118,42 @@ ServerHop_Fn_6271 = function(__up)
             end
         end
 
+        -- Fallback to live __ServerBrowser servers if Live API has 0 entries (e.g., Berries / Fruits / Elite Hunter)
+        local isFallback = false
+        if #servers == 0 then
+            pcall(function()
+                local rs = game:GetService("ReplicatedStorage")
+                local sb = rs:FindFirstChild("__ServerBrowser")
+                if sb then
+                    local okS, res = pcall(function() return sb:InvokeServer(math.random(1, 6)) end)
+                    if okS and type(res) == "table" then
+                        for jid, info in pairs(res) do
+                            local s = tostring(jid or "")
+                            if #s >= 16 and s ~= tostring(game.JobId) and type(info) == "table" and not seen[s] then
+                                local plrs = tonumber(info.Count) or 0
+                                if plrs < 11 then
+                                    seen[s] = true
+                                    isFallback = true
+                                    table.insert(servers, {
+                                        jobId = s,
+                                        placeId = game.PlaceId,
+                                        players = plrs,
+                                        name = rawTarget .. " (Server Mới)",
+                                    })
+                                end
+                            end
+                        end
+                    end
+                end
+            end)
+        end
+
         if #servers == 0 then
             pcall(function()
                 if uiLib and type(uiLib.Notify) == "function" then
                     uiLib:Notify({
                         Title = "Trống",
-                        Content = "Hiện chưa có server " .. rawTarget .. " còn chỗ trên Live API",
+                        Content = "Hiện chưa có server " .. rawTarget .. " còn chỗ",
                         Duration = 3,
                     })
                 end
@@ -85125,16 +85161,28 @@ ServerHop_Fn_6271 = function(__up)
             return
         end
 
+        -- Prioritize same-Sea servers first & lower player count
+        table.sort(servers, function(a, b)
+            local aSame = (a.placeId == game.PlaceId) and 0 or 1
+            local bSame = (b.placeId == game.PlaceId) and 0 or 1
+            if aSame ~= bSame then return aSame < bSame end
+            return a.players < b.players
+        end)
+
         pcall(function()
-            local p = tabObj:AddParagraph("Kết quả", "Tìm thấy " .. tostring(#servers) .. " server sống (" .. rawTarget .. ")")
+            local infoTxt = isFallback
+                and ("API chưa báo " .. rawTarget .. " -> Hiện " .. tostring(#servers) .. " server ít người để Hop")
+                or ("Tìm thấy " .. tostring(#servers) .. " server sống (" .. rawTarget .. ")")
+            local p = tabObj:AddParagraph("Kết quả", infoTxt)
             if p then table.insert(__up[2][1], p) end
         end)
 
         for idx, srv in ipairs(servers) do
             if idx > 25 then break end
             pcall(function()
+                local seaTag = (srv.placeId == game.PlaceId) and "" or " [Khác Sea]"
                 local btn = tabObj:AddButton({
-                    Name = string.format("Server: %s | %d/12 | %s...", srv.name, srv.players, srv.jobId:sub(1, 8)),
+                    Name = string.format("%s%s | %d/12 | %s...", srv.name, seaTag, srv.players, srv.jobId:sub(1, 8)),
                     Debounce = 3,
                     Callback = function()
                         pcall(function()
@@ -85147,9 +85195,13 @@ ServerHop_Fn_6271 = function(__up)
                             end
                         end)
                         local lp = plr or game:GetService("Players").LocalPlayer
-                        pcall(function()
-                            TeleportService:TeleportToPlaceInstance(srv.placeId, srv.jobId, lp)
-                        end)
+                        local rs = game:GetService("ReplicatedStorage")
+                        local sb = rs:FindFirstChild("__ServerBrowser")
+                        if sb and srv.placeId == game.PlaceId then
+                            pcall(function() sb:InvokeServer("teleport", srv.jobId) end)
+                        else
+                            pcall(function() TeleportService:TeleportToPlaceInstance(srv.placeId, srv.jobId, lp) end)
+                        end
                     end,
                 })
                 if btn then table.insert(__up[2][1], btn) end
