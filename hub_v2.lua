@@ -28636,8 +28636,9 @@ GUISettingSection.CreateToggle({ Title = "Boost Fps", Desc = nil, Default = Sett
 					descendant.Transparency = 1;
 				else
 					if not descendant:IsA("ParticleEmitter") then
-						if descendant:IsA("Trail") and descendant.Parent.Name ~= "RelicFire" then
-							descendant.Lifetime = NumberRange.new(0);
+						if descendant:IsA("Trail") and descendant.Parent and descendant.Parent.Name ~= "RelicFire" then
+							descendant.Enabled = false;
+							descendant.Lifetime = 0;
 						elseif descendant:IsA("Explosion") then
 							descendant.BlastPressure = 1;
 							descendant.BlastRadius = 1;
@@ -28720,9 +28721,13 @@ spawn(function()
 		if descendant:IsA("Decal") or descendant:IsA("Texture") and decalsyeeted then
 			descendant.Transparency = 1;
 		end;
-		if (descendant:IsA("ParticleEmitter") or descendant:IsA("Trail")) and descendant.Parent.Name ~= "RelicFire" then
+		if (descendant:IsA("ParticleEmitter") or descendant:IsA("Trail")) and descendant.Parent and descendant.Parent.Name ~= "RelicFire" then
 			descendant.Enabled = false;
-			descendant.Lifetime = NumberRange.new(0);
+			if descendant:IsA("Trail") then
+				descendant.Lifetime = 0;
+			else
+				descendant.Lifetime = NumberRange.new(0);
+			end;
 		end;
 		if descendant:IsA("Explosion") then
 			descendant.Enabled = false;
