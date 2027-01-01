@@ -5,7 +5,7 @@ do
     local g = (type(getgenv) == "function" and getgenv()) or _G
     if g.__BF_UiVietnamese == nil then g.__BF_UiVietnamese = true end
     g.HubDisplayTitle = 'tâm sex <font color="#FFD700">hub</font>'
-    g.HubAvatarUrl = "https://raw.githubusercontent.com/duongrrr/RealKidHub/refs/heads/main/avatar.png"
+    g.HubAvatarUrl = "https://raw.githubusercontent.com/duongrrr/RealKidHub/refs/heads/main/shared/avatar.png"
     g.HubAvatarCacheFile = "tamsieudam_hub_avatar_v2.png"
 end
 -- Whitelist/Key gate completely removed (100% No-Key)
@@ -792,7 +792,7 @@ BFBoot("Downloading the UI library");
 local str8, v13;
 for _i = 1, 5 do
 	local ok2, result2 = pcall(function()
-		return loadstring(game:HttpGet("https://raw.githubusercontent.com/duongrrr/RealKidHub/refs/heads/main/BANANA_UI.LUA?v=" .. tostring(math.floor(tick()))))();
+		return loadstring(game:HttpGet("https://raw.githubusercontent.com/duongrrr/RealKidHub/refs/heads/main/shared/BANANA_UI.LUA?v=" .. tostring(math.floor(tick()))))();
 	end);
 	if ok2 and result2 then
 		v13 = result2;
@@ -1566,7 +1566,7 @@ do
 			SectionServer.CreateButton({ Title = "Mở Menu Hop (Boss / Full Moon / Sword / Haki)", Desc = "Mở bảng chọn server theo từng mục tiêu (dùng __ServerBrowser)" }, function()
 				task.spawn(function()
 					pcall(function()
-						loadstring(game:HttpGet("https://raw.githubusercontent.com/duongrrr/RealKidHub/refs/heads/main/menu_hop.lua?v=" .. tostring(math.floor(tick()))))();
+						loadstring(game:HttpGet("https://raw.githubusercontent.com/duongrrr/RealKidHub/refs/heads/main/v2/menu_hop.lua?v=" .. tostring(math.floor(tick()))))();
 					end);
 				end);
 			end);
@@ -6752,7 +6752,7 @@ return ebgzqifrwa, lebidlyjyf
 			ServerHopSection.CreateButton({ Title = "Mở Menu Hop (Boss / Full Moon / Sword / Haki)", Desc = "Mở cửa sổ Menu Hop riêng (chọn Boss / Moon / Sword)" }, function()
 				task.spawn(function()
 					pcall(function()
-						loadstring(game:HttpGet("https://raw.githubusercontent.com/duongrrr/RealKidHub/refs/heads/main/menu_hop.lua?v=" .. tostring(math.floor(tick()))))();
+						loadstring(game:HttpGet("https://raw.githubusercontent.com/duongrrr/RealKidHub/refs/heads/main/v2/menu_hop.lua?v=" .. tostring(math.floor(tick()))))();
 					end);
 				end);
 			end);
@@ -18993,7 +18993,7 @@ do
 				task.spawn(function()
 					getgenv().__BF_FRUIT_LOADED = nil
 					pcall(function()
-						loadstring(game:HttpGet("https://raw.githubusercontent.com/duongrrr/RealKidHub/refs/heads/main/farm_fruit.lua?v=" .. tostring(math.floor(tick()))))()
+						loadstring(game:HttpGet("https://raw.githubusercontent.com/duongrrr/RealKidHub/refs/heads/main/shared/farm_fruit.lua?v=" .. tostring(math.floor(tick()))))()
 					end)
 				end)
 			end);
@@ -28103,7 +28103,7 @@ do
 		};
 		task.spawn(function()
 			local ok, err = pcall(function()
-				loadstring(game:HttpGet("https://raw.githubusercontent.com/duongrrr/RealKidHub/refs/heads/main/winter_event.lua?v=" .. tostring(math.floor(tick()))))();
+				loadstring(game:HttpGet("https://raw.githubusercontent.com/duongrrr/RealKidHub/refs/heads/main/v2/winter_event.lua?v=" .. tostring(math.floor(tick()))))();
 			end);
 			getgenv().HubV2_WinterEngineLoading = false;
 			if not ok then
@@ -28140,7 +28140,7 @@ SettingsAimbotSection.CreateButton({ Title = "Chạy Auto Bounty (Full Combo + A
 	task.spawn(function()
 		getgenv().__BF_AUTO_BOUNTY_LOADED = nil
 		pcall(function()
-			loadstring(game:HttpGet("https://raw.githubusercontent.com/duongrrr/RealKidHub/refs/heads/main/auto_bounty.lua?v=" .. tostring(math.floor(tick()))))()
+			loadstring(game:HttpGet("https://raw.githubusercontent.com/duongrrr/RealKidHub/refs/heads/main/shared/auto_bounty.lua?v=" .. tostring(math.floor(tick()))))()
 		end)
 	end)
 end);
@@ -29431,7 +29431,7 @@ spawn(function()
 		end;
 		local v42 = queue_on_teleport or (syn and syn.queue_on_teleport);
 		if type(v42) == "function" then
-			v42('repeat wait() until game:IsLoaded(); return loadstring(game:HttpGet("https://raw.githubusercontent.com/duongrrr/RealKidHub/refs/heads/main/hub_v2.lua?v=" .. tostring(math.floor(tick()))))()');
+			v42('repeat wait() until game:IsLoaded(); return loadstring(game:HttpGet("https://raw.githubusercontent.com/duongrrr/RealKidHub/refs/heads/main/v2/hub_v2.lua?v=" .. tostring(math.floor(tick()))))()');
 		end;
 	end);
 end);

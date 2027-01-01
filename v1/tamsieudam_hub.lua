@@ -98973,7 +98973,7 @@ OnUI_AutoLoadScript = function(arg1)
                     break
                 end
             elseif _pc2 == 21400024 then
-                r3 = "repeat task.wait() until game:IsLoaded()\nlocal player=game:GetService(\"Players\").LocalPlayer or game:GetService(\"Players\").PlayerAdded:Wait()\nlocal configPath=\"RealKidHub/save2/\"..player.Name..\".json\"\nlocal ok,config=pcall(function() return game:GetService(\"HttpService\"):JSONDecode(readfile(configPath)) end)\nif not ok or type(config)~=\"table\" or config.auto_load_script~=true then return end\nloadstring(game:HttpGet(\"https://raw.githubusercontent.com/duongrrr/RealKidHub/refs/heads/main/tamsieudam_hub.lua\"))()"
+                r3 = "repeat task.wait() until game:IsLoaded()\nlocal player=game:GetService(\"Players\").LocalPlayer or game:GetService(\"Players\").PlayerAdded:Wait()\nlocal configPath=\"RealKidHub/save2/\"..player.Name..\".json\"\nlocal ok,config=pcall(function() return game:GetService(\"HttpService\"):JSONDecode(readfile(configPath)) end)\nif not ok or type(config)~=\"table\" or config.auto_load_script~=true then return end\nloadstring(game:HttpGet(\"https://raw.githubusercontent.com/duongrrr/RealKidHub/refs/heads/main/v1/tamsieudam_hub.lua\"))()"
                 r2(r3)
                 break
             else
@@ -114018,7 +114018,7 @@ Hub_Main = function(__up)
         _R[512] = game
         _R[512], _R[513] = _R[512].HttpGet, _R[512]
         _R[511] = loadstring
-        _R[512] = table.pack(_R[512](_R[513], "https://raw.githubusercontent.com/duongrrr/RealKidHub/refs/heads/main/UINIU.LUA"))
+        _R[512] = table.pack(_R[512](_R[513], "https://raw.githubusercontent.com/duongrrr/RealKidHub/refs/heads/main/v1/UINIU.LUA"))
         _R[511] = _R[511](table.unpack(_R[512], 1, _R[512].n))
         _R[511] = _R[511]()
         _R[87] = _R[511]
@@ -118551,7 +118551,7 @@ Hub_Main = function(__up)
                             end)
                             getgenv().LoadScript = nil
                             local ok, err = pcall(function()
-                                loadstring(game:HttpGet("https://raw.githubusercontent.com/duongrrr/RealKidHub/refs/heads/main/auto_bounty.lua?v=" .. tostring(math.floor(tick()))))()
+                                loadstring(game:HttpGet("https://raw.githubusercontent.com/duongrrr/RealKidHub/refs/heads/main/shared/auto_bounty.lua?v=" .. tostring(math.floor(tick()))))()
                             end)
                             if not ok then warn("[Auto Bounty] " .. tostring(err)) end
                         end)
@@ -119831,7 +119831,7 @@ Hub_Main = function(__up)
                         end)
                         getgenv().__BF_FRUIT_LOADED = nil
                         local ok, err = pcall(function()
-                            loadstring(game:HttpGet("https://raw.githubusercontent.com/duongrrr/RealKidHub/refs/heads/main/farm_fruit.lua?v=" .. tostring(math.floor(tick()))))()
+                            loadstring(game:HttpGet("https://raw.githubusercontent.com/duongrrr/RealKidHub/refs/heads/main/shared/farm_fruit.lua?v=" .. tostring(math.floor(tick()))))()
                         end)
                         if not ok then warn("[Auto Farm Fruit] " .. tostring(err)) end
                     end)

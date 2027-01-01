@@ -8,9 +8,9 @@ local UserInputService = game:GetService("UserInputService")
 local Library = { Controls = {}, Flags = {}, Windows = {}, Version = "3.0-Custom" }
 
 local AVATAR_FALLBACK = "rbxassetid://96220014754961"
-local AVATAR_URL = "https://raw.githubusercontent.com/duongrrr/RealKidHub/refs/heads/main/avatar.png"
+local AVATAR_URL = "https://raw.githubusercontent.com/duongrrr/RealKidHub/refs/heads/main/shared/avatar.png"
 local AVATAR_FILE = "tamsieudam_hub_avatar_v2.png"
-local BANANA_UI_URL = "https://raw.githubusercontent.com/duongrrr/RealKidHub/refs/heads/main/BANANA_UI.LUA"
+local BANANA_UI_URL = "https://raw.githubusercontent.com/duongrrr/RealKidHub/refs/heads/main/shared/BANANA_UI.LUA"
 
 local MENU_AVATAR = AVATAR_FALLBACK
 do
