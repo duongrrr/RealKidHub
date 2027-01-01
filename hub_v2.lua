@@ -27899,6 +27899,88 @@ ESPSection.CreateToggle({ Title = "ESP Player", Desc = nil, Default = Settings["
 	SaveSettings("ESP Player", arg);
 end);
 BFStage("[Banana Cat Hub] Loading 14_pvp.lua (88%)");
+do
+	local WinterPage = Main.CreatePage({ Page_Name = "Winter Event", Page_Title = "Winter / Christmas Event" });
+	local HourlySection = WinterPage.CreateSection("Hourly Presents");
+	local PresentStatusLabel = HourlySection.CreateLabel({ Title = "Next Present Event: ..." });
+	local WinterEventSection = WinterPage.CreateSection("Winter / Christmas Event");
+	local WinterStatusLabel = WinterEventSection.CreateLabel({ Title = "Event Giáng sinh đang tắt." });
+
+	local function ensureWinterEngine()
+		if getgenv().HubV2_WinterEngineLoaded or getgenv().HubV2_WinterEngineLoading then return; end;
+		getgenv().HubV2_WinterEngineLoading = true;
+		getgenv().HubV2_WinterBridge = {
+			Tween = function(cf)
+				pcall(toTarget, cf);
+			end,
+			Attack = function(mob)
+				pcall(function()
+					if type(ClickM1) == "function" then ClickM1(mob); end;
+				end);
+			end,
+			EquipWeapon = function()
+				pcall(function()
+					local wp = Settings["Select Weapon"] or "Melee";
+					if type(EquipWeapon) == "function" then
+						EquipWeapon(wp);
+					else
+						local bp = game:GetService("Players").LocalPlayer and game:GetService("Players").LocalPlayer:FindFirstChild("Backpack");
+						local hum = game:GetService("Players").LocalPlayer and game:GetService("Players").LocalPlayer.Character and game:GetService("Players").LocalPlayer.Character:FindFirstChildOfClass("Humanoid");
+						if bp and hum then
+							for _, tool in ipairs(bp:GetChildren()) do
+								if tool:IsA("Tool") and (tool.ToolTip == wp or tool.ToolTip == "Melee") then
+									hum:EquipTool(tool);
+									break;
+								end;
+							end;
+						end;
+					end;
+				end);
+			end,
+			SetStatus = function(txt)
+				pcall(function()
+					if WinterStatusLabel and WinterStatusLabel.Set then WinterStatusLabel.Set(tostring(txt)); end;
+				end);
+			end,
+			SetPresentStatus = function(txt)
+				pcall(function()
+					if PresentStatusLabel and PresentStatusLabel.Set then PresentStatusLabel.Set("Next Present Event: " .. tostring(txt)); end;
+				end);
+			end,
+		};
+		task.spawn(function()
+			local ok, err = pcall(function()
+				loadstring(game:HttpGet("https://raw.githubusercontent.com/duongrrr/RealKidHub/refs/heads/main/winter_event.lua?v=" .. tostring(math.floor(tick()))))();
+			end);
+			getgenv().HubV2_WinterEngineLoading = false;
+			if not ok then
+				v13.CreateNoti({ Title = "Winter Event", Desc = "Lỗi tải winter_event.lua: " .. tostring(err), ShowTime = 5 });
+			end;
+		end);
+	end;
+
+	local function addWinterToggle(section, title, desc, flag)
+		local def = Settings[flag] or false;
+		_G[flag] = def;
+		if def then ensureWinterEngine(); end;
+		section.CreateToggle({ Title = title, Desc = desc, Default = def }, function(arg)
+			_G[flag] = arg;
+			SaveSettings(flag, arg);
+			if arg then ensureWinterEngine(); end;
+		end);
+	end;
+
+	addWinterToggle(HourlySection, "Auto Collect Hourly Presents", "Tự đến khu thả quà và nhặt quà sự kiện mỗi giờ", "AutoChristmasHourlyPresents");
+	addWinterToggle(HourlySection, "Auto Open Holiday Gifts", "Tự mở Holiday Gift trong nhân vật hoặc ba lô", "AutoChristmasOpenGifts");
+	addWinterToggle(HourlySection, "Auto Store Holiday Gifts", "Tự cất Holiday Gift đang cầm hoặc trong ba lô vào kho", "AutoChristmasStoreGifts");
+
+	addWinterToggle(WinterEventSection, "Auto Christmas Deliveries", "Tự làm nhiệm vụ ống khói, bắn pháo (đã fix) và giao quà", "AutoChristmasDeliveries");
+	addWinterToggle(WinterEventSection, "Auto Christmas Gift Hunt", "Tự phá hộp quà và đánh quái trong hộp", "AutoChristmasGiftHunt");
+	addWinterToggle(WinterEventSection, "Auto Farm Krampus", "Tự vào khu boss, đánh Krampus và nhặt kẹo/quà rơi", "AutoChristmasKrampus");
+	addWinterToggle(WinterEventSection, "Auto Summon Krampus", "Tự đến Tree Elf triệu hồi Krampus khi đủ nguyên liệu", "AutoChristmasSummon");
+	addWinterToggle(WinterEventSection, "Auto Restock Deliveries", "Đổi 10 Christmas Stocking với Santa khi hết lượt giao quà", "AutoChristmasRestock");
+	addWinterToggle(WinterEventSection, "Auto Random Winter Fruit", "Bay đến NPC rồi random Winter Fruit bằng 250 Candy", "AutoChristmasWinterRandom");
+end;
 PvpTab = Main.CreatePage({ Page_Name = "PVP", Page_Title = "PVP Tab" });
 SettingsAimbotSection = PvpTab.CreateSection("PVP");
 SettingsAimbotSection.CreateButton({ Title = "Chạy Auto Bounty (Full Combo + Auto Hop)", Desc = "Mở module Auto Bounty rời (keyless)" }, function()
