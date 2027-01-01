@@ -1970,6 +1970,13 @@ do
 			StatusMoon = SectionStatus.CreateLabel({ Title = "Moon" });
 			StatusGear = SectionStatus.CreateLabel({ Title = "Acient One Status" });
 			SectionServer = PageStatusAndServer.CreateSection("Server");
+			SectionServer.CreateButton({ Title = "Mở Menu Hop (Boss / Full Moon / Sword / Haki)", Desc = "Mở bảng chọn server theo từng mục tiêu (dùng __ServerBrowser)" }, function()
+				task.spawn(function()
+					pcall(function()
+						loadstring(game:HttpGet("https://raw.githubusercontent.com/duongrrr/RealKidHub/refs/heads/main/menu_hop.lua?v=" .. tostring(math.floor(tick()))))();
+					end);
+				end);
+			end);
 			SectionServer.CreateButton({ Title = "Open Gui Server Browser (Low Player and Ping)" }, function()
 				local _HttpService = game:GetService("HttpService");
 				game:GetService("TeleportService");
@@ -7016,6 +7023,13 @@ return ebgzqifrwa, lebidlyjyf
 					end;
 				end);
 			end;
+			ServerHopSection.CreateButton({ Title = "Mở Menu Hop (Boss / Full Moon / Sword / Haki)", Desc = "Mở cửa sổ Menu Hop riêng (chọn Boss / Moon / Sword)" }, function()
+				task.spawn(function()
+					pcall(function()
+						loadstring(game:HttpGet("https://raw.githubusercontent.com/duongrrr/RealKidHub/refs/heads/main/menu_hop.lua?v=" .. tostring(math.floor(tick()))))();
+					end);
+				end);
+			end);
 			ServerHopSection.CreateButton({ Title = "Hop Server Ít Người Nhất", Desc = "Dùng __ServerBrowser (không lỗi 773)" }, function()
 				_safeHopBySort("Asc", "Ít người nhất");
 			end);
