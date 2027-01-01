@@ -1008,7 +1008,9 @@ function Library:CreateWindow(Setting)
 		PageName.BackgroundColor3 = Color3.fromRGB(230, 230, 230)
 		PageName.BackgroundTransparency = 1.000
 		PageName.Size = UDim2.new(1, -10, 0, 25)
-		PageName.LayoutOrder = LayoutOrderBut
+		local _tabOrderMap = type(getgenv) == "function" and getgenv().HubV2_TabOrder
+		local _customOrder = type(_tabOrderMap) == "table" and _tabOrderMap[Page_Name]
+		PageName.LayoutOrder = (type(_customOrder) == "number") and _customOrder or (100 + LayoutOrderBut)
 
 		Frame.Parent = PageName
 		Frame.BackgroundColor3 = Color3.fromRGB(230, 230, 230)

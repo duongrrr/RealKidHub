@@ -7,6 +7,26 @@ do
     g.HubDisplayTitle = 'tâm sex <font color="#FFD700">hub</font>'
     g.HubAvatarUrl = "https://raw.githubusercontent.com/duongrrr/RealKidHub/refs/heads/main/shared/avatar.png"
     g.HubAvatarCacheFile = "tamsieudam_hub_avatar_v2.png"
+    g.HubV2_TabOrder = {
+        ["Status And Server"] = 1,
+        ["Shop"] = 2,
+        ["Farming"] = 3,
+        ["Farming Other"] = 4,
+        ["Winter Event"] = 5,
+        ["Get and Upgrade Items"] = 6,
+        ["Setting Farm"] = 7,
+        ["Hold and Select Skill"] = 8,
+        ["Stack Farming"] = 9,
+        ["PVP"] = 10,
+        ["ESP"] = 11,
+        ["Fruit and Raid, Dungeon"] = 12,
+        ["LocalPlayer"] = 13,
+        ["Upgrade Race"] = 14,
+        ["Sea Event"] = 15,
+        ["Volcano Event"] = 16,
+        ["Setting"] = 17,
+        ["Tab Webhook"] = 18,
+    }
 end
 -- Whitelist/Key gate completely removed (100% No-Key)
 if getgenv().__BF_LOADED then return getgenv().__BF_RESULT; end;
