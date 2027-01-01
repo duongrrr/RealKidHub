@@ -27891,12 +27891,30 @@ TeleportPlayer = function()
 		if child.Name == Settings["Select Player PVP"] then return child; end;
 	end;
 end;
+_G.HubV2_PvPSkipSafeZone = (Settings["PvP Skip SafeZone"] ~= false);
+_G.HubV2_PvPDodging = false;
+_G._HubV2_IsValidPvPTarget = function(charModel)
+	if not charModel or not charModel:FindFirstChild("HumanoidRootPart") then return false; end;
+	local hum = charModel:FindFirstChildOfClass("Humanoid");
+	if hum and hum.Health <= 0 then return false; end;
+	if _G.HubV2_PvPSkipSafeZone and _G._IsPlayerInSafeZone then
+		local plrObj = game.Players:FindFirstChild(charModel.Name);
+		if plrObj and _G._IsPlayerInSafeZone(plrObj) then
+			return false;
+		end;
+	end;
+	return true;
+end;
 SettingsAimbotSection.CreateToggle({ Title = "Teleport Player", Desc = nil, Default = Settings["Teleport Player"] or false }, function(arg)
 	if arg then
 		spawn(function()
 			while Settings["Teleport Player"] and wait() do
 				pcall(function()
-					toTarget(TeleportPlayer().Character.HumanoidRootPart.CFrame);
+					if _G.HubV2_PvPDodging then return; end;
+					local tpPlr = TeleportPlayer();
+					if tpPlr and tpPlr.Character and _G._HubV2_IsValidPvPTarget(tpPlr.Character) then
+						toTarget(tpPlr.Character.HumanoidRootPart.CFrame);
+					end;
 				end);
 			end;
 		end);
@@ -27908,12 +27926,20 @@ ClosestPartaimbot = function()
 	local n14 = 1 / 0;
 	local n15, v42 = 1 / 0;
 	local v43;
+	local lpChar = game.Players.LocalPlayer and game.Players.LocalPlayer.Character;
+	local lpHrp = lpChar and lpChar:FindFirstChild("HumanoidRootPart");
+	if not lpHrp then return nil; end;
 	for k, child in pairs(game.Workspace.Characters:GetChildren()) do
-		if child:IsA("Model") then
+		if child:IsA("Model") and child.Name ~= localPlayer2.Name then
+			local plrObj = game.Players:FindFirstChild(child.Name);
 			local v44 = child:FindFirstChildOfClass("Humanoid");
-			local flag16 = child.Name ~= localPlayer2.Name and (game.Players.LocalPlayer.Team == game.Teams.Marines and game.Players[child.Name].Team ~= game.Teams.Marines or game.Players.LocalPlayer.Team ~= game.Teams.Marines);
+			local cHrp = child:FindFirstChild("HumanoidRootPart");
+			local flag16 = plrObj ~= nil and cHrp ~= nil and (game.Players.LocalPlayer.Team == game.Teams.Marines and plrObj.Team ~= game.Teams.Marines or game.Players.LocalPlayer.Team ~= game.Teams.Marines);
+			if flag16 and _G.HubV2_PvPSkipSafeZone and _G._IsPlayerInSafeZone and _G._IsPlayerInSafeZone(plrObj) then
+				flag16 = false;
+			end;
 			if flag16 and (if flag15 then v44 and v44.Health > 0 else not flag15) then
-				k = (game.Players.LocalPlayer.Character.HumanoidRootPart.Position - child.HumanoidRootPart.Position).Magnitude;
+				k = (lpHrp.Position - cHrp.Position).Magnitude;
 				if k < n14 then
 					n14 = k;
 					v43 = child;
@@ -28051,10 +28077,11 @@ SettingsAimbotSection.CreateToggle({ Title = "Auto Aimbot", Desc = nil, Default 
 				pcall(function()
 					local v42;
 					if Settings["Select Method Aimbot"] == "Select Player" then
-						v42 = game.Workspace.Characters[Settings["Select Player PVP"]];
+						v42 = game.Workspace.Characters:FindFirstChild(Settings["Select Player PVP"] or "");
 					else
 						v42 = ClosestPartaimbot();
 					end;
+					if not _G._HubV2_IsValidPvPTarget(v42) then return; end;
 					v19.Hit = v42.HumanoidRootPart.CFrame;
 					v19.Target = v42;
 					local v43 = v42.HumanoidRootPart.CFrame.p;
@@ -28076,17 +28103,205 @@ task.spawn(WhenReady, "CombatUtil aimbot", function()
 		if Settings["Auto Aimbot Gun"] then
 			local v43;
 			if Settings["Select Method Aimbot"] == "Select Player" then
-				v43 = game.Workspace.Characters[Settings["Select Player PVP"]];
+				v43 = game.Workspace.Characters:FindFirstChild(Settings["Select Player PVP"] or "");
 			else
 				v43 = ClosestPartaimbot();
 			end;
-			if v43 and v43:FindFirstChild("HumanoidRootPart") then
+			if _G._HubV2_IsValidPvPTarget(v43) then
 				return v43.HumanoidRootPart.Position;
 			end;
 		end;
 		return v42(arg, arg2, arg3, arg4, arg5);
 	end;
 end);
+do
+	-- Hub V2 Extra PvP Pack: SafeZone Filter, Auto Buff (PvP+Ken+V3), Hitbox Expander, Auto PvP Low-HP Dodge
+	SettingsAimbotSection.CreateToggle({
+		Title = "Bỏ Qua Người Trong Safe Zone (PvP)",
+		Desc = "Aimbot, TP Player và Hitbox tự bỏ qua người đang ở vùng an toàn / ForceField",
+		Default = (Settings["PvP Skip SafeZone"] ~= false),
+	}, function(arg)
+		_G.HubV2_PvPSkipSafeZone = arg;
+		SaveSettings("PvP Skip SafeZone", arg);
+	end);
+
+	local pvpBuffRunning = false;
+	local startPvPBuffLoop = function()
+		if pvpBuffRunning then return; end;
+		pvpBuffRunning = true;
+		task.spawn(function()
+			local lastKen = 0;
+			local lastV3 = 0;
+			while Settings["Auto PvP Buff"] do
+				pcall(function()
+					local lp = game:GetService("Players").LocalPlayer;
+					local rs = game:GetService("ReplicatedStorage");
+					local rem = rs:FindFirstChild("Remotes");
+					local commF = rem and rem:FindFirstChild("CommF_");
+					local commE = rem and rem:FindFirstChild("CommE");
+					if lp and commF and lp:GetAttribute("PvpDisabled") == true then
+						pcall(function() commF:InvokeServer("EnablePvp"); end);
+					end;
+					local now = os.clock();
+					if commE and now - lastKen >= 2.5 then
+						lastKen = now;
+						pcall(function() commE:FireServer("Ken", true); end);
+					end;
+					local ch = lp and lp.Character;
+					local hum = ch and ch:FindFirstChildOfClass("Humanoid");
+					if commE and hum and hum.Health > 0 and hum.MaxHealth > 0 and (hum.Health / hum.MaxHealth) <= 0.75 and now - lastV3 >= 1.5 then
+						lastV3 = now;
+						pcall(function() commE:FireServer("ActivateAbility"); end);
+					end;
+				end);
+				task.wait(0.6);
+			end;
+			pvpBuffRunning = false;
+		end);
+	end;
+	SettingsAimbotSection.CreateToggle({
+		Title = "Auto Bật PvP + Ken + Race V3",
+		Desc = "Tự bật PvP, giữ Ken và kích hoạt Tộc V3 khi máu <= 75%",
+		Default = Settings["Auto PvP Buff"] or false,
+	}, function(arg)
+		SaveSettings("Auto PvP Buff", arg);
+		if arg then startPvPBuffLoop(); end;
+	end);
+	if Settings["Auto PvP Buff"] then startPvPBuffLoop(); end;
+
+	local hitboxModified = {};
+	local restorePlayerHitbox = function(plr)
+		pcall(function()
+			local ch = plr and plr.Character;
+			local hrp = ch and ch:FindFirstChild("HumanoidRootPart");
+			if hrp then
+				hrp.Size = Vector3.new(2, 2, 1);
+				hrp.Transparency = 1;
+				hrp.Massless = false;
+			end;
+		end);
+		if plr then hitboxModified[plr] = nil; end;
+	end;
+	local restoreAllHitboxes = function()
+		for plr, _ in pairs(hitboxModified) do
+			restorePlayerHitbox(plr);
+		end;
+		hitboxModified = {};
+	end;
+	local hitboxRunning = false;
+	local startHitboxLoop = function()
+		if hitboxRunning then return; end;
+		hitboxRunning = true;
+		task.spawn(function()
+			while Settings["PvP Hitbox Expander"] do
+				pcall(function()
+					local playersSvc = game:GetService("Players");
+					local lp = playersSvc.LocalPlayer;
+					local sz = math.clamp(tonumber(Settings["PvP Hitbox Size"]) or 18, 6, 45);
+					local marinesTeam = game:GetService("Teams"):FindFirstChild("Marines");
+					for _, plr in ipairs(playersSvc:GetPlayers()) do
+						if plr ~= lp then
+							local sameMarine = marinesTeam and lp.Team == marinesTeam and plr.Team == marinesTeam;
+							local inSafe = _G.HubV2_PvPSkipSafeZone and _G._IsPlayerInSafeZone and _G._IsPlayerInSafeZone(plr);
+							local ch = plr.Character;
+							local hrp = ch and ch:FindFirstChild("HumanoidRootPart");
+							local hum = ch and ch:FindFirstChildOfClass("Humanoid");
+							if hrp and hum and hum.Health > 0 and not sameMarine and not inSafe then
+								hrp.Size = Vector3.new(sz, sz, sz);
+								hrp.Transparency = 0.7;
+								hrp.CanCollide = false;
+								hrp.Massless = true;
+								hitboxModified[plr] = true;
+							elseif hitboxModified[plr] then
+								restorePlayerHitbox(plr);
+							end;
+						end;
+					end;
+				end);
+				task.wait(0.25);
+			end;
+			restoreAllHitboxes();
+			hitboxRunning = false;
+		end);
+	end;
+	SettingsAimbotSection.CreateToggle({
+		Title = "PvP Hitbox Expander",
+		Desc = "Phóng to hitbox địch (tự bỏ qua Safe Zone và khôi phục khi tắt)",
+		Default = Settings["PvP Hitbox Expander"] or false,
+	}, function(arg)
+		SaveSettings("PvP Hitbox Expander", arg);
+		if arg then
+			startHitboxLoop();
+		else
+			restoreAllHitboxes();
+		end;
+	end);
+	SettingsAimbotSection.CreateSlider({
+		Title = "PvP Hitbox Size",
+		Min = 6,
+		Max = 45,
+		Default = Settings["PvP Hitbox Size"] or 18,
+		Precise = true,
+	}, function(arg)
+		SaveSettings("PvP Hitbox Size", arg);
+	end);
+	if Settings["PvP Hitbox Expander"] then startHitboxLoop(); end;
+
+	local pvpDodgeRunning = false;
+	local startPvPDodgeLoop = function()
+		if pvpDodgeRunning then return; end;
+		pvpDodgeRunning = true;
+		task.spawn(function()
+			local dodging = false;
+			while Settings["Auto PvP Low HP Dodge"] do
+				pcall(function()
+					local lp = game:GetService("Players").LocalPlayer;
+					local ch = lp and lp.Character;
+					local hum = ch and ch:FindFirstChildOfClass("Humanoid");
+					local hrp = ch and ch:FindFirstChild("HumanoidRootPart");
+					if not hum or not hrp or hum.Health <= 0 or hum.MaxHealth <= 0 then
+						dodging = false;
+						_G.HubV2_PvPDodging = false;
+						return;
+					end;
+					local ratio = hum.Health / hum.MaxHealth;
+					if not dodging and ratio < 0.35 then
+						dodging = true;
+						_G.HubV2_PvPDodging = true;
+					elseif dodging and ratio >= 0.65 then
+						dodging = false;
+						_G.HubV2_PvPDodging = false;
+					end;
+					if dodging then
+						local cf = hrp.CFrame;
+						local targetY = math.max(cf.Position.Y, 95);
+						if cf.Position.Y < 92 then
+							targetY = 95;
+						end;
+						hrp.CFrame = CFrame.new(cf.Position.X, targetY, cf.Position.Z) * (cf - cf.Position);
+						hrp.AssemblyLinearVelocity = Vector3.new(0, 0, 0);
+					end;
+				end);
+				task.wait(0.15);
+			end;
+			_G.HubV2_PvPDodging = false;
+			pvpDodgeRunning = false;
+		end);
+	end;
+	SettingsAimbotSection.CreateToggle({
+		Title = "Auto Né PvP Khi Máu Thấp",
+		Desc = "Máu < 35% tự bay lên cao (Y=95) né đòn, hồi >= 65% quay lại đánh",
+		Default = Settings["Auto PvP Low HP Dodge"] or false,
+	}, function(arg)
+		SaveSettings("Auto PvP Low HP Dodge", arg);
+		if arg then
+			startPvPDodgeLoop();
+		else
+			_G.HubV2_PvPDodging = false;
+		end;
+	end);
+	if Settings["Auto PvP Low HP Dodge"] then startPvPDodgeLoop(); end;
+end;
 MISCPVPSection = PvpTab.CreateSection("MISC PVP");
 MISCPVPSection.CreateSlider({
 	Title = "Input WalkSpeed",
@@ -28967,11 +29182,11 @@ if not getgenv().BananaCatMainLoop then
 			if Settings["Auto Aimbot"] then
 				local v42;
 				if Settings["Select Method Aimbot"] == "Select Player" then
-					v42 = workspace.Characters[Settings["Select Player PVP"]];
+					v42 = workspace.Characters:FindFirstChild(Settings["Select Player PVP"] or "");
 				else
 					v42 = ClosestPartaimbot();
 				end;
-				if v42 and v42:FindFirstChild("HumanoidRootPart") then
+				if _G._HubV2_IsValidPvPTarget and _G._HubV2_IsValidPvPTarget(v42) then
 					v19.Hit = v42.HumanoidRootPart.CFrame;
 					v19.Target = v42;
 					getgenv().AimPos = CFrame.new(v42.HumanoidRootPart.Position, v42.HumanoidRootPart.Position + v42.HumanoidRootPart.Velocity / 0.5);
