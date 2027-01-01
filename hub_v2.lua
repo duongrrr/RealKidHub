@@ -6979,6 +6979,50 @@ return ebgzqifrwa, lebidlyjyf
 		}, function(arg, arg2)
 			SaveSettings("Random Hop For", arg, arg2);
 		end);
+		do
+			local _visitedJobs = { [tostring(game.JobId)] = true };
+			local function _safeHopBySort(sortOrder, label)
+				task.spawn(function()
+					local ok, err = pcall(function()
+						local HttpService = game:GetService("HttpService");
+						local url = "https://games.roblox.com/v1/games/" .. tostring(game.PlaceId) .. "/servers/Public?sortOrder=" .. tostring(sortOrder or "Asc") .. "&limit=100";
+						local body = game:HttpGet(url);
+						local decoded = body and HttpService:JSONDecode(body);
+						local list = {};
+						if type(decoded) == "table" and type(decoded.data) == "table" then
+							for _, srv in ipairs(decoded.data) do
+								if type(srv) == "table" and srv.id and srv.playing and srv.maxPlayers and srv.playing < srv.maxPlayers then
+									local jid = tostring(srv.id);
+									if not _visitedJobs[jid] then
+										table.insert(list, jid);
+									end;
+								end;
+							end;
+						end;
+						if #list == 0 then
+							v13.CreateNoti({ Title = "Server Hop", Desc = "Không tìm thấy server phù hợp (" .. tostring(label) .. ")", ShowTime = 4 });
+							return;
+						end;
+						local pick = (sortOrder == "Asc") and list[1] or list[math.random(1, #list)];
+						_visitedJobs[pick] = true;
+						v13.CreateNoti({ Title = "Server Hop", Desc = "Đang chuyển server (" .. tostring(label) .. "): " .. pick:sub(1, 8) .. "...", ShowTime = 4 });
+						local sb = game:GetService("ReplicatedStorage"):FindFirstChild("__ServerBrowser");
+						if sb then
+							sb:InvokeServer("teleport", pick);
+						end;
+					end);
+					if not ok then
+						v13.CreateNoti({ Title = "Server Hop", Desc = "Lỗi Hop: " .. tostring(err), ShowTime = 4 });
+					end;
+				end);
+			end;
+			ServerHopSection.CreateButton({ Title = "Hop Server Ít Người Nhất", Desc = "Dùng __ServerBrowser (không lỗi 773)" }, function()
+				_safeHopBySort("Asc", "Ít người nhất");
+			end);
+			ServerHopSection.CreateButton({ Title = "Hop Server Ngẫu Nhiên", Desc = "Chuyển sang server công khai ngẫu nhiên" }, function()
+				_safeHopBySort("Desc", "Ngẫu nhiên");
+			end);
+		end;
 		TyrantFarmSection = SettingFarmMain.CreateSection("Tyrant Farm");
 		TyrantFarmSection.CreateToggle({
 			Title = "Use Cannon to Break Vases",
