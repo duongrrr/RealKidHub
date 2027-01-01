@@ -28814,7 +28814,7 @@ end);
 SafeLoad("Remote namecall hook", false, function()
 	local _exec = (type(identifyexecutor) == "function" and tostring(identifyexecutor() or "")) or ""
 	if string.find(string.lower(_exec), "arceus", 1, true) then
-		return
+		return true
 	end
 	loadstring([[local MT = getrawmetatable(game)
 local OldNameCall = MT.__namecall

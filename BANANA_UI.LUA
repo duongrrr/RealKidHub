@@ -312,10 +312,13 @@ local libCreateNoti = function(Setting)
 	local colorB = tostring(Library_Function.Getcolor(getgenv().UIColor['Title Text Color'])[3])
 	local color = colorR .. ',' .. colorG .. ',' .. colorB
     local _notiTitle = tostring(getgenv().HubDisplayTitle or "Hub")
-    if _notiTitle:find("<font") then
-        TextLabelNoti.Text = _notiTitle .. " " .. tostring(getgenv().TitleNameNoti or "")
+    local _extraNoti = tostring(getgenv().TitleNameNoti or "")
+    if _extraNoti == _notiTitle or _extraNoti == "" then
+        TextLabelNoti.Text = _notiTitle:find("<font") and _notiTitle or ("<font color=\"rgb(" .. tostring(color or "255,214,94") .. ")\">" .. _notiTitle .. "</font>")
+    elseif _notiTitle:find("<font") then
+        TextLabelNoti.Text = _notiTitle .. " " .. _extraNoti
     else
-        TextLabelNoti.Text = "<font color=\"rgb(" .. tostring(color or "255,214,94") .. ")\">" .. _notiTitle .. "</font> " .. tostring(getgenv().TitleNameNoti or "")
+        TextLabelNoti.Text = "<font color=\"rgb(" .. tostring(color or "255,214,94") .. ")\">" .. _notiTitle .. "</font> " .. _extraNoti
     end
     
 	TextLabelNoti.Name = "TextLabelNoti"
