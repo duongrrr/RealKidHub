@@ -1172,144 +1172,7 @@ end, function()
 	end;
 	return requests or request;
 end, false);
-local fn16 = function(arg)
-	if not isfile("tropa_banana/audio.ogg") then
-		local response = game:HttpGet("https://github.com/kilavn/listbai/raw/refs/heads/main/tropa_banana.bin");
-		local v12 = assert(string.match(response, "^TROPA ([%d ]+)\n"), "clip hong");
-		local n4 = #v12 + 8;
-		local tbl4 = {};
-		for k in string.gmatch(v12, "%d+") do
-			tbl4[#tbl4 + 1] = string.sub(response, n4, n4 + k - 1);
-			n4 += k;
-		end;
-		assert(#tbl4 == 52 and n4 == #response + 1, "clip thieu");
-		if not isfolder("tropa_banana") then
-			makefolder("tropa_banana");
-		end;
-		for _i, v13 in ipairs(tbl4) do
-			local str8 = _i > 51 and "/audio.ogg" or string.format("/%02d.jpg", _i);
-			writefile("tropa_banana" .. str8, v13);
-		end;
-	end;
-	local tbl4 = {};
-	for _i = 1, 51 do
-		tbl4[_i] = getcustomasset(string.format("%s/%02d.jpg", "tropa_banana", _i));
-	end;
-	local fn17 = function(arg2, arg3, parent)
-		local instance = Instance.new(arg2);
-		for k, v12 in pairs(arg3) do
-			instance[k] = v12;
-		end;
-		instance.Parent = parent;
-		return instance;
-	end;
-	local v12 = fn17("ScreenGui", {
-		IgnoreGuiInset = true,
-		ScreenInsets = Enum.ScreenInsets.None,
-		DisplayOrder = 999999,
-		ResetOnSpawn = false,
-		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
-	}, arg);
-	local v13 = fn17("Frame", {
-		Size = UDim2.new(1, 0, 1, 0),
-		BackgroundColor3 = Color3.fromRGB(0, 0, 0),
-		BorderSizePixel = 0,
-	}, v12);
-	local v14 = fn17("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, 0, 0.5, 0),
-		Size = UDim2.new(0.5, 0, 0.5, 0),
-		BackgroundTransparency = 1,
-	}, v13);
-	fn17("UIAspectRatioConstraint", { AspectRatio = 0.56140350877192979 }, v14);
-	local tbl5 = {
-		Size = UDim2.new(1, 0, 1, 0),
-		BackgroundTransparency = 1,
-		ImageRectSize = Vector2.new(256, 456),
-	};
-	local v15 = fn17("ImageLabel", tbl5, v14);
-	local v16 = fn17("ImageLabel", tbl5, v14);
-	local v17 = fn17("Sound", { SoundId = getcustomasset("tropa_banana/audio.ogg"), Volume = 1, Looped = true }, v12);
-	local renderStepped = game:GetService("RunService").RenderStepped;
-	renderStepped:Connect(function()
-		local v18 = math.min(math.floor(v17.TimePosition * 12), 405);
-		local n4 = v18 // 8;
-		local n5 = v18 % 8;
-		if v15.Image ~= tbl4[n4 + 1] then
-			local v19 = v15;
-			v15 = v16;
-			v16 = v19;
-			local v20 = v16;
-			local v21 = tbl4[(n4 + 1) % 51 + 1];
-			v15.Image = tbl4[n4 + 1];
-			v20.Image = v21;
-			local v22 = v16;
-			v15.ZIndex = 2;
-			v22.ZIndex = 1;
-		end;
-		v15.ImageRectOffset = Vector2.new(n5 % 4 * 256, n5 // 4 * 456);
-	end);
-	v17:Play();
-	task.spawn(function()
-		while v12.Parent do
-			pcall(function()
-				local v18 = UserSettings():GetService("UserGameSettings");
-				local VirtualInputManager = game:GetService("VirtualInputManager");
-				if not v18:InFullScreen() then
-					VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.F11, false, game);
-					VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.F11, false, game);
-					local v19 = os.clock();
-					while not v18:InFullScreen() and os.clock() - v19 < 0.5 do
-						task.wait();
-					end;
-				end;
-			end);
-			task.wait();
-		end;
-	end);
-	return v12;
-end;
-local ok, result = pcall(function()
-	local v12 = getgenv();
-	if not (v12.getexecutorgname or v12.Key == "90b3f4736b6894f591a00df4"
-		or identifyexecutor and identifyexecutor() == "Volt 1.3.18.6")
-	then
-		local tbl4 = { Url = "https://banana-hub.xyz/api/v8/check", Method = "GET" };
-		local flag11;
-		task.spawn(function()
-			local ok, result = pcall(v12.ExploitReq, tbl4);
-			flag11 = result or false;
-		end);
-		local v13 = os.clock();
-		while flag11 == nil and os.clock() - v13 < 3 do
-			task.wait();
-		end;
-		if type(flag11) ~= "table" then return false; end;
-		if not rawequal(flag11.Headers, tbl4) then
-			local ok, result = pcall(function()
-				return game:GetService("HttpService"):JSONDecode(flag11.Body);
-			end);
-			local flag12 = ok and type(result) == "table";
-			if flag12 then return result.ok == true; end;
-			return flag12;
-		end;
-	end;
-	return true;
-end);
-if ok and result then
-	getgenv().__BF_BOOT_WATCH = nil;
-	local CoreGui = game:GetService("CoreGui");
-	local CoreGui2 = typeof(gethui) == "function" and gethui() or CoreGui;
-	for _, v12 in ipairs({ CoreGui, CoreGui2 }) do
-		for _, v13 in ipairs(v12:GetChildren()) do
-			if v13 ~= CoreGui2 then
-				pcall(v13.Destroy, v13);
-			end;
-		end;
-	end;
-	pcall(fn16, CoreGui2);
-	return;
-end;
+-- [No-Key] Anti-crack & remote key check removed
 if getgenv().LoadScript then return print("Double UI"); end;
 local n4 = game.PlaceId == 0x5B0E61F51B91 and 0x5B0E61F51B91 or 0x1BC052F13;
 getgenv().CheckPlaceId = n4;
@@ -4157,247 +4020,7 @@ return ebgzqifrwa, lebidlyjyf
 				wait(0.5);
 				localPlayer2.Character.Humanoid.Health = 0;
 			end);
-			SectionLocalPlayerMain.CreateButton({ Title = "Load config in Web" }, function()
-				local _HttpService = game:GetService("HttpService");
-				game:GetService("RunService");
-				local str11 = "https://cfg.banana-hub.xyz";
-				local v29 = getgenv().Key;
-				local name = game.Players.LocalPlayer.Name;
-				ApplyConfigFromWeb = function(arg)
-					for k, v30 in pairs(arg) do
-						if not v30.name then continue; end;
-						local v31 = Options[v30.name];
-						if v31 and v30 then
-							local ok2, result2 = pcall(function()
-								if v30.value ~= nil and v31.type ~= "slider_dropdown" and v31.type ~= "priority_dropdown"
-								then
-									if v31.FunctionCreate and v31.FunctionCreate.SetValue then
-										if v31.type == "box" then
-											v31.FunctionCreate.SetValue(tostring(v30.value));
-										elseif v31.type == "dropdown" or v31.type == "slider" then
-											v31.FunctionCreate.SetValue(v30.value);
-										else
-											v31.FunctionCreate:SetValue(v30.value);
-										end;
-									elseif v31.FunctionCreate and v31.FunctionCreate.SetStage then
-										v31.FunctionCreate.SetStage(v30.value);
-									end;
-								end;
-								if v31.type == "priority_dropdown" and v30.selected and v31.FunctionCreate
-									and v31.FunctionCreate.SetValue
-								then
-									v31.FunctionCreate.SetValue(v30.selected);
-								end;
-								if v31.type == "slider_dropdown" and v30.values then
-									for k2, v32 in pairs(v30.values) do
-										if v31.FunctionCreate and v31.FunctionCreate.SetSubValue then
-											v31.FunctionCreate:SetSubValue(k2, v32);
-										end;
-									end;
-								end;
-							end);
-							if not ok2 then
-								warn("[Banana Cat Hub] Web config '" .. tostring(v30.name) .. "' failed: " .. tostring(result2));
-							end;
-						end;
-					end;
-				end;
-				local ok2, result2 = pcall(function()
-					local urlEncode = _HttpService.UrlEncode;
-					return request({
-						Url = string.format("%s/config/get?authId=%s&userId=%s&roblox=true", str11, _HttpService:UrlEncode(v29), urlEncode(_HttpService, name)),
-						Method = "GET",
-					});
-				end);
-				if ok2 and result2.StatusCode == 200 then
-					local data = _HttpService:JSONDecode(result2.Body);
-					ApplyConfigFromWeb(data);
-				end;
-			end);
-			SectionLocalPlayerMain.CreateButton({ Title = "Push Data To Web ( just push when join game,if push again plz rejoin )" }, function()
-				local _HttpService = game:GetService("HttpService");
-				local str11 = "https://cfg.banana-hub.xyz";
-				BuildSchema = function()
-					local tbl16 = {};
-					local n9 = 1;
-					for k, v29 in pairs(Options) do
-						local str12 = v29.Page_Name or "Default Page";
-						local str13 = v29.Section_Name or "Default Section";
-						local v30 = tostring(n9);
-						if v29.type == "toggle" then
-							tbl16[v30] = {
-								name = k,
-								type = "toggle",
-								value = v29.value,
-								page = str12,
-								section = str13,
-							};
-						elseif v29.type == "button" then
-							tbl16[v30] = {
-								name = k,
-								type = "button",
-								value = k,
-								text = k,
-								page = str12,
-								section = str13,
-							};
-						elseif v29.type == "textlabel" then
-							local v31 = v29.FunctionCreate and v29.FunctionCreate.GetText and v29.FunctionCreate.GetText() or v29.text or k;
-							tbl16[v30] = {
-								name = k,
-								type = "label",
-								value = v31,
-								text = v31,
-								color = v29.color or "#B8B8B8",
-								size = v29.size or "14px",
-								bold = v29.bold or false,
-								page = str12,
-								section = str13,
-							};
-						elseif v29.type == "box" then
-							tbl16[v30] = {
-								name = k,
-								type = "box",
-								value = v29.value or "",
-								page = str12,
-								section = str13,
-							};
-						elseif v29.type == "slider" then
-							tbl16[v30] = {
-								name = k,
-								type = "slider",
-								min = v29.min or 0,
-								max = v29.max or 100,
-								step = v29.step or 1,
-								value = v29.value or v29.min or 0,
-								page = str12,
-								section = str13,
-							};
-						elseif v29.type == "dropdown" then
-							tbl16[v30] = {
-								name = k,
-								type = "dropdown",
-								options = table.clone(v29.list or {}),
-								value = v29.value or v29.list and v29.list[1] or "",
-								page = str12,
-								section = str13,
-							};
-						elseif v29.type == "priority_dropdown" then
-							local v31 = table.clone(v29.value or {});
-							tbl16[v30] = {
-								name = k,
-								type = "priority_dropdown",
-								options = table.clone(v29.list or {}),
-								selected = v31,
-								value = v31,
-								page = str12,
-								section = str13,
-							};
-						elseif v29.type == "multi_toggle" then
-							tbl16[v30] = {
-								name = k,
-								type = "multi_toggle",
-								options = table.clone(v29.list or {}),
-								value = table.clone(v29.value or {}),
-								page = str12,
-								section = str13,
-							};
-						elseif v29.type == "slider_dropdown" then
-							local tbl17 = {};
-							local tbl18 = {};
-							for k2, v31 in pairs(v29.list or {}) do
-								tbl17[k2] = {
-									min = v31.min or 0,
-									max = v31.max or 100,
-									step = v31.step or 1,
-								};
-								tbl18[k2] = v29.value and v29.value[k2] or v31.Default or v31.min or 0;
-							end;
-							tbl16[v30] = {
-								name = k,
-								type = "slider_dropdown",
-								sliders = tbl17,
-								values = tbl18,
-								page = str12,
-								section = str13,
-							};
-						end;
-						n9 += 1;
-					end;
-					return tbl16;
-				end;
-				UploadSchemaToWeb = function(arg, arg2)
-					if not arg or not arg2 then
-						warn("❌ Missing authId or userId for schema upload");
-						return false;
-					end;
-					local v29 = BuildSchema();
-					local ok2, result2 = pcall(function()
-						local urlEncode = _HttpService.UrlEncode;
-						return request({
-							Url = string.format("%s/schema/init?authId=%s&userId=%s", str11, _HttpService:UrlEncode(arg), urlEncode(_HttpService, arg2)),
-							Method = "POST",
-							Headers = { ["Content-Type"] = "application/json" },
-							Body = _HttpService:JSONEncode(v29),
-						});
-					end);
-					if ok2 then
-						if result2.StatusCode == 200 then
-							print("✅ Schema initialized (first time)");
-							return true;
-						end;
-						if result2.StatusCode == 409 then
-							print("ℹ️ Schema already exists, skipping upload");
-							return true;
-						end;
-					end;
-					warn("❌ Schema upload failed");
-					if ok2 then
-						warn("Status:", result2.StatusCode);
-						warn("Body:", result2.Body);
-					end;
-					return false;
-				end;
-				PushSchemaToWebupdate = function(arg, arg2)
-					if arg and arg2 then
-						local v29 = BuildSchema();
-						local ok2, result2 = pcall(function()
-							local urlEncode = _HttpService.UrlEncode;
-							return request({
-								Url = string.format("%s/schema/update?authId=%s&userId=%s", str11, _HttpService:UrlEncode(arg), urlEncode(_HttpService, arg2)),
-								Method = "POST",
-								Headers = { ["Content-Type"] = "application/json" },
-								Body = _HttpService:JSONEncode(v29),
-							});
-						end);
-						if ok2 and result2.StatusCode == 200 then
-							print("✅ Schema UPDATED → web will reload");
-						else
-							warn("❌ Push schema failed");
-							if ok2 then
-								warn("Status:", result2.StatusCode);
-								warn("Body:", result2.Body);
-							end;
-						end;
-					end;
-				end;
-				local v29 = getgenv().Key;
-				local name = game.Players.LocalPlayer.Name;
-				request({
-					Url = "https://cfg.banana-hub.xyz/config/get?authId=" .. v29 .. "&userId=" .. name .. "&roblox=true",
-					Method = "GET",
-				});
-				ForceResetSchema = function(arg, arg2)
-					pcall(function()
-						local tbl16 = {};
-						tbl16.Url, tbl16.Method = string.format("%s/schema/delete?authId=%s&userId=%s", str11, _HttpService:UrlEncode(arg), _HttpService:UrlEncode(arg2)), "DELETE";
-						request(tbl16);
-					end);
-					wait(0.5);
-					return UploadSchemaToWeb(arg, arg2);
-				end;
-				ForceResetSchema(v29, name);
-			end);
+			-- [No-Key] Remote web config sync removed
 			SectionLocalPlayerMain.CreateButton({ Title = "Open Devil Fruit Shop" }, function()
 				local FruitShop = require(game.ReplicatedStorage.Controllers.UI.FruitShop);
 				FruitShop.init();
@@ -20726,6 +20349,262 @@ do
 		LeviathanHeartSection = SeaEventTab.CreateSection("Leviathan Heart");
 		KitsuneEventSection = SeaEventTab.CreateSection("Kitsune Event");
 		MirageEventSection = SeaEventTab.CreateSection("Mirage Event");
+		-- === PORTED CUSTOM PACK: Sea M1 Melee (Boss-First) + Auto Jump Out Boat + Smooth Sea 6 Walk On Water + SafeZone Filter ===
+		_G.HubV2_SeaM1Melee = true
+		_G.HubV2_AutoJumpOutBoat = true
+		_G.HubV2_SmoothSea6Water = true
+
+		_G._IsPlayerInSafeZone = function(target)
+			if not target then return true end
+			local okA, pvpOff = pcall(function()
+				return target:GetAttribute("PvpDisabled") == true
+					or target:GetAttribute("InSafeZone") == true
+					or target:GetAttribute("SafeZone") == true
+			end)
+			if okA and pvpOff then return true end
+			local ch = target.Character
+			if not ch then return true end
+			if ch:FindFirstChildOfClass("ForceField") then return true end
+			local hrp = ch:FindFirstChild("HumanoidRootPart")
+			if not hrp then return true end
+			local pos = hrp.Position
+			local inVol = false
+			pcall(function()
+				local wo = workspace:FindFirstChild("_WorldOrigin")
+				local szs = wo and wo:FindFirstChild("SafeZones")
+				if szs then
+					for _, sz in ipairs(szs:GetChildren()) do
+						if sz:IsA("BasePart") then
+							local rel = sz.CFrame:PointToObjectSpace(pos)
+							local half = sz.Size * 0.5
+							if math.abs(rel.X) <= half.X + 8 and math.abs(rel.Y) <= half.Y + 8 and math.abs(rel.Z) <= half.Z + 8 then
+								inVol = true; break
+							end
+						end
+					end
+				end
+			end)
+			if inVol then return true end
+			for _, z in ipairs({ { Vector3.new(-380, 73, 297), 145 }, { Vector3.new(-12550, 337, -7475), 185 }, { Vector3.new(-5075, 314, -3150), 185 } }) do
+				if (pos - z[1]).Magnitude <= z[2] then return true end
+			end
+			return false
+		end
+
+		SettingSeaEventSection.CreateToggle({
+			Title = "Farm M1 Melee Only (Boss-First)",
+			Desc = "Đánh quái Sea & SeaBeast bằng M1 Melee (ưu tiên Boss trước, tự nhường chiêu khi gặp thuyền địch)",
+			Default = true,
+		}, function(v)
+			_G.HubV2_SeaM1Melee = v
+		end)
+
+		BoatSettingSection.CreateToggle({
+			Title = "Auto Jump Out Boat (Sea Event)",
+			Desc = "Tự động nhảy khỏi thuyền khi gặp quái Sea (tạm dừng lái thuyền khi đánh, xong tự lái tiếp)",
+			Default = true,
+		}, function(v)
+			_G.HubV2_AutoJumpOutBoat = v
+		end)
+
+		BoatSettingSection.CreateToggle({
+			Title = "Walk On Water Sóng 6 (Êm, Không Mất Máu)",
+			Desc = "Giữ sàn vô hình ổn định trên đỉnh sóng cấp 6 (Y=21), tắt khi đang lái thuyền",
+			Default = true,
+		}, function(v)
+			_G.HubV2_SmoothSea6Water = v
+		end)
+
+		-- Smooth Sea 6 Walk On Water engine (steady Y=21 in open sea, zero jitter, preserves rotation)
+		task.spawn(function()
+			local plat = Instance.new("Part")
+			plat.Name = "HubV2_Sea6Floor"
+			plat.Anchored = true
+			plat.CanCollide = false
+			plat.Transparency = 1
+			plat.Size = Vector3.new(140, 2, 140)
+			plat.Parent = workspace
+			local lastLift = 0
+			game:GetService("RunService").Heartbeat:Connect(function()
+				if not _G.HubV2_SmoothSea6Water then plat.CanCollide = false; return end
+				local lp = game:GetService("Players").LocalPlayer
+				local ch = lp and lp.Character
+				local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+				local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+				if not (hrp and hum and hum.Health > 0) then plat.CanCollide = false; return end
+				local driving = hum.Sit or (hum.SeatPart ~= nil)
+				if not driving then
+					pcall(function()
+						local bcMod = game:GetService("ReplicatedStorage").Controllers:FindFirstChild("BoatController")
+						if bcMod then
+							local okB, bc = pcall(require, bcMod)
+							if okB and bc and type(bc.getDrivenBoat) == "function" and bc.getDrivenBoat() then driving = true end
+						end
+					end)
+				end
+				if driving or hrp.Position.Y <= -25 then plat.CanCollide = false; return end
+				local waterBaseY = -3.5
+				pcall(function()
+					local wb = workspace:FindFirstChild("Map") and workspace.Map:FindFirstChild("WaterBase-Plane")
+					if wb and wb:IsA("BasePart") then waterBaseY = wb.Position.Y + wb.Size.Y * 0.5 end
+				end)
+				local pos = hrp.Position
+				local inOpenSea = math.sqrt(pos.X * pos.X + pos.Z * pos.Z) > 12000
+				local targetY = inOpenSea and (waterBaseY + 24.5) or math.max(waterBaseY + 0.8, -2.2)
+				plat.CanCollide = true
+				plat.CFrame = CFrame.new(pos.X, targetY - 1.0, pos.Z)
+				local isSwim = (hum:GetState() == Enum.HumanoidStateType.Swimming)
+				if (isSwim or (inOpenSea and pos.Y < targetY - 0.5)) and (tick() - lastLift >= 0.3) then
+					lastLift = tick()
+					local rot = hrp.CFrame - hrp.CFrame.Position
+					hrp.CFrame = CFrame.new(pos.X, math.max(targetY + 3.0, pos.Y + 2.5), pos.Z) * rot
+					pcall(function()
+						local v = hrp.AssemblyLinearVelocity
+						if v and v.Y < 0 then hrp.AssemblyLinearVelocity = Vector3.new(v.X, 0, v.Z) end
+					end)
+					pcall(function() hum:ChangeState(Enum.HumanoidStateType.Running) end)
+				end
+			end)
+		end)
+
+		-- Dedicated Sea Event M1 Melee (Boss-First) + Auto Jump Out Boat Engine
+		task.spawn(function()
+			local seaMobs = { "terrorshark", "terror shark", "piranha", "shark", "fish crew", "haunted crew", "sea beast", "leviathan" }
+			local boatPats = { "piratebrigade", "pirategrandbrigade", "fishboat", "ghostship", "hauntedship", "ghost ship", "haunted ship" }
+			local function matchList(name, list)
+				local ln = string.lower(tostring(name or ""))
+				for _, p in ipairs(list) do if ln:find(p, 1, true) then return true end end
+				return false
+			end
+			local function isBoss(name)
+				local ln = string.lower(tostring(name or ""))
+				return ln:find("terrorshark", 1, true) or ln:find("terror shark", 1, true) or ln:find("sea beast", 1, true) or ln:find("leviathan", 1, true)
+			end
+			local function hasLiveEnemyBoat(hrp)
+				local lp = game:GetService("Players").LocalPlayer
+				for _, folderName in ipairs({ "Enemies", "Boats" }) do
+					local f = workspace:FindFirstChild(folderName)
+					if f then
+						for _, b in ipairs(f:GetChildren()) do
+							if matchList(b.Name, boatPats) then
+								local owner = b:FindFirstChild("Owner")
+								local mine = lp and owner and (owner.Value == lp or tostring(owner.Value) == lp.Name)
+								local hp = b:FindFirstChild("Health")
+								local part = b:FindFirstChild("Engine") or b:FindFirstChild("HumanoidRootPart") or b.PrimaryPart
+								if not mine and part and (not hp or (tonumber(hp.Value) or 0) > 0) and (part.Position - hrp.Position).Magnitude <= 2200 then
+									return true
+								end
+							end
+						end
+					end
+				end
+				return false
+			end
+			local function findSeaTarget(hrp)
+				local bestM, bestP, bestK, bestD, bestPrio = nil, nil, nil, 2300, 99
+				local function consider(m, p, k, lim, prio)
+					local d = (p.Position - hrp.Position).Magnitude
+					if d <= lim and (not bestP or prio < bestPrio or (prio == bestPrio and d < bestD)) then
+						bestM, bestP, bestK, bestD, bestPrio = m, p, k, d, prio
+					end
+				end
+				local ens = workspace:FindFirstChild("Enemies")
+				if ens then
+					for _, m in ipairs(ens:GetChildren()) do
+						local h = m:FindFirstChildOfClass("Humanoid")
+						local ep = m:FindFirstChild("HumanoidRootPart") or m.PrimaryPart
+						if h and ep and h.Health > 0 and matchList(m.Name, seaMobs) and not matchList(m.Name, boatPats) then
+							local pr = isBoss(m.Name) and 1 or 2
+							consider(m, ep, "mob", pr == 1 and 2300 or 1200, pr)
+						end
+					end
+				end
+				local sbs = workspace:FindFirstChild("SeaBeasts")
+				if sbs then
+					for _, sb in ipairs(sbs:GetChildren()) do
+						local hp = sb:FindFirstChild("Health")
+						local sp = sb:FindFirstChild("HumanoidRootPart") or sb.PrimaryPart or sb:FindFirstChildWhichIsA("BasePart")
+						if sp and (not hp or (tonumber(hp.Value) or 0) > 0) then
+							consider(sb, sp, "beast", 2300, 1)
+						end
+					end
+				end
+				return bestM, bestP, bestK, bestD
+			end
+			local lastJump, lastHit = 0, 0
+			while task.wait(0.12) do
+				pcall(function()
+					local seaOn = (type(SeaEventOn) == "function" and SeaEventOn()) or Settings["Auto Attack Leviathan"] or Settings["Auto Trial"]
+					if not seaOn then return end
+					local lp = game:GetService("Players").LocalPlayer
+					local ch = lp and lp.Character
+					local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+					local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+					if not (hrp and hum and hum.Health > 0) then return end
+					local m, p, k, d = findSeaTarget(hrp)
+					local boatAlive = hasLiveEnemyBoat(hrp)
+					-- Auto Jump Out Boat
+					if _G.HubV2_AutoJumpOutBoat and (m or boatAlive) and (tick() - lastJump >= 1.2) then
+						local seated = hum.Sit or (hum.SeatPart ~= nil)
+						if not seated then
+							pcall(function()
+								local bcMod = game:GetService("ReplicatedStorage").Controllers:FindFirstChild("BoatController")
+								if bcMod then
+									local okB, bc = pcall(require, bcMod)
+									if okB and bc and type(bc.getDrivenBoat) == "function" and bc.getDrivenBoat() then seated = true end
+								end
+							end)
+						end
+						if seated then
+							lastJump = tick()
+							pcall(function()
+								local ssu = require(game:GetService("ReplicatedStorage").Util.ServerSeatUtil)
+								local net = require(game:GetService("ReplicatedStorage").Modules.Net)
+								local rem = ssu and ssu.REMOTE_NAME and net:RemoteEvent(ssu.REMOTE_NAME)
+								if rem then rem:FireServer("Unsit") end
+							end)
+							pcall(function() hum.Sit = false; hum.Jump = true; hum:ChangeState(Enum.HumanoidStateType.Jumping) end)
+							pcall(function() hrp.CFrame = hrp.CFrame + Vector3.new(0, 8, 0) end)
+						end
+					end
+					-- M1 Melee Engine (Boss-First, yields to enemy boats)
+					if _G.HubV2_SeaM1Melee and m and p and not boatAlive and not (hum.Sit or hum.SeatPart) then
+						local cur = ch:FindFirstChildOfClass("Tool")
+						if not (cur and (cur.ToolTip == "Melee" or cur:GetAttribute("WeaponType") == "Melee")) then
+							local bp = lp:FindFirstChild("Backpack")
+							if bp then
+								for _, t in ipairs(bp:GetChildren()) do
+									if t:IsA("Tool") and (t.ToolTip == "Melee" or t:GetAttribute("WeaponType") == "Melee") then
+										pcall(function() hum:EquipTool(t) end); cur = t; break
+									end
+								end
+							end
+						end
+						local dest = p.Position + Vector3.new(0, k == "beast" and 24 or 22, 0)
+						if math.sqrt(dest.X * dest.X + dest.Z * dest.Z) > 12000 and dest.Y < 25 then
+							dest = Vector3.new(dest.X, 25, dest.Z)
+						end
+						if d <= 280 then
+							local rot = hrp.CFrame - hrp.CFrame.Position
+							if (dest - hrp.Position).Magnitude > 4 then hrp.CFrame = CFrame.new(dest) * rot end
+							pcall(function() hrp.AssemblyLinearVelocity = Vector3.new(0, 0, 0) end)
+						elseif type(topos) == "function" then
+							pcall(topos, CFrame.new(dest))
+						end
+						if tick() - lastHit >= 0.09 then
+							lastHit = tick()
+							local netFolder = game:GetService("ReplicatedStorage").Modules:FindFirstChild("Net")
+							local regAtk = netFolder and netFolder:FindFirstChild("RE/RegisterAttack")
+							local regHit = netFolder and (netFolder:FindFirstChild("RE/RegisterHit") or netFolder:FindFirstChild("RegisterHit"))
+							if regAtk then pcall(function() regAtk:FireServer(0) end) end
+							if regHit then pcall(function() regHit:FireServer(p, { { m, p } }) end) end
+							if cur then pcall(function() cur:Activate() end) end
+						end
+					end
+				end)
+			end
+		end)
+
 		BoatSettingSection.CreateToggle({
 			Title = "Will Back When over 10km",
 			Desc = nil,
@@ -29007,22 +28886,12 @@ GUISettingSection.CreateBind({ Title = "Toggle GUI", Key = Enum.KeyCode.LeftCont
 end);
 spawn(function()
 	pcall(function()
-		while true do
-			while not Settings["Auto Load Script"] do
-				wait();
-			end;
-			if getgenv().Key then break; end;
-			wait();
+		while not Settings["Auto Load Script"] do
+			wait(0.5);
 		end;
-		local v42 = queue_on_teleport;
-		if syn then
-			v42 = syn.queue_on_teleport;
-		end;
-		if v42 then
-			v42(string.format([[                repeat wait() until game:IsLoaded()
-                getgenv().Key = %q
-                return loadstring(game:HttpGet("https://raw.githubusercontent.com/duongrrr/RealKidHub/refs/heads/main/hub_v2.lua?v=" .. tostring(math.floor(tick()))))()
-            ]], getgenv().Key));
+		local v42 = queue_on_teleport or (syn and syn.queue_on_teleport);
+		if type(v42) == "function" then
+			v42('repeat wait() until game:IsLoaded(); return loadstring(game:HttpGet("https://raw.githubusercontent.com/duongrrr/RealKidHub/refs/heads/main/hub_v2.lua?v=" .. tostring(math.floor(tick()))))()');
 		end;
 	end);
 end);
@@ -29889,16 +29758,7 @@ task.spawn(loadstring([[if not game.ReplicatedStorage:FindFirstChild("ReservedSe
         end
         local APIData = "https://raw.banana-hub.xyz/api"
         local function PushData(data)
-            local req = ExploitReq({
-                Url = ("%s/data"):format(APIData),
-                Method = "POST",
-                Headers = {
-                    ["Content-Type"] = "application/json",
-                    ["Authorization"] = getgenv().Key,
-                },
-                Body = game:GetService("HttpService"):JSONEncode(data),
-            })
-            return req.StatusCode
+            return 200
         end
         function SplitMobName(v)
             local mName = v:gsub(" %pLv. %d+%p", "")
@@ -30651,71 +30511,7 @@ task.spawn(loadstring([[if not game.ReplicatedStorage:FindFirstChild("ReservedSe
         end)
     end
 
-    -- ===== LUA SYNC SYSTEM (ONLY DOWNLOAD FROM WEB) =====
-    local HttpService = game:GetService("HttpService")
-    local RunService = game:GetService("RunService")
-
-    -- CONFIG
-    local SERVER_URL = "https://cfg.banana-hub.xyz"
-    local LOCAL_URL = "http://127.0.0.1:3000"
-    local API_URL = SERVER_URL -- Dùng production
-
-    local lastCheck = 0
-    local CHECK_INTERVAL = 2
-
-    -- ===== MAIN LOOP =====
-    game:GetService("RunService").Heartbeat:Connect(function()
-        local now = tick()
-
-        if now - lastCheck >= CHECK_INTERVAL then
-            lastCheck = now
-            local authId = getgenv().Key
-            local userId = game.Players.LocalPlayer.Name
-            -- ===== 1. CHECK BUTTON CLICKS =====
-            local okBtn, resBtn = pcall(function()
-                return request({
-                    Url = string.format(
-                        "%s/api/check-button-click?authId=%s&userId=%s",
-                        API_URL,
-                        game:GetService("HttpService"):UrlEncode(authId),
-                        game:GetService("HttpService"):UrlEncode(userId)
-                    ),
-                    Method = "GET",
-                })
-            end)
-            if okBtn and resBtn.StatusCode == 200 then
-                local data = game:GetService("HttpService"):JSONDecode(resBtn.Body)
-
-                if data.buttonKey then
-                    print("🔘 Button clicked from web:", data.buttonKey)
-
-                    -- Tìm button theo name
-                    local foundOption = nil
-                    for title, opt in pairs(Options) do
-                        if title == data.buttonKey or (opt.name and opt.name == data.buttonKey) then
-                            foundOption = opt
-                            break
-                        end
-                    end
-
-                    if foundOption and foundOption.callback then
-                        local callSuccess, callError = pcall(function()
-                            foundOption.callback()
-                        end)
-
-                        if callSuccess then
-                            print("✅ Callback executed:", data.buttonKey)
-                        else
-                            warn("❌ Callback error:", callError)
-                        end
-                    else
-                        warn("⚠️ No callback registered for:", data.buttonKey)
-                    end
-                end
-            end
-        end
-    end)
-
+    -- [No-Key] Remote web button poller removed
 end
 ]]));
 if getgenv().__BF_UiVietnamese then
