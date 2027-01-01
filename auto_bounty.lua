@@ -1,9 +1,9 @@
 -- Keyless Auto Bounty Module
 repeat
-	wait();
+	task.wait();
 until game:IsLoaded() and game.Players.LocalPlayer;
-if getgenv().LoadScript then return print("Double UI"); end;
-getgenv().LoadScript = true;
+if getgenv().__BF_AUTO_BOUNTY_LOADED then return print("Double UI"); end;
+getgenv().__BF_AUTO_BOUNTY_LOADED = true;
 local n4 = game.PlaceId == 0x5B0E61F51B91 and 0x5B0E61F51B91 or 0x1BC052F13;
 getgenv().CheckPlaceId = n4;
 local n5 = game.PlaceId == 0x108C7B1B7 and 0x108C7B1B7 or 0x47EEF8E0B979;
@@ -11,77 +11,31 @@ getgenv().CheckPlaceId2 = n5;
 local n6 = game.PlaceId == 0xA4256A9D and 0xA4256A9D or 0x4D7FE6D9094B;
 getgenv().CheckPlaceId3 = n6;
 local uiStroke, textLabel, uiStroke2, textLabel2, screenGui, uiStroke3;
-local uiStroke4, textLabel3, uiStroke5, textLabel4;
-if getgenv().Setting then
-	local localPlayer = game.Players.LocalPlayer;
-	local str7 = getgenv().Setting.Team == "Pirate" and "Pirates" or "Marines";
-	local commF = game:GetService("ReplicatedStorage"):WaitForChild("Remotes"):WaitForChild("CommF_");
-	local fn16 = function(arg, arg2, ...)
-		for _, v17 in ipairs({ ... }) do
-			arg2 = arg2 and arg2:FindFirstChild(v17);
-		end;
-		return arg2;
+local uiStroke4, textLabel3, uiStroke5, textLabel4, nameHubLabel;
+local FindPath, RequireGame, ToolSkillList, Checkcdskill, NameWeapon, equipwp;
+local checkskill, LoadToolSkills, getSkill, CreateTweenFloat, PlayMove, toTarget;
+local TweenSpeed, TouchPortalPart, HandlePortalBoundary, HandleSubmergedBoundary;
+local skillCPortal, PortalTo, EntranceInFlight, poscheckspawn, checkattackplayuer;
+local checkraidbounty, checksafezone, ValidPvpTarget, ClosestPlayerFarmBounty;
+local SpamRandomSkill, SpamLast, SpamAllSkill, UseMacro, GetPlayerHunt;
+local hasCooldownChanged, SafeZone, CDGun, GetGunValidator, ShootGunGeneric;
+local ShootM1, clickgunandmeleeorsword, GetAllChildAttack, AttackAOE, FruitM1At;
+local M1Debug, MeleeReadyAt, MeleeCombo, AttackMelee, AttackFunction;
+local FastDebug, FastClickEnabled, FastAutoClick, DoubleDamageStep;
+local ObservationActive, TurnOnObservation, FFCMatch;
+local GetServerList, HopToRandomServer, HopServer;
+local ModuleCache, ToolSkillCache, GetInventory;
+local PlayerAdded, chuoicon, platform, StoreFruit;
+FindPath = function(arg, ...)
+	for _, v18 in ipairs({ ... }) do
+		arg = arg and arg:FindFirstChild(v18);
 	end;
-	local n7 = os.clock() + 3;
-	local playerGui;
-	repeat
-		task.wait();
-		playerGui = localPlayer:FindFirstChild("PlayerGui");
-	until localPlayer.Team or n7 < os.clock() or fn16(9385862, playerGui, "Main (minimal)", "ChooseTeam", "Container", str7, "Frame", "TextButton") or fn16(9385862, playerGui, "Main", "ChooseTeam", "Container", str7, "Frame", "TextButton");
-	while not localPlayer.Team do
-		pcall(commF.InvokeServer, commF, "SetTeam", str7);
-		local playerGui2 = localPlayer:FindFirstChild("PlayerGui");
-		local v17 = fn16(9385862, playerGui2 and (playerGui2:FindFirstChild("Main (minimal)") or playerGui2:FindFirstChild("Main")), "ChooseTeam", "Container", str7, "Frame", "TextButton");
-		if v17 and typeof(firesignal) == "function" and not localPlayer.Team then
-			pcall(firesignal, v17.Activated);
-		end;
-		task.wait();
-	end;
-	repeat
-		wait();
-	until game:FindFirstChild("CoreGui");
-	repeat
-		wait();
-	until not game:GetService("Players").LocalPlayer.PlayerGui:FindFirstChild("LoadingScreen");
-	repeat
-		wait();
-	until game:IsLoaded() and game.Players.LocalPlayer:FindFirstChild("DataLoaded");
-	repeat
-		wait();
-	until game:GetService("Players").LocalPlayer.PlayerGui:FindFirstChild("Main (minimal)") or game:GetService("Players").LocalPlayer.PlayerGui:FindFirstChild("Main");
-	repeat
-		wait();
-	until game.CoreGui;
-	repeat
-		wait();
-	until game.Players.LocalPlayer.Character and game.Players.LocalPlayer.Character:FindFirstChild("Humanoid");
-	screenGui = Instance.new("ScreenGui");
-	nameHubLabel = Instance.new("TextLabel");
-	uiStroke3 = Instance.new("UIStroke");
-	uiStroke4 = Instance.new("UIStroke");
-	textLabel3 = Instance.new("TextLabel");
-	uiStroke5 = Instance.new("UIStroke");
-	textLabel4 = Instance.new("TextLabel");
-	uiStroke = Instance.new("UIStroke");
-	textLabel = Instance.new("TextLabel");
-	uiStroke2 = Instance.new("UIStroke");
-	textLabel2 = Instance.new("TextLabel");
-	local animation = Instance.new("Animation");
-	if game.CoreGui:FindFirstChild("Hub Bounty UI") then
-		game.CoreGui["Hub Bounty UI"]:Destroy();
-	end;
-	getgenv().SendMessage = function(arg)
-		animation.AnimationId = "http://www.roblox.com/asset/?id=1bananauser" .. tostring(arg);
-		if game.Players.LocalPlayer.Character then
-			local humanoid = game.Players.LocalPlayer.Character:FindFirstChild("Humanoid");
-			if humanoid then
-				humanoid:LoadAnimation(animation):Play();
-			end;
-		end;
-	end;
-else
+	return arg;
+end;
+if not getgenv().Setting then
 	getgenv().Setting = {
 		Team = "Pirate",
+		["Boost Fps"] = false,
 		["Fast Auto Click"] = { Enable = false, ["Only Break Ken"] = false },
 		["Double Damage"] = { Enable = false, ["Only Break Ken"] = false },
 		["Method Click"] = {
@@ -158,48 +112,44 @@ else
 			},
 		},
 	};
+end;
+do
 	local localPlayer = game.Players.LocalPlayer;
 	local str7 = getgenv().Setting.Team == "Pirate" and "Pirates" or "Marines";
 	local commF = game:GetService("ReplicatedStorage"):WaitForChild("Remotes"):WaitForChild("CommF_");
-	local fn16 = function(arg, arg2, ...)
-		for _, v17 in ipairs({ ... }) do
-			arg2 = arg2 and arg2:FindFirstChild(v17);
-		end;
-		return arg2;
-	end;
 	local n7 = os.clock() + 3;
 	local playerGui;
 	repeat
 		task.wait();
 		playerGui = localPlayer:FindFirstChild("PlayerGui");
-	until localPlayer.Team or n7 < os.clock() or fn16(9385862, playerGui, "Main (minimal)", "ChooseTeam", "Container", str7, "Frame", "TextButton") or fn16(9385862, playerGui, "Main", "ChooseTeam", "Container", str7, "Frame", "TextButton");
+	until localPlayer.Team or n7 < os.clock() or FindPath(playerGui, "Main (minimal)", "ChooseTeam", "Container", str7, "Frame", "TextButton") or FindPath(playerGui, "Main", "ChooseTeam", "Container", str7, "Frame", "TextButton");
 	while not localPlayer.Team do
 		pcall(commF.InvokeServer, commF, "SetTeam", str7);
 		local playerGui2 = localPlayer:FindFirstChild("PlayerGui");
-		local v17 = fn16(9385862, playerGui2 and (playerGui2:FindFirstChild("Main (minimal)") or playerGui2:FindFirstChild("Main")), "ChooseTeam", "Container", str7, "Frame", "TextButton");
+		local v17 = FindPath(playerGui2 and (playerGui2:FindFirstChild("Main (minimal)") or playerGui2:FindFirstChild("Main")), "ChooseTeam", "Container", str7, "Frame", "TextButton");
 		if v17 and typeof(firesignal) == "function" and not localPlayer.Team then
 			pcall(firesignal, v17.Activated);
 		end;
-		task.wait();
+		task.wait(0.2);
 	end;
 	repeat
-		wait();
+		task.wait();
 	until game:FindFirstChild("CoreGui");
 	repeat
-		wait();
+		task.wait();
 	until not game:GetService("Players").LocalPlayer.PlayerGui:FindFirstChild("LoadingScreen");
 	repeat
-		wait();
+		task.wait();
 	until game:IsLoaded() and game.Players.LocalPlayer:FindFirstChild("DataLoaded");
 	repeat
-		wait();
+		task.wait();
 	until game:GetService("Players").LocalPlayer.PlayerGui:FindFirstChild("Main (minimal)") or game:GetService("Players").LocalPlayer.PlayerGui:FindFirstChild("Main");
 	repeat
-		wait();
+		task.wait();
 	until game.CoreGui;
 	repeat
-		wait();
-	until game.Players.LocalPlayer.Character and game.Players.LocalPlayer.Character:FindFirstChild("Humanoid");
+		task.wait();
+	until game.Players.LocalPlayer.Character and game.Players.LocalPlayer.Character:FindFirstChildOfClass("Humanoid");
 	screenGui = Instance.new("ScreenGui");
 	nameHubLabel = Instance.new("TextLabel");
 	uiStroke3 = Instance.new("UIStroke");
@@ -218,47 +168,60 @@ else
 	getgenv().SendMessage = function(arg)
 		animation.AnimationId = "http://www.roblox.com/asset/?id=1bananauser" .. tostring(arg);
 		if game.Players.LocalPlayer.Character then
-			local humanoid = game.Players.LocalPlayer.Character:FindFirstChild("Humanoid");
+			local humanoid = game.Players.LocalPlayer.Character:FindFirstChildOfClass("Humanoid");
 			if humanoid then
-				humanoid:LoadAnimation(animation):Play();
+				pcall(function()
+					humanoid:LoadAnimation(animation):Play();
+				end);
 			end;
 		end;
 	end;
 end;
 local tbl4 = {};
-PlayerAdded = function(arg)
-	if arg.Character and arg.Character:FindFirstChild("Humanoid") then
-		arg.character.Humanoid.AnimationPlayed:Connect(function(arg2)
-			local v17 = arg2.Animation.AnimationId;
-			if string.match(v17, "bananauser") then
-				local flag6 = false;
-				local v18 = v17:gsub(".", function(arg3)
-					if flag6 then return arg3; end;
-					if arg3 == "=" then
-						flag6 = true;
-					end;
-					return "";
-				end):gsub("bananauser", ""):sub(2);
-				if not (arg.Name == game.Players.LocalPlayer.Name or v18 ~= "ChuoiCon" or table.find(tbl4, arg.Name)) then
-					table.insert(tbl4, arg.Name);
-					SendMessage("ChuoiCon");
+local connectedAnimHumans = setmetatable({}, { __mode = "k" });
+local function hookPlayerAnim(arg, char)
+	if not char then return; end;
+	local hum = char:FindFirstChildOfClass("Humanoid");
+	if not hum or connectedAnimHumans[hum] then return; end;
+	connectedAnimHumans[hum] = true;
+	hum.AnimationPlayed:Connect(function(arg2)
+		local v17 = arg2.Animation and arg2.Animation.AnimationId;
+		if type(v17) == "string" and string.match(v17, "bananauser") then
+			local flag6 = false;
+			local v18 = v17:gsub(".", function(arg3)
+				if flag6 then return arg3; end;
+				if arg3 == "=" then
+					flag6 = true;
 				end;
+				return "";
+			end):gsub("bananauser", ""):sub(2);
+			if not (arg.Name == game.Players.LocalPlayer.Name or v18 ~= "ChuoiCon" or table.find(tbl4, arg.Name)) then
+				table.insert(tbl4, arg.Name);
+				getgenv().SendMessage("ChuoiCon");
 			end;
-		end);
+		end;
+	end);
+end;
+PlayerAdded = function(arg)
+	if not arg or arg == game.Players.LocalPlayer then return; end;
+	if arg.Character then
+		hookPlayerAnim(arg, arg.Character);
 	end;
+	arg.CharacterAdded:Connect(function(char)
+		task.wait(0.5);
+		hookPlayerAnim(arg, char);
+	end);
 end;
 for _, child in pairs(game.Players:GetChildren()) do
 	if child.Name ~= game.Players.LocalPlayer.Name then
 		PlayerAdded(child);
 	end;
 end;
-game.Players.PlayerAdded:Connect(PlayerAdded);
-for _, child in pairs(game.Players:GetChildren()) do
-	if child.Name ~= game.Players.LocalPlayer.Name then
-		PlayerAdded(child);
-	end;
+if getgenv().__BF_BOUNTY_PLAYER_CONN then
+	pcall(function() getgenv().__BF_BOUNTY_PLAYER_CONN:Disconnect(); end);
 end;
-SendMessage("ChuoiCon");
+getgenv().__BF_BOUNTY_PLAYER_CONN = game.Players.PlayerAdded:Connect(PlayerAdded);
+getgenv().SendMessage("ChuoiCon");
 chuoicon = function()
 	if #tbl4 <= 1 then return #tbl4 .. " Hub User"; end;
 	return #tbl4 .. " Hub Users";
@@ -284,16 +247,20 @@ uiStroke3.Parent = nameHubLabel;
 uiStroke3.Color = Color3.fromRGB(0, 0, 0);
 uiStroke3.Thickness = 1;
 local fn16 = function(arg)
-	local v17 = tostring(arg);
+	local v17 = tostring(arg or 0);
 	local n7 = #v17 % 3;
 	if n7 == 0 then
 		n7 = 3;
 	end;
 	local v18 = v17:sub(1, n7);
 	for i = n7 + 1, #v17, 3 do
-		v18 ..= "," .. v17:sub(i, i + 2);
+		v18 = v18 .. "," .. v17:sub(i, i + 2);
 	end;
 	return v18;
+end;
+local function getBountyValue()
+	local bh = FindPath(game:GetService("Players").LocalPlayer, "leaderstats", "Bounty/Honor");
+	return bh and bh.Value or 0;
 end;
 textLabel4.Name = "Bounty";
 textLabel4.Parent = screenGui;
@@ -305,7 +272,7 @@ textLabel4.BackgroundColor3 = Color3.fromRGB(255, 255, 255);
 textLabel4.BorderColor3 = Color3.fromRGB(0, 0, 0);
 textLabel4.BorderSizePixel = 0;
 textLabel4.Font = Enum.Font.FredokaOne;
-textLabel4.Text = "Bounty: " .. fn16(game:GetService("Players").LocalPlayer.leaderstats["Bounty/Honor"].Value);
+textLabel4.Text = "Bounty: " .. fn16(getBountyValue());
 textLabel4.TextColor3 = Color3.fromRGB(255, 255, 255);
 textLabel4.TextSize = 20;
 uiStroke5.Parent = textLabel4;
@@ -364,12 +331,12 @@ blurEffect.Name = "Blur";
 blurEffect.Parent = game.Lighting;
 blurEffect.Size = 20;
 blurEffect.Enabled = false;
-spawn(function()
-	while wait() do
+task.spawn(function()
+	while task.wait(0.25) do
 		local distributedGameTime = game.Workspace.DistributedGameTime;
 		local v17 = math.floor(distributedGameTime / 60 % 60);
 		textLabel.Text = "Time : " .. math.floor(distributedGameTime / 3600) .. "h" .. v17 .. "m" .. math.floor(distributedGameTime % 60) .. "s";
-		textLabel4.Text = "Bounty: " .. fn16(game:GetService("Players").LocalPlayer.leaderstats["Bounty/Honor"].Value);
+		textLabel4.Text = "Bounty: " .. fn16(getBountyValue());
 		textLabel2.Text = "Detected: " .. chuoicon();
 	end;
 end);
@@ -385,7 +352,10 @@ local fn17 = function(arg)
 end;
 local textButton = Instance.new("TextButton");
 textButton.Name = "SkipPlayer";
-textButton.Parent = game:GetService("Players").LocalPlayer.PlayerGui.Main;
+local skipGuiParent = FindPath(game:GetService("Players").LocalPlayer, "PlayerGui", "Main")
+	or FindPath(game:GetService("Players").LocalPlayer, "PlayerGui", "Main (minimal)")
+	or screenGui;
+textButton.Parent = skipGuiParent;
 textButton.BackgroundColor3 = Color3.fromRGB(255, 255, 255);
 textButton.Position = UDim2.new(0.45, 0, 0, 10);
 textButton.Size = UDim2.new(0, 200, 0, 50);
@@ -397,55 +367,71 @@ textButton.TextSize = 14;
 textButton.TextWrapped = true;
 textButton.MouseButton1Click:Connect(function()
 	getgenv().SkipPlayer = true;
-	wait(0.1);
+	task.wait(0.1);
 	getgenv().SkipPlayer = false;
 end);
 platform = Instance.new("Part");
 platform.Name = "WaterWalk";
-platform.Size = Vector3.new(inf, 1, inf);
+platform.Size = Vector3.new(2048, 1, 2048);
 platform.Transparency = 1;
 platform.Anchored = true;
-platform.Parent = game.workspace;
-spawn(function()
-	while wait() do
+platform.Parent = workspace;
+task.spawn(function()
+	while task.wait() do
 		pcall(function()
 			platform.CanCollide = true;
-			local x = game:GetService("Players").LocalPlayer.Character.HumanoidRootPart.Position.X;
-			platform.Position = Vector3.new(x, game:GetService("Players").LocalPlayer.Character.HumanoidRootPart.Position.Y * 0 - 5, game:GetService("Players").LocalPlayer.Character.HumanoidRootPart.Position.Z);
+			local char = game:GetService("Players").LocalPlayer.Character;
+			local hrp = char and char:FindFirstChild("HumanoidRootPart");
+			if hrp then
+				platform.Position = Vector3.new(hrp.Position.X, -5, hrp.Position.Z);
+			end;
 		end);
 	end;
 end);
 local localPlayer = game.Players.LocalPlayer;
-local BodyMover = require(game:GetService("ReplicatedStorage").Util.BodyMover);
-local v17 = getupvalues(BodyMover.new)[4].Create;
-getupvalues(BodyMover.new)[4].Create = function(arg, arg2, arg3)
-	arg3.Duration = 0;
-	return v17(arg, arg2, arg3);
-end;
+pcall(function()
+	local BodyMover = require(game:GetService("ReplicatedStorage"):WaitForChild("Util"):WaitForChild("BodyMover"));
+	if typeof(getupvalues) == "function" then
+		local ups = getupvalues(BodyMover.new);
+		if type(ups) == "table" and type(ups[4]) == "table" and type(ups[4].Create) == "function" then
+			local v17 = ups[4].Create;
+			ups[4].Create = function(arg, arg2, arg3)
+				if type(arg3) == "table" then
+					arg3.Duration = 0;
+				end;
+				return v17(arg, arg2, arg3);
+			end;
+		end;
+	end;
+end);
 StoreFruit = function(arg)
+	if not arg then return; end;
+	local rem = FindPath(game:GetService("ReplicatedStorage"), "Remotes", "CommF_");
+	if not rem then return; end;
 	for _, v18 in pairs(arg:GetChildren()) do
 		if string.find(v18.Name, "Fruit") and not v18:FindFirstChild("Ignored") then
 			local v19 = string.gsub(v18.Name, " Fruit", "");
 			local str7 = v18:GetAttribute("OriginalName") or v19 .. "-" .. v19;
-			game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("StoreFruit", str7, arg:FindFirstChild(v18.Name));
+			pcall(rem.InvokeServer, rem, "StoreFruit", str7, arg:FindFirstChild(v18.Name));
 			Instance.new("IntValue", v18).Name = "Ignored";
 		end;
 	end;
 end;
-spawn(function()
+task.spawn(function()
 	local flag6 = false;
 	while task.wait(1) do
 		pcall(function()
 			local devConsoleMaster = game:GetService("CoreGui"):FindFirstChild("DevConsoleMaster");
 			if devConsoleMaster then
 				local filterCheckboxes = devConsoleMaster:FindFirstChild("FilterCheckboxes", true);
-				if filterCheckboxes and devConsoleMaster.DevConsoleWindow.Visible then
+				if filterCheckboxes and devConsoleMaster:FindFirstChild("DevConsoleWindow") and devConsoleMaster.DevConsoleWindow.Visible then
 					if not flag6 then
 						flag6 = true;
 						task.wait(0.5);
 						for _, v18 in ipairs({ "Error", "Warning" }) do
-							local v19 = filterCheckboxes[v18].Checkbox;
-							if v19.BackgroundColor3.B > 0.9 then
+							local cb = filterCheckboxes:FindFirstChild(v18);
+							local v19 = cb and cb:FindFirstChild("Checkbox");
+							if v19 and v19.BackgroundColor3.B > 0.9 then
 								local n7 = v19.AbsolutePosition + v19.AbsoluteSize / 2 + game:GetService("GuiService"):GetGuiInset();
 								game:GetService("VirtualInputManager"):SendMouseButtonEvent(n7.X, n7.Y, 0, true, game, 0);
 								task.wait(0.05);
@@ -461,21 +447,21 @@ spawn(function()
 		end);
 	end;
 end);
-spawn(function()
+task.spawn(function()
 	while task.wait(1) do
 		pcall(function()
-			if getgenv().Setting.Misc.AutoStoreFruit ~= false then
-				StoreFruit(localPlayer.Backpack);
+			if getgenv().Setting and getgenv().Setting.Misc and getgenv().Setting.Misc.AutoStoreFruit ~= false then
+				StoreFruit(localPlayer:FindFirstChild("Backpack"));
 				StoreFruit(localPlayer.Character);
-				local v18 = FindPath(localPlayer.PlayerGui, "SpinnerWindow");
+				local v18 = FindPath(localPlayer:FindFirstChild("PlayerGui"), "SpinnerWindow");
 				if v18 then
 					local v19 = v18:FindFirstChild("CloseButton", true);
-					if v19 and getconnections then
+					if v19 and typeof(getconnections) == "function" then
 						for _, v20 in ipairs(getconnections(v19.MouseButton1Click)) do
-							v20:Fire();
+							pcall(function() v20:Fire(); end);
 						end;
 						for _, v20 in ipairs(getconnections(v19.Activated)) do
-							v20:Fire();
+							pcall(function() v20:Fire(); end);
 						end;
 					end;
 				end;
@@ -483,17 +469,32 @@ spawn(function()
 		end);
 	end;
 end);
-spawn(function()
+task.spawn(function()
 	while task.wait(0.5) do
 		pcall(function()
-			if getgenv().Setting.Misc.AutoBuySurprise then
-				game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("Bones", "Buy", 1, 1);
+			if getgenv().Setting and getgenv().Setting.Misc and getgenv().Setting.Misc.AutoBuySurprise then
+				local rem = FindPath(game:GetService("ReplicatedStorage"), "Remotes", "CommF_");
+				if rem then
+					rem:InvokeServer("Bones", "Buy", 1, 1);
+				end;
 			end;
 		end);
 	end;
 end);
 local fn18 = function()
-	local v18 = getrawmetatable(game);
+	if typeof(getrawmetatable) ~= "function" or typeof(setreadonly) ~= "function"
+		or typeof(newcclosure) ~= "function" or typeof(getnamecallmethod) ~= "function"
+	then
+		getgenv().AimHookOn = getgenv().AimHookOn or function() end;
+		getgenv().AimHookOff = getgenv().AimHookOff or function() end;
+		return;
+	end;
+	local okMeta, v18 = pcall(getrawmetatable, game);
+	if not okMeta or type(v18) ~= "table" then
+		getgenv().AimHookOn = getgenv().AimHookOn or function() end;
+		getgenv().AimHookOff = getgenv().AimHookOff or function() end;
+		return;
+	end;
 	local v19 = v18.__namecall;
 	local fn19 = function(arg)
 		pcall(function()
@@ -504,38 +505,46 @@ local fn18 = function()
 	end;
 	local v20;
 	getgenv().AimHookOn = function()
-		fn19(v20);
+		if v20 then fn19(v20); end;
 	end;
 	getgenv().AimHookOff = function()
-		fn19(v19);
+		if v19 then fn19(v19); end;
 	end;
-	game:GetService("Players").LocalPlayer.OnTeleport:Connect(function(arg)
+	if getgenv().__BF_BOUNTY_ONTP_CONN then
+		pcall(function() getgenv().__BF_BOUNTY_ONTP_CONN:Disconnect(); end);
+	end;
+	getgenv().__BF_BOUNTY_ONTP_CONN = game:GetService("Players").LocalPlayer.OnTeleport:Connect(function(arg)
 		if arg == Enum.TeleportState.Failed then
 			getgenv().AimHookOn();
 		else
 			getgenv().AimHookOff();
 		end;
 	end);
-	game:GetService("TeleportService").TeleportInitFailed:Connect(getgenv().AimHookOn);
-	setreadonly(v18, false);
-	v20 = newcclosure(function(arg, ...)
-		local tbl5 = { ... };
-		if getnamecallmethod() == "FireServer" and arg.Name == "RemoteEvent" and getgenv().CFrameAimbot and getgenv().CanuseskillMacro
-			and tostring(getgenv().CFrameAimbot.Position.X) ~= "nan"
-		then
-			if #tbl5 == 1 and typeof(tbl5[1]) == "Vector3" then
-				tbl5[1] = getgenv().CFrameAimbot.Position;
+	if getgenv().__BF_BOUNTY_TPFAIL_CONN then
+		pcall(function() getgenv().__BF_BOUNTY_TPFAIL_CONN:Disconnect(); end);
+	end;
+	getgenv().__BF_BOUNTY_TPFAIL_CONN = game:GetService("TeleportService").TeleportInitFailed:Connect(getgenv().AimHookOn);
+	pcall(function()
+		setreadonly(v18, false);
+		v20 = newcclosure(function(arg, ...)
+			local tbl5 = { ... };
+			if getnamecallmethod() == "FireServer" and arg and arg.Name == "RemoteEvent" and getgenv().CFrameAimbot and getgenv().CanuseskillMacro
+				and tostring(getgenv().CFrameAimbot.Position.X) ~= "nan"
+			then
+				if #tbl5 == 1 and typeof(tbl5[1]) == "Vector3" then
+					tbl5[1] = getgenv().CFrameAimbot.Position;
+				end;
+				if #tbl5 == 1 and typeof(tbl5[1]) == "CFrame" then
+					tbl5[1] = getgenv().CFrameAimbot;
+				end;
 			end;
-			if #tbl5 == 1 and typeof(tbl5[1]) == "CFrame" then
-				tbl5[1] = getgenv().CFrameAimbot;
-			end;
-		end;
-		return v19(arg, unpack(tbl5));
+			return v19(arg, unpack(tbl5));
+		end);
+		v18.__namecall = v20;
+		setreadonly(v18, true);
 	end);
-	v18.__namecall = v20;
-	setreadonly(v18, true);
 end;
-fn18(354199210);
+fn18();
 getgenv().CountHit = 0;
 local tbl5;
 if game.PlaceId == getgenv().CheckPlaceId then
@@ -620,7 +629,7 @@ end;
 PortalTo = function(arg)
 	EntranceInFlight = true;
 	pcall(function()
-		local gateway = localPlayer.PlayerGui.Main:FindFirstChild("Gateway");
+		local gateway = FindPath(localPlayer, "PlayerGui", "Main", "Gateway");
 		for i = 1, 3 do
 			if gateway then
 				if gateway.Visible then break; end;
@@ -631,67 +640,78 @@ PortalTo = function(arg)
 				repeat
 					task.wait(0.1);
 				until gateway.Visible or os.clock() > n7;
-				continue;
+			else
+				return;
 			end;
-			return;
 		end;
 		if gateway and gateway.Visible then
 			local exit = FindPath(gateway, "MainContent", "ScrollingFrame", tostring(arg));
 			local _ipairs = ipairs;
-			local v18 = getconnections or get_signal_cons;
+			local v18 = typeof(getconnections) == "function" and getconnections or (typeof(get_signal_cons) == "function" and get_signal_cons or nil);
 			if not exit or not exit:IsA("GuiButton") then
-				exit = gateway.Header.Exit;
+				exit = FindPath(gateway, "Header", "Exit");
 			end;
-			for _, v19 in _ipairs(v18(exit.MouseButton1Click)) do
-				pcall(v19.Function);
+			if exit and v18 then
+				for _, v19 in _ipairs(v18(exit.MouseButton1Click)) do
+					if v19.Function then
+						pcall(v19.Function);
+					else
+						pcall(function() v19:Fire(); end);
+					end;
+				end;
 			end;
 			local n7 = os.clock() + 5;
 			repeat
 				task.wait(0.2);
-			until (tbl5[arg].Position - localPlayer.Character.HumanoidRootPart.Position).Magnitude < 500 or os.clock() > n7;
+			until (tbl5[arg] and localPlayer.Character and localPlayer.Character:FindFirstChild("HumanoidRootPart") and (tbl5[arg].Position - localPlayer.Character.HumanoidRootPart.Position).Magnitude < 500) or os.clock() > n7;
 		end;
 	end);
 	EntranceInFlight = false;
 end;
-spawn(function()
+task.spawn(function()
+	local map = workspace:WaitForChild("Map", 15);
+	if not map then return; end;
 	local tbl6 = {};
 	if game.PlaceId == getgenv().CheckPlaceId3 then
 		tbl6 = {
-			result2.Map.SkyArea1.PathwayTemple.Entrance,
-			result2.Map.TeleportSpawn.Entrance,
-			result2.Map.TeleportSpawn.Exit,
-			result2.Map.SkyArea2.PathwayHouse.Exit,
+			FindPath(map, "SkyArea1", "PathwayTemple", "Entrance"),
+			FindPath(map, "TeleportSpawn", "Entrance"),
+			FindPath(map, "TeleportSpawn", "Exit"),
+			FindPath(map, "SkyArea2", "PathwayHouse", "Exit"),
 		};
 	elseif game.PlaceId == getgenv().CheckPlaceId2 then
 		tbl6 = {
-			result2.Map.Dressrosa.FlamingoExit,
-			result2.Map.Dressrosa.FlamingoEntrance,
-			result2.Map.GhostShip.Teleport,
-			result2.Map.GhostShipInterior.Teleport,
+			FindPath(map, "Dressrosa", "FlamingoExit"),
+			FindPath(map, "Dressrosa", "FlamingoEntrance"),
+			FindPath(map, "GhostShip", "Teleport"),
+			FindPath(map, "GhostShipInterior", "Teleport"),
 		};
 	end;
-	repeat
-		task.wait();
-	until tbl6[1];
-	for _, v18 in next, tbl6, nil do
-		for k, v19 in pairs(getconnections(v18.Touched)) do
-			print(k, v19);
-			v19:Disable();
+	if typeof(getconnections) ~= "function" then return; end;
+	for _, v18 in pairs(tbl6) do
+		if v18 and v18.Touched then
+			for _, v19 in pairs(getconnections(v18.Touched)) do
+				pcall(function() v19:Disable(); end);
+			end;
 		end;
 	end;
 end);
 getgenv().IsPlayerDead = function()
-	if not localPlayer.Character or not localPlayer.Character:FindFirstChild("Humanoid") or localPlayer.Character.Humanoid.Health == 0 then
+	local char = localPlayer.Character;
+	local hum = char and char:FindFirstChildOfClass("Humanoid");
+	if not char or not hum or hum.Health == 0 then
 		return true;
 	end;
 end;
 poscheckspawn = function(arg)
-	dist = 15000;
-	local children, v18 = game:GetService("Workspace")._WorldOrigin.PlayerSpawns.Pirates:GetChildren();
+	local dist = 15000;
+	local spawns = FindPath(workspace, "_WorldOrigin", "PlayerSpawns", "Pirates");
+	if not spawns then return nil; end;
+	local children, v18 = spawns:GetChildren();
 	local v19;
 	for _, v20 in next, children, v18 do
 		if v20:IsA("Model") and v20:FindFirstChild("Part") then
-			local v21 = (v20.Part.Position - arg).magnitude;
+			local v21 = (v20.Part.Position - arg).Magnitude;
 			if v21 < dist then
 				dist = v21;
 				v19 = v20;
@@ -701,15 +721,10 @@ poscheckspawn = function(arg)
 	return v19;
 end;
 TweenSpeed = function()
-	local attribute = localPlayer.Character:GetAttribute("SpeedMultiplier");
+	local char = localPlayer.Character;
+	local attribute = char and char:GetAttribute("SpeedMultiplier");
 	if not (attribute and attribute > 1) then return 190; end;
 	return 330;
-end;
-FindPath = function(arg, ...)
-	for _, v18 in ipairs({ ... }) do
-		arg = arg and arg:FindFirstChild(v18);
-	end;
-	return arg;
 end;
 TouchPortalPart = function(arg, arg2)
 	if arg2 then
@@ -1037,46 +1052,53 @@ toTarget = function(arg, arg2, arg3)
 	end;
 end;
 CreateTweenFloat = function()
-	if not localPlayer.Character.HumanoidRootPart:FindFirstChild("EffectsSY") then
+	local char = localPlayer.Character;
+	local hrp = char and char:FindFirstChild("HumanoidRootPart");
+	if hrp and not hrp:FindFirstChild("EffectsSY") then
 		local bodyVelocity = Instance.new("BodyVelocity");
-		bodyVelocity.Parent = localPlayer.Character.HumanoidRootPart;
+		bodyVelocity.Parent = hrp;
 		bodyVelocity.Name = "EffectsSY";
 		bodyVelocity.MaxForce = Vector3.new(0, 100000, 0);
 		bodyVelocity.Velocity = Vector3.new(0, 0, 0);
 	end;
 end;
 local localPlayer2 = game:GetService("Players").LocalPlayer;
-spawn(function()
-	game:GetService("RunService").RenderStepped:Connect(function()
-		if getgenv().noclip and localPlayer2.Character:FindFirstChild("HumanoidRootPart") and localPlayer2.Character:FindFirstChild("Humanoid") then
-			local descendants, v18 = localPlayer2.Character:GetDescendants();
-			for _, v19 in next, descendants, v18 do
-				if not v19:IsA("Part") and not v19:IsA("MeshPart") then continue; end;
-				if v19.CanCollide then
-					v19.CanCollide = false;
-				end;
+if getgenv().__BF_BOUNTY_NOCLIP_CONN then
+	pcall(function() getgenv().__BF_BOUNTY_NOCLIP_CONN:Disconnect(); end);
+end;
+getgenv().__BF_BOUNTY_NOCLIP_CONN = game:GetService("RunService").RenderStepped:Connect(function()
+	local char = localPlayer2.Character;
+	if getgenv().noclip and char and char:FindFirstChild("HumanoidRootPart") and char:FindFirstChildOfClass("Humanoid") then
+		local descendants, v18 = char:GetDescendants();
+		for _, v19 in next, descendants, v18 do
+			if (v19:IsA("Part") or v19:IsA("MeshPart")) and v19.CanCollide then
+				v19.CanCollide = false;
 			end;
 		end;
-	end);
+	end;
 end);
-spawn(function()
-	game:GetService("RunService").RenderStepped:connect(function()
-		if getgenv().noclip and localPlayer.Character:FindFirstChild("Humanoid") and localPlayer.Character.Humanoid.Health ~= 0 then
-			spawn(function()
-				CreateTweenFloat();
-			end);
-		end;
-	end);
+if getgenv().__BF_BOUNTY_FLOAT_CONN then
+	pcall(function() getgenv().__BF_BOUNTY_FLOAT_CONN:Disconnect(); end);
+end;
+getgenv().__BF_BOUNTY_FLOAT_CONN = game:GetService("RunService").RenderStepped:Connect(function()
+	local char = localPlayer.Character;
+	local hum = char and char:FindFirstChildOfClass("Humanoid");
+	if getgenv().noclip and hum and hum.Health ~= 0 then
+		CreateTweenFloat();
+	end;
 end);
 checkattackplayuer = function(arg)
-	for _, descendant in pairs(game.Players.LocalPlayer.PlayerGui.Notifications:GetDescendants()) do
+	local notifications = FindPath(game:GetService("Players").LocalPlayer, "PlayerGui", "Notifications");
+	if not notifications then return false; end;
+	for _, descendant in pairs(notifications:GetDescendants()) do
 		if descendant:IsA("TextLabel") and string.find(descendant.Text, "attack") then
-			if descendant:FindFirstChild(arg.Name) then continue; end;
-			local textBox = Instance.new("TextBox");
-			textBox.Parent = descendant.Parent;
-			textBox.Name = arg.Name;
-			descendant:Destroy();
-			return true;
+			if not descendant:FindFirstChild(arg.Name) then
+				local textBox = Instance.new("TextBox");
+				textBox.Parent = descendant.Parent;
+				textBox.Name = arg.Name;
+				descendant:Destroy();
+				return true;
+			end;
 		end;
 	end;
 end;
@@ -1101,31 +1123,42 @@ ToolSkillList = function(arg)
 end;
 Checkcdskill = function(arg, arg2)
 	for _, v18 in ipairs(ToolSkillList(arg) or {}) do
-		if v18.Key ~= arg2 then continue; end;
-		return not v18.IsLocked and (not v18.ReadCooldown or v18.ReadCooldown() <= 0) and arg2 or nil;
+		if v18.Key == arg2 then
+			return not v18.IsLocked and (not v18.ReadCooldown or v18.ReadCooldown() <= 0) and arg2 or nil;
+		end;
 	end;
 end;
 NameWeapon = function(arg)
-	local children, v18 = game.Players.LocalPlayer.Backpack:GetChildren();
 	local v19;
-	for _, v20 in next, children, v18 do
-		if v20:IsA("Tool") and v20.ToolTip == arg then
-			v19 = v20.Name;
+	local bp = game.Players.LocalPlayer:FindFirstChild("Backpack");
+	if bp then
+		local children, v18 = bp:GetChildren();
+		for _, v20 in next, children, v18 do
+			if v20:IsA("Tool") and v20.ToolTip == arg then
+				v19 = v20.Name;
+			end;
 		end;
 	end;
-	local children2, v20 = game.Players.LocalPlayer.Character:GetChildren();
-	for _, v21 in next, children2, v20 do
-		if v21:IsA("Tool") and v21.ToolTip == arg then
-			v19 = v21.Name;
+	local char = game.Players.LocalPlayer.Character;
+	if char then
+		local children2, v20 = char:GetChildren();
+		for _, v21 in next, children2, v20 do
+			if v21:IsA("Tool") and v21.ToolTip == arg then
+				v19 = v21.Name;
+			end;
 		end;
 	end;
 	return v19;
 end;
 equipwp = function(arg)
-	if arg and NameWeapon(arg) then
+	local wName = arg and NameWeapon(arg);
+	if wName then
 		local character = game.Players.LocalPlayer.Character;
-		if not (character:FindFirstChild(NameWeapon(arg)) or character.Humanoid.Sit) then
-			game.Players.LocalPlayer.Character.Humanoid:EquipTool(game.Players.LocalPlayer.Backpack:FindFirstChild(NameWeapon(arg)));
+		local hum = character and character:FindFirstChildOfClass("Humanoid");
+		local bp = game.Players.LocalPlayer:FindFirstChild("Backpack");
+		local tool = bp and bp:FindFirstChild(wName);
+		if character and hum and tool and not (character:FindFirstChild(wName) or hum.Sit) then
+			hum:EquipTool(tool);
 		end;
 	end;
 end;
@@ -1142,10 +1175,11 @@ end;
 getSkill = function()
 	local v18 = math.huge;
 	local v19, v20, v21;
-	for k, v22 in next, Setting.Weapons, nil do
+	local weapons = (getgenv().Setting and getgenv().Setting.Weapons) or {};
+	for k, v22 in next, weapons, nil do
 		local v23 = v22.Enable and NameWeapon(k);
 		for k2, v24 in next, v23 and v22.Skills or {}, nil do
-			if v24.Enable and v24.Number == numberMacro then
+			if v24.Enable and v24.Number == getgenv().numberMacro then
 				if ToolSkillList(v23) then
 					if Checkcdskill(v23, k2) then
 						v18 = v24.Number;
@@ -1163,7 +1197,8 @@ getSkill = function()
 end;
 getgenv().getHighestNumber = function()
 	local n7 = 0;
-	for _, v18 in next, Setting.Weapons, nil do
+	local weapons = (getgenv().Setting and getgenv().Setting.Weapons) or {};
+	for _, v18 in next, weapons, nil do
 		if v18.Enable then
 			for _, v19 in next, v18.Skills, nil do
 				if v19.Enable and n7 < v19.Number then
@@ -1196,7 +1231,9 @@ GetInventory = function()
 	local tbl6 = {};
 	local v18 = RequireGame(game:GetService("ReplicatedStorage"):WaitForChild("ItemReplicationService"));
 	local v19 = RequireGame(game:GetService("ReplicatedStorage"):WaitForChild("ItemConfig"));
-	for _, v20 in v18:GetItems(v18.KEYS.QUANTITY) do
+	if not v18 or not v19 then return tbl6; end;
+	local items, iterState, iterInit = v18:GetItems(v18.KEYS.QUANTITY);
+	local function processItem(v20)
 		local ok3, result5 = pcall(function()
 			return v19.match(v20.ItemId):unwrap();
 		end);
@@ -1207,20 +1244,29 @@ GetInventory = function()
 				tbl7.Name = result5.Display.Name;
 				tbl7.Type = result5.Display.Category;
 				tbl6[n7] = tbl7;
-				continue;
+			else
+				tbl7.Name = result5.Index.StorageKey or result5.Display.Name;
+				tbl7.Type = result5.Display.Category;
+				tbl6[n7] = tbl7;
 			end;
-			tbl7.Name = result5.Index.StorageKey or result5.Display.Name;
-			tbl7.Type = result5.Display.Category;
-			tbl6[n7] = tbl7;
+		end;
+	end;
+	if type(items) == "table" then
+		for _, v20 in pairs(items) do
+			processItem(v20);
+		end;
+	elseif type(items) == "function" then
+		for _, v20 in items, iterState, iterInit do
+			processItem(v20);
 		end;
 	end;
 	return tbl6;
 end;
-spawn(function()
+task.spawn(function()
 	local tbl6 = {};
 	local tbl7 = { Melee = "Click Melee", Sword = "Click Sword", Gun = "Click Gun" };
 	local tbl8 = { Melee = "Fighting Style", Sword = "Sword", Gun = "Gun" };
-	while wait(1) do
+	while task.wait(1) do
 		pcall(function()
 			if getgenv().IsPlayerDead() then return; end;
 			local tbl9 = getgenv().Setting["Equip Weapon"] or {};
@@ -1229,20 +1275,26 @@ spawn(function()
 				local flag6 = tbl9.Enabled and tbl9[k] and tbl9[k].Enabled and tbl9[k]["Name Weapon"] ~= "" and tbl9[k]["Name Weapon"];
 				local v20 = NameWeapon(k);
 				if v19 and os.clock() >= (tbl6[k] or 0) then
+					local needLoad = false;
 					if flag6 then
-						if v20 == flag6 then continue; end;
-					elseif v20 then
-						continue;
+						needLoad = (v20 ~= flag6);
+					else
+						needLoad = (not v20);
 					end;
-					tbl6[k] = os.clock() + 5;
-					for _, v21 in ipairs(not flag6 and GetInventory() or {}) do
-						if v21.Type == tbl8[k] then
-							flag6 = v21.Name;
-							break;
+					if needLoad then
+						tbl6[k] = os.clock() + 5;
+						for _, v21 in ipairs(not flag6 and GetInventory() or {}) do
+							if v21.Type == tbl8[k] then
+								flag6 = v21.Name;
+								break;
+							end;
 						end;
-					end;
-					if flag6 then
-						game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("LoadItem", flag6);
+						if flag6 then
+							local rem = FindPath(game:GetService("ReplicatedStorage"), "Remotes", "CommF_");
+							if rem then
+								rem:InvokeServer("LoadItem", flag6);
+							end;
+						end;
 					end;
 				end;
 			end;
@@ -1251,8 +1303,10 @@ spawn(function()
 end);
 local tbl6 = getgenv().Setting["Ignore Devil Fruit"] or {};
 checkraidbounty = function(arg)
-	for _, child in pairs(game.Workspace._WorldOrigin.Locations:GetChildren()) do
-		if string.find(child.Name, "Island") and game.Workspace._WorldOrigin.Locations:FindFirstChild(child.Name)
+	local locs = FindPath(workspace, "_WorldOrigin", "Locations");
+	if not locs or not arg or not arg:FindFirstChild("HumanoidRootPart") then return false; end;
+	for _, child in pairs(locs:GetChildren()) do
+		if string.find(child.Name, "Island") and locs:FindFirstChild(child.Name)
 			and (child.Position - arg.HumanoidRootPart.Position).Magnitude <= 1000
 		then
 			return true;
@@ -1261,10 +1315,13 @@ checkraidbounty = function(arg)
 	return false;
 end;
 checksafezone = function(arg)
-	for _, child in pairs(game:GetService("Workspace")._WorldOrigin.SafeZones:GetChildren()) do
+	local safeZones = FindPath(workspace, "_WorldOrigin", "SafeZones");
+	if not safeZones or not arg or not arg:FindFirstChild("HumanoidRootPart") or not arg:FindFirstChildOfClass("Humanoid") then return false; end;
+	local hum = arg:FindFirstChildOfClass("Humanoid");
+	for _, child in pairs(safeZones:GetChildren()) do
 		if child:IsA("Part")
 			and (child.Position - arg.HumanoidRootPart.Position).Magnitude <= (child:FindFirstChildOfClass("SpecialMesh") and child:FindFirstChildOfClass("SpecialMesh").Scale.X or child.Size.X) / 2
-			and arg.Humanoid.Health / arg.Humanoid.MaxHealth >= 0.9
+			and hum.Health / hum.MaxHealth >= 0.9
 		then
 			return true;
 		end;
@@ -1274,8 +1331,11 @@ end;
 getgenv().tableblacklistplayer = {};
 ValidPvpTarget = function(arg)
 	local playerFromCharacter = game.Players:GetPlayerFromCharacter(arg);
-	if not playerFromCharacter or playerFromCharacter == localPlayer or playerFromCharacter:GetAttribute("PvpDisabled") or localPlayer.Team == game.Teams.Marines and playerFromCharacter.Team == localPlayer.Team
-		or math.abs((FindPath(playerFromCharacter, "Data", "Level") or { Value = 0 }).Value - localPlayer.Data.Level.Value) >= 525
+	local myLevel = FindPath(localPlayer, "Data", "Level");
+	local theirLevel = playerFromCharacter and FindPath(playerFromCharacter, "Data", "Level");
+	if not playerFromCharacter or playerFromCharacter == localPlayer or playerFromCharacter:GetAttribute("PvpDisabled")
+		or (localPlayer.Team == game.Teams.Marines and playerFromCharacter.Team == localPlayer.Team)
+		or math.abs((theirLevel and theirLevel.Value or 0) - (myLevel and myLevel.Value or 0)) >= 525
 	then
 		return false;
 	end;
@@ -1299,18 +1359,18 @@ end;
 ClosestPlayerFarmBounty = function()
 	if localPlayer.Character then
 		local humanoidRootPart = localPlayer.Character:FindFirstChild("HumanoidRootPart");
-		if humanoidRootPart then
-			local Workspace = game:GetService("Workspace");
+		local chars = workspace:FindFirstChild("Characters");
+		if humanoidRootPart and chars then
 			local n7 = 25000;
 			local v18;
-			for _, child in pairs(Workspace.Characters:GetChildren()) do
+			for _, child in pairs(chars:GetChildren()) do
 				if child:IsA("Model") and child.Name ~= localPlayer.Name then
 					local v19 = child.Name;
 					if not table.find(getgenv().tableblacklistplayer, v19) and game.Players:FindFirstChild(child.Name)
 						and child:FindFirstChild("HumanoidRootPart") and ValidPvpTarget(child)
 						and not table.find(tbl6, (FindPath(game.Players, child.Name, "Data", "DevilFruit") or {}).Value)
 					then
-						local v20 = (child.HumanoidRootPart.Position - humanoidRootPart.Position).magnitude;
+						local v20 = (child.HumanoidRootPart.Position - humanoidRootPart.Position).Magnitude;
 						if v20 < n7 then
 							n7 = v20;
 							v18 = child;
@@ -1325,7 +1385,8 @@ ClosestPlayerFarmBounty = function()
 end;
 getgenv().Checkcdallskill = function(arg)
 	local n7 = 0;
-	for k, v18 in next, Setting.Weapons, nil do
+	local weapons = (getgenv().Setting and getgenv().Setting.Weapons) or {};
+	for k, v18 in next, weapons, nil do
 		local v19 = v18.Enable and NameWeapon(k);
 		for k2, v20 in next, v19 and v18.Skills or {}, nil do
 			if v20.Enable then
@@ -1333,42 +1394,39 @@ getgenv().Checkcdallskill = function(arg)
 					if Checkcdskill(v19, k2) then
 						if getgenv().Setting["Method Use Skill"]["Use Number"] then
 							if getgenv().Setting["Use random skill if player target low health"].Enabled then
-								local v21 = arg.Humanoid.Health;
-								if getgenv().Setting["Use random skill if player target low health"]["Low Health"] > v21
-									and getgenv().Setting["Use random skill if player target low health"].Enabled
-								then
+								local hum = arg and arg:FindFirstChildOfClass("Humanoid");
+								local v21 = hum and hum.Health or math.huge;
+								if getgenv().Setting["Use random skill if player target low health"]["Low Health"] > v21 then
 									return k, k2;
 								end;
-							elseif getgenv().Setting["Use random skill if player target low health"].Enabled then
-								return k, k2;
 							end;
-							n7 += 1;
-							continue;
+							n7 = n7 + 1;
+						else
+							return k, k2;
 						end;
-						return k, k2;
 					end;
-					continue;
+				else
+					LoadToolSkills(k, v19);
+					return n7;
 				end;
-				LoadToolSkills(k, v19);
-				return n7;
 			end;
 		end;
 	end;
 	return n7;
 end;
 SpamRandomSkill = function(arg)
-	local v18, v19 = Checkcdallskill(arg);
+	local v18, v19 = getgenv().Checkcdallskill(arg);
 	if v18 and v19 then
 		getgenv().CanuseskillMacro = true;
-		if localPlayer:DistanceFromCharacter(arg.HumanoidRootPart.Position) <= 100 then
+		if arg and arg:FindFirstChild("HumanoidRootPart") and localPlayer:DistanceFromCharacter(arg.HumanoidRootPart.Position) <= 100 then
 			equipwp(v18);
 			local v20 = checkskill(v19, v18);
 			if v20 then
-				wait(0.1);
+				task.wait(0.1);
 				game:GetService("VirtualInputManager"):SendKeyEvent(true, v20, false, game);
 				local now = tick();
 				repeat
-					wait();
+					task.wait();
 				until getgenv().Setting.Weapons[v18].Skills[v20].HoldTime + 0.11 <= tick() - now;
 				game:GetService("VirtualInputManager"):SendKeyEvent(false, v20, false, game);
 			end;
@@ -1388,14 +1446,14 @@ SpamAllSkill = function(arg)
 				flag6 = true;
 			elseif v20.Enable and Checkcdskill(v19, k2) then
 				flag6 = true;
-				if localPlayer:DistanceFromCharacter(arg.HumanoidRootPart.Position) <= 100 then
-					if not localPlayer.Character:FindFirstChild(v19) then
+				if arg and arg:FindFirstChild("HumanoidRootPart") and localPlayer:DistanceFromCharacter(arg.HumanoidRootPart.Position) <= 100 then
+					if localPlayer.Character and not localPlayer.Character:FindFirstChild(v19) then
 						task.wait(math.max(0, 0.15 - (os.clock() - SpamLast)));
 						equipwp(k);
 						local v21 = os.clock();
 						repeat
 							task.wait();
-						until localPlayer.Character:FindFirstChild(v19) or os.clock() - v21 > 1;
+						until (localPlayer.Character and localPlayer.Character:FindFirstChild(v19)) or os.clock() - v21 > 1;
 						task.wait(0.1);
 					end;
 					game:GetService("VirtualInputManager"):SendKeyEvent(true, k2, false, game);
@@ -1409,52 +1467,55 @@ SpamAllSkill = function(arg)
 end;
 getgenv().CanuseskillMacro = true;
 UseMacro = function(arg)
-	if localPlayer.Character:FindFirstChild("Humanoid") and localPlayer.Character.Humanoid.Health <= 0 then
-		numberMacro = 1;
+	local char = localPlayer.Character;
+	local hum = char and char:FindFirstChildOfClass("Humanoid");
+	if hum and hum.Health <= 0 then
+		getgenv().numberMacro = 1;
 	end;
 	local v18, v19, v20, v21 = getSkill();
-	print(v18, v19, v20, v21);
 	if v18 and v19 and v20 and v21 then
 		getgenv().CanuseskillMacro = true;
-		if localPlayer:DistanceFromCharacter(arg.HumanoidRootPart.Position) <= 100 then
+		if arg and arg:FindFirstChild("HumanoidRootPart") and localPlayer:DistanceFromCharacter(arg.HumanoidRootPart.Position) <= 100 then
 			equipwp(v19);
-			if game.Players.LocalPlayer.Character:FindFirstChild(NameWeapon(v19)) then
-				wait(0.1);
+			local wName = NameWeapon(v19);
+			if char and wName and char:FindFirstChild(wName) then
+				task.wait(0.1);
 				game:GetService("VirtualInputManager"):SendKeyEvent(true, v21, false, game);
 				local now = tick();
 				repeat
 					task.wait();
-				until v20 <= tick() - now or localPlayer.Character.Humanoid.Health <= 0;
+				until v20 <= tick() - now or (hum and hum.Health <= 0);
 				game:GetService("VirtualInputManager"):SendKeyEvent(false, v21, false, game);
 				local now2 = tick();
 				repeat
 					task.wait();
-				until not checkskill(v21, v19) or tick() - now2 > 1 or localPlayer.Character.Humanoid.Health <= 0;
+				until not checkskill(v21, v19) or tick() - now2 > 1 or (hum and hum.Health <= 0);
 				if not checkskill(v21, v19) then
-					numberMacro = numberMacro + 1;
+					getgenv().numberMacro = (getgenv().numberMacro or 1) + 1;
 				end;
 			end;
 		end;
-	elseif numberMacro < getHighestNumber() then
+	elseif (getgenv().numberMacro or 1) < getgenv().getHighestNumber() then
 		getgenv().CanuseskillMacro = false;
 	else
-		numberMacro = 1;
+		getgenv().numberMacro = 1;
 		getgenv().CanuseskillMacro = true;
 	end;
 end;
-local Mouse = require(game:GetService("ReplicatedStorage").Mouse);
+local Mouse = RequireGame(game:GetService("ReplicatedStorage"):WaitForChild("Mouse"));
 GetPlayerHunt = function()
 	if not getgenv().Hopserver then
 		local v18 = ClosestPlayerFarmBounty();
 		if v18 then
 			local now = tick();
-			local n7 = getgenv().Setting["Aim Prediction"] or 0.5;
+			local n7 = tonumber(getgenv().Setting["Aim Prediction"]) or 0.5;
+			if n7 == 0 then n7 = 0.5; end;
 			getgenv().TartgetPlayer = v18;
 			fn17(v18.Name);
 			local v19;
 			pcall(function()
 				repeat
-					wait();
+					task.wait();
 					if localPlayer.Character then
 						local humanoidRootPart = localPlayer.Character:FindFirstChild("HumanoidRootPart");
 						if humanoidRootPart and v18:FindFirstChild("HumanoidRootPart")
@@ -1463,53 +1524,61 @@ GetPlayerHunt = function()
 							now = tick();
 						end;
 					end;
-					getgenv().CFrameAimbot = CFrame.new(v18.HumanoidRootPart.CFrame.p, v18.HumanoidRootPart.Position + v18.HumanoidRootPart.Velocity / n7);
-					Mouse.Hit = v18.HumanoidRootPart.CFrame;
-					Mouse.Target = v18;
-					v19 = math.floor(v18.Humanoid.Health);
-					fn17(v18.Name .. " " .. v19 .. " Health " .. "Distance " .. math.floor(localPlayer:DistanceFromCharacter(v18.HumanoidRootPart.Position)));
-				until not v18 or not v18.Parent or v18.Humanoid.Health <= 0 or checksafezone(v18) or checkraidbounty(v18) or tick() - now >= 120 or tick() - now >= 20 and v18.Humanoid.Health / v18.Humanoid.MaxHealth >= 0.9 or checkattackplayuer(v18) or getgenv().SkipPlayer or not ValidPvpTarget(v18);
+					local tHrp = v18:FindFirstChild("HumanoidRootPart");
+					local tHum = v18:FindFirstChildOfClass("Humanoid");
+					if not tHrp or not tHum then break; end;
+					local vel = tHrp.AssemblyLinearVelocity or tHrp.Velocity;
+					getgenv().CFrameAimbot = CFrame.new(tHrp.CFrame.Position, tHrp.Position + vel / n7);
+					if Mouse then
+						Mouse.Hit = tHrp.CFrame;
+						Mouse.Target = v18;
+					end;
+					v19 = math.floor(tHum.Health);
+					fn17(v18.Name .. " " .. v19 .. " Health " .. "Distance " .. math.floor(localPlayer:DistanceFromCharacter(tHrp.Position)));
+				until not v18 or not v18.Parent or not v18:FindFirstChildOfClass("Humanoid") or v18.Humanoid.Health <= 0 or checksafezone(v18) or checkraidbounty(v18) or tick() - now >= 120 or (tick() - now >= 20 and v18.Humanoid.Health / v18.Humanoid.MaxHealth >= 0.9) or checkattackplayuer(v18) or getgenv().SkipPlayer or not ValidPvpTarget(v18);
 			end);
 			getgenv().SkipPlayer = false;
 			getgenv().TartgetPlayer = nil;
-			table.insert(tableblacklistplayer, v18.Name);
+			table.insert(getgenv().tableblacklistplayer, v18.Name);
 		end;
 	end;
 end;
-spawn(function()
-	while wait() do
+task.spawn(function()
+	while task.wait() do
 		local ok3, result5 = pcall(function()
 			local v18 = getgenv().TartgetPlayer;
 			if v18 and not getgenv().Setting["Use Skill Fast"] then
+				local tHum = v18:FindFirstChildOfClass("Humanoid");
+				if not tHum then return; end;
 				if not getgenv().Setting["Method Use Skill"]["Use Number"]
-					or (not getgenv().Setting["Use random skill if player target low health"].Enabled or v18.Humanoid.Health < getgenv().Setting["Use random skill if player target low health"]["Low Health"]) and getgenv().Setting["Use random skill if player target low health"].Enabled
+					or (not getgenv().Setting["Use random skill if player target low health"].Enabled or tHum.Health < getgenv().Setting["Use random skill if player target low health"]["Low Health"]) and getgenv().Setting["Use random skill if player target low health"].Enabled
 				then
-					numberMacro = 1;
+					getgenv().numberMacro = 1;
 					SpamRandomSkill(v18);
 				else
 					UseMacro(v18);
 				end;
 			end;
 		end);
-		if result5 then
+		if not ok3 and result5 then
 			print(result5);
 		end;
 	end;
 end);
-spawn(function()
+task.spawn(function()
 	while task.wait() do
 		if getgenv().Setting["Use Skill Fast"] and getgenv().TartgetPlayer then
 			pcall(SpamAllSkill, getgenv().TartgetPlayer);
 		end;
 	end;
 end);
-spawn(function()
-	while wait() do
+task.spawn(function()
+	while task.wait() do
 		pcall(function()
 			local ok3, result5 = pcall(function()
 				GetPlayerHunt();
 			end);
-			if result5 then
+			if not ok3 and result5 then
 				print(result5);
 			end;
 		end);
@@ -1522,36 +1591,46 @@ hasCooldownChanged = function(arg)
 		v18 = arg:GetAttributes();
 	end;
 	for k, v20 in next, v19, nil do
-		if not string.find(k, "GunCooldown") and not string.find(k, "MeleeCooldown") and not string.find(k, "SwordCooldown")
-			and not string.find(k, "BloxFruitCooldown")
+		if string.find(k, "GunCooldown") or string.find(k, "MeleeCooldown") or string.find(k, "SwordCooldown")
+			or string.find(k, "BloxFruitCooldown")
 		then
-			continue;
-		end;
-		if v20 > 0 and v18[k] ~= v20 then
-			v18 = v19;
-			return true;
+			if v20 > 0 and v18[k] ~= v20 then
+				v18 = v19;
+				return true;
+			end;
 		end;
 	end;
 	return false;
 end;
-spawn(function()
+local Starthop1 = false;
+task.spawn(function()
 	while task.wait() do
 		pcall(function()
 			if Starthop1 then return; end;
 			local v19 = getgenv().TartgetPlayer;
-			if workspace._WorldOrigin:FindFirstChild("VArenaDimension") then
+			local char = localPlayer.Character;
+			local hrp = char and char:FindFirstChild("HumanoidRootPart");
+			local hum = char and char:FindFirstChildOfClass("Humanoid");
+			if not hrp or not hum then return; end;
+			local worldOrigin = workspace:FindFirstChild("_WorldOrigin");
+			local vArena = worldOrigin and worldOrigin:FindFirstChild("VArenaDimension");
+			if vArena and vArena:FindFirstChild("PortalEye") then
 				SafeZone = true;
-				local portalEye = workspace._WorldOrigin.VArenaDimension.PortalEye;
+				local portalEye = vArena.PortalEye;
 				repeat
-					wait();
-					toTarget(game:GetService("Players").LocalPlayer.Character.HumanoidRootPart.Position, portalEye.Position, portalEye.CFrame);
-				until not (workspace._WorldOrigin:FindFirstChild("VArenaDimension") and v19 and v19.Parent and localPlayer.Character.Humanoid.Health ~= 0);
+					task.wait();
+					local c = localPlayer.Character;
+					local h = c and c:FindFirstChild("HumanoidRootPart");
+					local hm = c and c:FindFirstChildOfClass("Humanoid");
+					if not h or not hm or hm.Health == 0 then break; end;
+					toTarget(h.Position, portalEye.Position, portalEye.CFrame);
+				until not (worldOrigin:FindFirstChild("VArenaDimension") and v19 and v19.Parent);
 				SafeZone = false;
 			end;
 			if getgenv().Setting.SafeZone.Enable then
-				local health = localPlayer.Character.Humanoid.Health;
+				local health = hum.Health;
 				if getgenv().Setting.SafeZone.LowHealth < health or SafeZone then
-					local health2 = localPlayer.Character.Humanoid.Health;
+					local health2 = hum.Health;
 					if getgenv().Setting.SafeZone.MaxHealth <= health2 and SafeZone then
 						SafeZone = false;
 					end;
@@ -1561,23 +1640,29 @@ spawn(function()
 						getgenv().Tween:Pause();
 						getgenv().Tween:Cancel();
 					end;
-					localPlayer.Character.HumanoidRootPart.CFrame = localPlayer.Character.HumanoidRootPart.CFrame + Vector3.new(0, 140, 0);
+					hrp.CFrame = hrp.CFrame + Vector3.new(0, 140, 0);
 				end;
-				if SafeZone and v19 then
+				if SafeZone and v19 and v19:FindFirstChild("HumanoidRootPart") then
 					local v20 = v19.HumanoidRootPart.Position;
 					local v21 = v19.HumanoidRootPart.CFrame;
-					toTarget(game:GetService("Players").LocalPlayer.Character.HumanoidRootPart.Position, v20, v21 * CFrame.new(0, getgenv().Setting.SafeZone["Teleport Y"], 0));
+					toTarget(hrp.Position, v20, v21 * CFrame.new(0, getgenv().Setting.SafeZone["Teleport Y"], 0));
 					return;
 				end;
 			end;
-			if getgenv().Setting["Dodge Skill Player"] and v19 and hasCooldownChanged(v19) then
+			if getgenv().Setting["Dodge Skill Player"] and v19 and v19:FindFirstChild("HumanoidRootPart") and hasCooldownChanged(v19) then
 				SafeZone = true;
 				local now = tick();
 				while true do
-					wait();
+					task.wait();
+					local c = localPlayer.Character;
+					local h = c and c:FindFirstChild("HumanoidRootPart");
+					if not h or not v19.Parent or not v19:FindFirstChild("HumanoidRootPart") then
+						SafeZone = false;
+						return;
+					end;
 					local v20 = v19.HumanoidRootPart.Position;
 					local v21 = v19.HumanoidRootPart.CFrame;
-					toTarget(game:GetService("Players").LocalPlayer.Character.HumanoidRootPart.Position, v20, v21 * CFrame.new(0, 0, 200));
+					toTarget(h.Position, v20, v21 * CFrame.new(0, 0, 200));
 					if tick() - now >= 0.5 then
 						SafeZone = false;
 						return;
@@ -1587,24 +1672,27 @@ spawn(function()
 		end);
 	end;
 end);
-spawn(function()
-	while wait() do
+task.spawn(function()
+	while task.wait() do
 		local ok3, result5 = pcall(function()
 			if getgenv().IsPlayerDead() or SafeZone then return; end;
 			local v19 = getgenv().TartgetPlayer;
-			if not (v19 and getgenv().CanuseskillMacro and localPlayer.Character.Humanoid.Health > 0
-				and localPlayer.Character:FindFirstChild("HumanoidRootPart"))
-			then
+			local char = localPlayer.Character;
+			local hum = char and char:FindFirstChildOfClass("Humanoid");
+			local hrp = char and char:FindFirstChild("HumanoidRootPart");
+			if not (v19 and v19:FindFirstChild("HumanoidRootPart") and getgenv().CanuseskillMacro and hum and hum.Health > 0 and hrp) then
 				return;
 			end;
-			if game.Players.LocalPlayer.Character.Stun.Value ~= 0 then
-				if game.Players.LocalPlayer.Character.Stun.Value >= 0.4 then
+			local stun = char:FindFirstChild("Stun");
+			if stun and stun.Value ~= 0 then
+				if stun.Value >= 0.4 then
 					local now = tick();
 					repeat
 						task.wait();
+						if not localPlayer.Character or not localPlayer.Character:FindFirstChild("HumanoidRootPart") or not v19:FindFirstChild("HumanoidRootPart") then break; end;
 						local v20 = v19.HumanoidRootPart.Position;
 						local v21 = v19.HumanoidRootPart.CFrame;
-						toTarget(game:GetService("Players").LocalPlayer.Character.HumanoidRootPart.Position, v20, v21 * CFrame.new(0, 150, 50));
+						toTarget(localPlayer.Character.HumanoidRootPart.Position, v20, v21 * CFrame.new(0, 150, 50));
 					until tick() - now >= 2;
 				end;
 			elseif localPlayer:DistanceFromCharacter(v19.HumanoidRootPart.Position) < 250 then
@@ -1613,30 +1701,35 @@ spawn(function()
 					getgenv().Tween:Cancel();
 				end;
 				getgenv().noclip = true;
-				if NameWeapon("Gun") and localPlayer.Character:FindFirstChild(NameWeapon("Gun")) then
-					localPlayer.Character.HumanoidRootPart.CFrame = v19.HumanoidRootPart.CFrame * CFrame.new(0, 25, 5);
+				local gunName = NameWeapon("Gun");
+				if gunName and char:FindFirstChild(gunName) then
+					hrp.CFrame = v19.HumanoidRootPart.CFrame * CFrame.new(0, 25, 5);
 				else
-					localPlayer.Character.HumanoidRootPart.CFrame = v19.HumanoidRootPart.CFrame * CFrame.new(0, 0, 7);
+					hrp.CFrame = v19.HumanoidRootPart.CFrame * CFrame.new(0, 0, 7);
 				end;
 			else
 				local v20 = v19.HumanoidRootPart.Position;
 				local v21 = v19.HumanoidRootPart.CFrame;
-				toTarget(game:GetService("Players").LocalPlayer.Character.HumanoidRootPart.Position, v20, v21 * CFrame.new(0, 0, 7));
+				toTarget(hrp.Position, v20, v21 * CFrame.new(0, 0, 7));
 			end;
 		end);
-		if result5 then
+		if not ok3 and result5 then
 			print(result5);
 		end;
 	end;
 end);
 CDGun = function()
-	if localPlayer.Character:FindFirstChild(NameWeapon("Gun")) then
-		return localPlayer.Character[NameWeapon("Gun")].Cooldown.Value;
-	elseif localPlayer.Backpack:FindFirstChild(NameWeapon("Gun")) then
-		return localPlayer.Backpack[NameWeapon("Gun")].Cooldown.Value or 0;
-	end;
+	local gunName = NameWeapon("Gun");
+	if not gunName then return 0; end;
+	local gun = (localPlayer.Character and localPlayer.Character:FindFirstChild(gunName))
+		or (localPlayer:FindFirstChild("Backpack") and localPlayer.Backpack:FindFirstChild(gunName));
+	local cd = gun and gun:FindFirstChild("Cooldown");
+	return cd and cd.Value or 0;
 end;
 GetGunValidator = function(arg)
+	if typeof(getupvalues) ~= "function" or not debug or typeof(debug.setupvalue) ~= "function" then
+		error("Dragonstorm: getupvalues/setupvalue unavailable");
+	end;
 	local v19 = getupvalues(arg);
 	local n7;
 	for k, v20 in pairs(v19) do
@@ -1661,19 +1754,21 @@ GetGunValidator = function(arg)
 	return math.floor(n9 / v23 * 0xFFFFFF), n8;
 end;
 ShootGunGeneric = function(arg, arg2, arg3)
-	local ok3, result5 = pcall(getthreadidentity);
-	if ok3 and result5 then
-		pcall(function()
-			setthreadidentity(2);
-			arg(arg2, arg3);
-		end);
-		pcall(setthreadidentity, result5);
-	else
-		pcall(arg, arg2, arg3);
+	if typeof(getthreadidentity) == "function" and typeof(setthreadidentity) == "function" then
+		local ok3, result5 = pcall(getthreadidentity);
+		if ok3 and result5 then
+			pcall(function()
+				setthreadidentity(2);
+				arg(arg2, arg3);
+			end);
+			pcall(setthreadidentity, result5);
+			return;
+		end;
 	end;
+	pcall(arg, arg2, arg3);
 end;
 ShootM1 = function(arg)
-	spawn(function()
+	task.spawn(function()
 		pcall(function()
 			local character = localPlayer.Character;
 			local v19 = NameWeapon("Gun");
@@ -1694,10 +1789,13 @@ ShootM1 = function(arg)
 			if arg then
 				v20 = arg:FindFirstChild("HumanoidRootPart") or arg.PrimaryPart;
 			end;
-			if not child or not v20 or RequireGame(game:GetService("ReplicatedStorage").Modules.CombatUtil):IsGunReloading(child) then
+			local combatUtil = RequireGame(game:GetService("ReplicatedStorage").Modules.CombatUtil);
+			if not child or not v20 or not combatUtil or combatUtil:IsGunReloading(child) then
 				return;
 			end;
-			local v21 = getupvalues(RequireGame(game:GetService("ReplicatedStorage").Controllers.CombatController).Attack)[9];
+			local combatCtrl = RequireGame(game:GetService("ReplicatedStorage").Controllers.CombatController);
+			if not combatCtrl or typeof(getupvalues) ~= "function" then return; end;
+			local v21 = getupvalues(combatCtrl.Attack)[9];
 			if type(v21) ~= "function" then return; end;
 			if v19 == "Dragonstorm" then
 				local v22, v23 = GetGunValidator(v21);
@@ -1707,7 +1805,7 @@ ShootM1 = function(arg)
 			end;
 			local v22;
 			for _, v23 in ipairs(getupvalues(v21)) do
-				if type(v23) == "table" and type(_rawget(v23, "getTargetInfo")) == "function" then
+				if type(v23) == "table" and type(rawget(v23, "getTargetInfo")) == "function" then
 					v22 = v23;
 					break;
 				end;
@@ -1736,12 +1834,14 @@ ShootM1 = function(arg)
 					v21(child, tbl7);
 				end);
 				pcall(setthreadidentity, v24);
+			else
+				pcall(v21, child, tbl7);
 			end;
 			v22.getTargetInfo = v23;
 		end);
-		wait(NameWeapon("Gun") and CDGun() or 0.1);
-		if CountHit <= 2 then
-			CountHit = CountHit + 1;
+		task.wait(NameWeapon("Gun") and CDGun() or 0.1);
+		if (getgenv().CountHit or 0) <= 2 then
+			getgenv().CountHit = (getgenv().CountHit or 0) + 1;
 		end;
 	end);
 end;
@@ -1753,12 +1853,15 @@ clickgunandmeleeorsword = function()
 	end;
 end;
 local str7 = "Gun";
-spawn(function()
-	while wait() do
+task.spawn(function()
+	while task.wait() do
 		local ok3, result5 = pcall(function()
 			if getgenv().IsPlayerDead() or SafeZone then return; end;
 			local v19 = getgenv().TartgetPlayer;
-			if not v19 or getgenv().CanuseskillMacro then return; end;
+			if not v19 or getgenv().CanuseskillMacro or not v19:FindFirstChild("HumanoidRootPart") or not v19:FindFirstChildOfClass("Humanoid") then return; end;
+			local char = localPlayer.Character;
+			local hrp = char and char:FindFirstChild("HumanoidRootPart");
+			if not hrp then return; end;
 			if getgenv().Setting["Method Click"]["Click Gun"]
 				and not (v19.Humanoid.Health <= getgenv().Setting["Method Click"].LowHealth)
 				and (clickgunandmeleeorsword() and str7 == "Gun" or not clickgunandmeleeorsword())
@@ -1769,17 +1872,17 @@ spawn(function()
 						getgenv().Tween:Cancel();
 					end;
 					getgenv().noclip = true;
-					localPlayer.Character.HumanoidRootPart.CFrame = v19.HumanoidRootPart.CFrame * CFrame.new(0, 25, 4);
+					hrp.CFrame = v19.HumanoidRootPart.CFrame * CFrame.new(0, 25, 4);
 				else
 					local v20 = v19.HumanoidRootPart.Position;
 					local v21 = v19.HumanoidRootPart.CFrame;
-					toTarget(game:GetService("Players").LocalPlayer.Character.HumanoidRootPart.Position, v20, v21 * CFrame.new(0, 0, 2));
+					toTarget(hrp.Position, v20, v21 * CFrame.new(0, 0, 2));
 				end;
 			elseif getgenv().Setting["Method Click"]["Click Melee"] or getgenv().Setting["Method Click"]["Click Sword"] then
 				if v19.Humanoid.Health <= getgenv().Setting["Method Click"].LowHealth
 					or (not clickgunandmeleeorsword() or str7 ~= "Melee") and clickgunandmeleeorsword()
 				then
-					toTarget(game:GetService("Players").LocalPlayer.Character.HumanoidRootPart.Position, v19.HumanoidRootPart.Position, v19.HumanoidRootPart.CFrame * CFrame.new(0, 260, 0));
+					toTarget(hrp.Position, v19.HumanoidRootPart.Position, v19.HumanoidRootPart.CFrame * CFrame.new(0, 260, 0));
 				elseif localPlayer:DistanceFromCharacter(v19.HumanoidRootPart.Position) < 250 then
 					if getgenv().Tween then
 						getgenv().Tween:Pause();
@@ -1787,12 +1890,14 @@ spawn(function()
 					end;
 					getgenv().noclip = true;
 					task.spawn(function()
-						localPlayer.Character.HumanoidRootPart.CFrame = v19.HumanoidRootPart.CFrame * CFrame.new(0, 0, 7);
+						if localPlayer.Character and localPlayer.Character:FindFirstChild("HumanoidRootPart") and v19.Parent and v19:FindFirstChild("HumanoidRootPart") then
+							localPlayer.Character.HumanoidRootPart.CFrame = v19.HumanoidRootPart.CFrame * CFrame.new(0, 0, 7);
+						end;
 					end);
 				else
 					local v20 = v19.HumanoidRootPart.Position;
 					local v21 = v19.HumanoidRootPart.CFrame;
-					toTarget(game:GetService("Players").LocalPlayer.Character.HumanoidRootPart.Position, v20, v21 * CFrame.new(0, 0, 2));
+					toTarget(hrp.Position, v20, v21 * CFrame.new(0, 0, 2));
 				end;
 			elseif getgenv().Setting["Method Click"]["Click Fruit"] then
 				local v20 = v19.Humanoid.Health;
@@ -1801,7 +1906,7 @@ spawn(function()
 				then
 					local v21 = v19.HumanoidRootPart.Position;
 					local v22 = v19.HumanoidRootPart.CFrame;
-					toTarget(game:GetService("Players").LocalPlayer.Character.HumanoidRootPart.Position, v21, v22 * CFrame.new(0, 260, 0));
+					toTarget(hrp.Position, v21, v22 * CFrame.new(0, 260, 0));
 				elseif localPlayer:DistanceFromCharacter(v19.HumanoidRootPart.Position) < 250 then
 					if getgenv().Tween then
 						getgenv().Tween:Pause();
@@ -1809,32 +1914,34 @@ spawn(function()
 					end;
 					getgenv().noclip = true;
 					task.spawn(function()
-						localPlayer.Character.HumanoidRootPart.CFrame = v19.HumanoidRootPart.CFrame * CFrame.new(0, 0, 7);
+						if localPlayer.Character and localPlayer.Character:FindFirstChild("HumanoidRootPart") and v19.Parent and v19:FindFirstChild("HumanoidRootPart") then
+							localPlayer.Character.HumanoidRootPart.CFrame = v19.HumanoidRootPart.CFrame * CFrame.new(0, 0, 7);
+						end;
 					end);
 				else
 					local v21 = v19.HumanoidRootPart.Position;
 					local v22 = v19.HumanoidRootPart.CFrame;
-					toTarget(game:GetService("Players").LocalPlayer.Character.HumanoidRootPart.Position, v21, v22 * CFrame.new(0, 0, 2));
+					toTarget(hrp.Position, v21, v22 * CFrame.new(0, 0, 2));
 				end;
 			else
 				local v20 = v19.HumanoidRootPart.Position;
 				local v21 = v19.HumanoidRootPart.CFrame;
-				toTarget(game:GetService("Players").LocalPlayer.Character.HumanoidRootPart.Position, v20, v21 * CFrame.new(0, 260, 0));
+				toTarget(hrp.Position, v20, v21 * CFrame.new(0, 260, 0));
 			end;
 		end);
-		if result5 then
+		if not ok3 and result5 then
 			print(result5);
 		end;
 	end;
 end);
-spawn(function()
-	while wait() do
-		if CountHit >= 3 then
-			CountHit = 0;
+task.spawn(function()
+	while task.wait() do
+		if (getgenv().CountHit or 0) >= 3 then
+			getgenv().CountHit = 0;
 		end;
-		if CountHit == 0 then
+		if (getgenv().CountHit or 0) == 0 then
 			str7 = "Gun";
-		elseif CountHit >= 1 then
+		elseif getgenv().CountHit >= 1 then
 			str7 = "Melee";
 		end;
 	end;
@@ -1882,8 +1989,11 @@ getgenv().getBladeHits = function(arg, arg2, arg3)
 	end;
 	return tbl7;
 end;
-local reRegisterAttack = game:GetService("ReplicatedStorage").Modules.Net:WaitForChild("RE/RegisterAttack");
-local v19 = require(game:GetService("ReplicatedStorage").Modules.Net):RemoteEvent("RegisterHit", true);
+local modules = game:GetService("ReplicatedStorage"):WaitForChild("Modules", 60);
+local netFolder = modules and modules:WaitForChild("Net", 60);
+local reRegisterAttack = netFolder and netFolder:WaitForChild("RE/RegisterAttack", 60);
+local netReq = netFolder and RequireGame(netFolder);
+local v19 = netReq and netReq:RemoteEvent("RegisterHit", true);
 local tbl7 = {};
 for _, v20 in pairs({
 	"RightUpperArm", "RightLowerArm", "RightHand", "RightUpperLeg", "RightLowerLeg", "RightFoot", "LeftUpperArm",
@@ -1893,16 +2003,18 @@ for _, v20 in pairs({
 end;
 AttackAOE = function(arg)
 	local character = localPlayer.Character;
+	if not character or not character:FindFirstChild("HumanoidRootPart") then return nil; end;
 	local tbl8 = {};
 	local tbl9 = {};
 	local v20 = RequireGame(game:GetService("ReplicatedStorage").Modules.CombatUtil);
+	if not v20 then return nil; end;
 	local playerFromCharacter = game.Players:GetPlayerFromCharacter(character);
 	local summoner = character:FindFirstChild("Summoner");
 	for _, v21 in pairs(getgenv().getBladeHits(character, { character.HumanoidRootPart }, arg or 80)) do
 		local v22 = v20:GetRigOfHitPart(v21);
 		if v22 and not tbl9[v22] and tbl7[v21.Name] and v20:IsVulnerable(v22) then
 			local v23 = v22:FindFirstChild("Summoner");
-			if v22 ~= character and not (summoner and v22 == summoner.Value.Character) and (not playerFromCharacter or not v23 or v23.Value ~= playerFromCharacter)
+			if v22 ~= character and not (summoner and summoner.Value and v22 == summoner.Value.Character) and (not playerFromCharacter or not v23 or v23.Value ~= playerFromCharacter)
 			then
 				tbl8[#tbl8 + 1] = { v22, v21 };
 				tbl9[v22] = true;
@@ -1912,7 +2024,7 @@ AttackAOE = function(arg)
 	if #tbl8 > 0 then return tbl8; end;
 	return nil;
 end;
-local Mouse2 = require(game.ReplicatedStorage.Mouse);
+local Mouse2 = RequireGame(game:GetService("ReplicatedStorage"):WaitForChild("Mouse", 60));
 local fn20 = function(arg, arg2)
 	local character = localPlayer.Character;
 	local primaryPart;
@@ -2005,8 +2117,8 @@ end;
 M1Debug = { Reason = "idle", Swings = 0 };
 AttackMelee = function(arg)
 	local character = localPlayer.Character;
-	local tool = character:FindFirstChildOfClass("Tool");
-	local humanoid = character:FindFirstChildOfClass("Humanoid");
+	local tool = character and character:FindFirstChildOfClass("Tool");
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid");
 	if not tool or not humanoid then
 		M1Debug.Reason = "no tool held";
 		return;
@@ -2018,6 +2130,7 @@ AttackMelee = function(arg)
 		return;
 	end;
 	local v22 = RequireGame(game:GetService("ReplicatedStorage").Modules.CombatUtil);
+	if not v22 then return; end;
 	local v23 = v22:GetMovesetAnimCache(humanoid);
 	local v24 = v22:GetWeaponName(tool);
 	local v25 = v22:GetWeaponData(v24);
@@ -2056,7 +2169,9 @@ AttackMelee = function(arg)
 	MeleeReadyAt = v28 + math.max(v29, n10 / (attribute or 1));
 end;
 AttackFunction = function(arg)
-	if localPlayer.Character.Stun.Value ~= 0 then
+	local char = localPlayer.Character;
+	local stun = char and char:FindFirstChild("Stun");
+	if stun and stun.Value ~= 0 then
 		M1Debug.Reason = "stunned";
 	elseif getgenv().tickClick and tick() - getgenv().tickClick < 3 + getgenv().Setting["Method Click"]["Delay Click"] then
 		M1Debug.Reason = "throttle 3 + Delay Click";
@@ -2089,8 +2204,10 @@ FastAutoClick = function()
 			return;
 		end;
 	end;
+	local char = localPlayer.Character;
+	if not char then return; end;
 	local v20 = NameWeapon("Blox Fruit");
-	if v20 and localPlayer.Character:FindFirstChild(v20) then
+	if v20 and char:FindFirstChild(v20) then
 		local v21 = AttackAOE(80);
 		if not v21 then
 			FastDebug = "fruit: no target in reach";
@@ -2098,7 +2215,7 @@ FastAutoClick = function()
 			FastDebug = "fruit " .. v20;
 			return fn20(v21[1][1]);
 		end;
-	elseif localPlayer.Character.Stun.Value == 0 then
+	elseif (not char:FindFirstChild("Stun") or char.Stun.Value == 0) then
 		local v21 = AttackAOE(80);
 		if v21 then
 			FastDebug = "click";
@@ -2111,7 +2228,7 @@ FastAutoClick = function()
 		FastDebug = "stunned";
 	end;
 end;
-spawn(function()
+task.spawn(function()
 	while task.wait() do
 		if FastClickEnabled() then
 			pcall(FastAutoClick);
@@ -2122,7 +2239,7 @@ DoubleDamageStep = function()
 	local character = localPlayer.Character;
 	local humanoidRootPart = character and character:FindFirstChild("HumanoidRootPart");
 	local v20 = NameWeapon("Blox Fruit");
-	if not v20 then return; end;
+	if not v20 or not character then return; end;
 	local child = localPlayer.Backpack:FindFirstChild(v20) or character:FindFirstChild(v20);
 	if not child then return; end;
 	local leftClickRemote = child:FindFirstChild("LeftClickRemote");
@@ -2136,33 +2253,36 @@ DoubleDamageStep = function()
 			local attribute = playerFromCharacter:GetAttribute("KenDodgesLeft");
 			if not attribute or attribute <= 0 then return; end;
 		end;
-		local n7 = v22.HumanoidRootPart.Position - humanoidRootPart.Position;
+		local tHrp = v22 and v22:FindFirstChild("HumanoidRootPart");
+		if not tHrp then return; end;
+		local n7 = tHrp.Position - humanoidRootPart.Position;
 		if n7.Magnitude > 0 and n7.Magnitude < 70 then
 			leftClickRemote:FireServer(n7.Unit, 1);
 		end;
 	end;
 end;
-spawn(function()
+task.spawn(function()
 	while task.wait(0.12) do
-		local v20 = getgenv().Setting["Double Damage"];
+		local v20 = getgenv().Setting and getgenv().Setting["Double Damage"];
 		if type(v20) == "table" and v20.Enable then
 			pcall(DoubleDamageStep);
 		end;
 	end;
 end);
-spawn(function()
-	while wait(5) do
+task.spawn(function()
+	while task.wait(5) do
 		pcall(function()
 			local v20 = getgenv().TartgetPlayer;
 			local character = localPlayer.Character;
 			local humanoid = character and character:FindFirstChildOfClass("Humanoid");
 			print("[FAST]", "enabled", tostring(FastClickEnabled()), "|", FastDebug);
 			print("[MOVE]", "target", v20 and v20.Name or "none", "| hop", tostring(getgenv().Hopserver), "| entrance", tostring(EntranceInFlight), "| tween", tostring(getgenv().Tween and getgenv().Tween.Alive), "| sit", tostring(humanoid and humanoid.Sit), "| dead", tostring(getgenv().IsPlayerDead()), "| macro", tostring(getgenv().CanuseskillMacro));
-			if v20 and character then
+			if v20 and character and v20:FindFirstChild("HumanoidRootPart") and v20:FindFirstChildOfClass("Humanoid") then
 				local tool = character:FindFirstChildOfClass("Tool");
 				print("[M1]", M1Debug.Reason, "| swings", M1Debug.Swings, "| macro", tostring(getgenv().CanuseskillMacro), "| dist", math.floor(localPlayer:DistanceFromCharacter(v20.HumanoidRootPart.Position)), "| targetHP", math.floor(v20.Humanoid.Health), "| held", tool and tool.Name);
 				local tbl8 = {};
-				for k, v21 in next, Setting.Weapons, nil do
+				local weapons = (getgenv().Setting and getgenv().Setting.Weapons) or {};
+				for k, v21 in next, weapons, nil do
 					local v22 = v21.Enable and NameWeapon(k);
 					for _, v23 in ipairs(ToolSkillList(v22) or {}) do
 						local n7 = #tbl8 + 1;
@@ -2177,14 +2297,15 @@ spawn(function()
 		end);
 	end;
 end);
-spawn(function()
-	while wait() do
+task.spawn(function()
+	while task.wait() do
 		local ok3, result5 = pcall(function()
 			local v20 = getgenv().TartgetPlayer;
 			if not v20 or getgenv().CanuseskillMacro or FastClickEnabled() then return; end;
-			if CountHit >= 10 then
-				CountHit = 0;
+			if (getgenv().CountHit or 0) >= 10 then
+				getgenv().CountHit = 0;
 			end;
+			if not v20:FindFirstChild("HumanoidRootPart") or not v20:FindFirstChildOfClass("Humanoid") then return; end;
 			if getgenv().Setting["Method Click"]["Click Gun"]
 				and not (v20.Humanoid.Health <= getgenv().Setting["Method Click"].LowHealth)
 				and (clickgunandmeleeorsword() and str7 == "Gun" or not clickgunandmeleeorsword())
@@ -2239,28 +2360,32 @@ spawn(function()
 				AttackFunction(v20);
 			end;
 		end);
-		if result5 then
+		if not ok3 and result5 then
 			print(result5);
 		end;
 	end;
 end);
-spawn(function()
-	while wait() do
+task.spawn(function()
+	while task.wait() do
 		pcall(function()
-			if not getgenv().IsPlayerDead() and getgenv().Setting["Race V4"].Enable then
-				if game.Players.LocalPlayer.Character:FindFirstChild("RaceEnergy")
-					and game.Players.LocalPlayer.Character.RaceEnergy.Value >= 1
-					and game.Players.LocalPlayer.Character:FindFirstChild("RaceTransformed")
-					and not game.Players.LocalPlayer.Character.RaceTransformed.Value
+			if not getgenv().IsPlayerDead() and getgenv().Setting["Race V4"] and getgenv().Setting["Race V4"].Enable then
+				local char = game.Players.LocalPlayer.Character;
+				if char and char:FindFirstChild("RaceEnergy")
+					and char.RaceEnergy.Value >= 1
+					and char:FindFirstChild("RaceTransformed")
+					and not char.RaceTransformed.Value
 				then
-					(game:GetService("Players").LocalPlayer.Backpack:FindFirstChild("Awakening") or game.Players.LocalPlayer.Character:FindFirstChild("Awakening")).RemoteFunction:InvokeServer(unpack({ true }));
+					local awk = game:GetService("Players").LocalPlayer.Backpack:FindFirstChild("Awakening") or char:FindFirstChild("Awakening");
+					if awk and awk:FindFirstChild("RemoteFunction") then
+						awk.RemoteFunction:InvokeServer(true);
+					end;
 				end;
-				if game.Players.LocalPlayer.Character:FindFirstChild("RaceTransformed")
-					and game.Players.LocalPlayer.Character.RaceTransformed.Value
+				if char and char:FindFirstChild("RaceTransformed")
+					and char.RaceTransformed.Value
 					and (game:GetService("Players").LocalPlayer.Data.Race.Value == "Mink" or game:GetService("Players").LocalPlayer.Data.Race.Value == "Ghoul")
 					and getgenv().Setting["Spam Dash"]
 				then
-					game:GetService("ReplicatedStorage").Remotes.CommE:FireServer(unpack({ "Dodge", [3] = 0, [4] = true, [5] = 0 }));
+					game:GetService("ReplicatedStorage").Remotes.CommE:FireServer("Dodge", nil, 0, true, 0);
 				end;
 			end;
 		end);
@@ -2286,44 +2411,49 @@ TurnOnObservation = function()
 	end;
 end;
 FFCMatch = function(arg, arg2)
+	if not arg then return nil; end;
 	for _, v20 in pairs(arg:GetChildren()) do
 		if string.match(v20.Name, arg2) then return v20; end;
 	end;
 	return nil;
 end;
-require(game:GetService("ReplicatedStorage").Util.CameraShaker):Stop();
-require(game.ReplicatedStorage.Util.CameraShaker):Stop();
-spawn(function()
-	while wait() do
+pcall(function()
+	require(game:GetService("ReplicatedStorage").Util.CameraShaker):Stop();
+end);
+task.spawn(function()
+	while task.wait() do
 		pcall(function()
 			if not getgenv().IsPlayerDead() then
-				if game:GetService("Players").LocalPlayer.PlayerGui.Main.BottomHUDList.PvpDisabled.Visible then
+				local pvpDis = FindPath(game:GetService("Players").LocalPlayer, "PlayerGui", "Main", "BottomHUDList", "PvpDisabled");
+				if pvpDis and pvpDis.Visible then
 					game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("EnablePvp");
 				end;
-				if game.Players.LocalPlayer.Character:FindFirstChild("CharacterReady") then
+				if game.Players.LocalPlayer.Character and game.Players.LocalPlayer.Character:FindFirstChild("CharacterReady") then
 					game.Players.LocalPlayer.Character.CharacterReady:Destroy();
 				end;
-				spawn(function()
-					if getgenv().TartgetPlayer and localPlayer:DistanceFromCharacter(getgenv().TartgetPlayer.HumanoidRootPart.Position) <= 100
-					then
+				task.spawn(function()
+					local tp = getgenv().TartgetPlayer;
+					if tp and tp:FindFirstChild("HumanoidRootPart") and localPlayer:DistanceFromCharacter(tp.HumanoidRootPart.Position) <= 100 then
 						game:GetService("ReplicatedStorage").Remotes.CommE:FireServer("ActivateAbility");
 					end;
 				end);
 				if not ObservationActive() then
-					game.Players.LocalPlayer.VisionRadius.Value = math.huge;
+					if game.Players.LocalPlayer:FindFirstChild("VisionRadius") then
+						game.Players.LocalPlayer.VisionRadius.Value = math.huge;
+					end;
 					TurnOnObservation();
-					wait(2);
+					task.wait(2);
 				end;
 			end;
 		end);
 	end;
 end);
-spawn(function()
-	while wait() do
+task.spawn(function()
+	while task.wait() do
 		pcall(function()
-			if not (FFCMatch(localPlayer.Character, "_BusoLayer1") or localPlayer.Character:FindFirstChild("HasBuso")) then
+			if localPlayer.Character and not (FFCMatch(localPlayer.Character, "_BusoLayer1") or localPlayer.Character:FindFirstChild("HasBuso")) then
 				game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("Buso");
-				wait(2);
+				task.wait(2);
 			end;
 		end);
 	end;
@@ -2331,7 +2461,8 @@ end);
 GetServerList = function()
 	local v20 = getgenv().ServerListCache;
 	if v20 and os.clock() - v20.At < 30 then return v20.List; end;
-	local serverBrowser = game:GetService("ReplicatedStorage").__ServerBrowser;
+	local serverBrowser = game:GetService("ReplicatedStorage"):FindFirstChild("__ServerBrowser");
+	if not serverBrowser then return (v20 and v20.List) or {}; end;
 	for i = 1, 3 do
 		local flag6 = false;
 		local v21;
@@ -2371,16 +2502,20 @@ HopToRandomServer = function()
 	for k, v22 in pairs(v21) do
 		if type(v22) == "table" and type(v22.Count) == "number" then
 			local flag6 = k ~= game.JobId and not tbl8[k] and v22.Count >= 10 and v22.Count < game.Players.MaxPlayers;
+			local addIt = false;
 			if v20 and v20.Enabled then
 				local v23 = (v20.Region or {})[tostring(v22.Region):split(",")[1]];
-				if not (flag6 and v23) then continue; end;
-			elseif not flag6 then
-				continue;
+				addIt = (flag6 and v23) and true or false;
+			else
+				addIt = flag6;
 			end;
-			tbl9[#tbl9 + 1] = k;
+			if addIt then
+				tbl9[#tbl9 + 1] = k;
+			end;
 		end;
 	end;
-	local serverBrowser = game:GetService("ReplicatedStorage").__ServerBrowser;
+	local serverBrowser = game:GetService("ReplicatedStorage"):FindFirstChild("__ServerBrowser");
+	if not serverBrowser then return false; end;
 	if getgenv().Setting["Hop High Bounty"] then
 		table.sort(tbl9, function(arg, arg2)
 			return (tonumber(v21[arg].Bounty) or 0) > (tonumber(v21[arg2].Bounty) or 0);
@@ -2389,10 +2524,10 @@ HopToRandomServer = function()
 	while #tbl9 > 0 do
 		local v22 = table.remove(tbl9, math.random(getgenv().Setting["Hop High Bounty"] and math.min(#tbl9, 10) or #tbl9));
 		tbl8[v22] = true;
-		getgenv().AimHookOff();
-		task.delay(15, getgenv().AimHookOn);
+		if getgenv().AimHookOff then getgenv().AimHookOff(); end;
+		if getgenv().AimHookOn then task.delay(15, getgenv().AimHookOn); end;
 		if pcall(serverBrowser.InvokeServer, serverBrowser, "teleport", v22) then return true; end;
-		getgenv().AimHookOn();
+		if getgenv().AimHookOn then getgenv().AimHookOn(); end;
 	end;
 	return false;
 end;
@@ -2401,7 +2536,7 @@ HopServer = function()
 		HopToRandomServer();
 	end;
 end;
-spawn(function()
+task.spawn(function()
 	while task.wait(1) do
 		pcall(function()
 			local v20 = FindPath(game:GetService("CoreGui"), "RobloxPromptGui", "promptOverlay", "ErrorPrompt");
@@ -2413,26 +2548,39 @@ spawn(function()
 						or tick() - (getgenv().LastRejoin or 0) <= 15)
 					then
 						getgenv().LastRejoin = tick();
-						local doRejoin = game:GetService("ReplicatedStorage").Remotes:FindFirstChild("DoRejoin");
-						if not doRejoin then
-							return game:GetService("TeleportService"):TeleportReconnect();
+						local doRejoin = FindPath(game:GetService("ReplicatedStorage"), "Remotes", "DoRejoin");
+						if doRejoin then
+							doRejoin:FireServer();
+						else
+							local okReconn = pcall(function()
+								game:GetService("TeleportService"):TeleportReconnect();
+							end);
+							if not okReconn and not HopToRandomServer() then
+								pcall(function()
+									game:GetService("TeleportService"):Teleport(game.PlaceId, localPlayer);
+								end);
+							end;
 						end;
-						doRejoin:FireServer();
 					end;
 				end;
 			end;
 		end);
 	end;
 end);
-spawn(function()
-	while wait() do
+task.spawn(function()
+	while task.wait() do
 		pcall(function()
 			if not getgenv().IsPlayerDead() and not ((getgenv().TartgetPlayer or ClosestPlayerFarmBounty()) and not getgenv().Hopserver)
 			then
 				getgenv().Hopserver = true;
-				toTarget(game:GetService("Players").LocalPlayer.Character.HumanoidRootPart.Position, Vector3.new(-12463.8740234375, 374.91445922851562, -7523.77392578125), CFrame.new(-12463.8740234375, 374.91445922851562, -7523.77392578125) * CFrame.new(0, 2500, 0));
-				if localPlayer.PlayerGui.Main.BottomHUDList.InCombat.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.BottomHUDList.InCombatBottom.Visible
-					or not game:GetService("Players").LocalPlayer.PlayerGui.Main.BottomHUDList.InCombat.Visible
+				local hrp = localPlayer.Character and localPlayer.Character:FindFirstChild("HumanoidRootPart");
+				if hrp then
+					toTarget(hrp.Position, Vector3.new(-12463.8740234375, 374.91445922851562, -7523.77392578125), CFrame.new(-12463.8740234375, 374.91445922851562, -7523.77392578125) * CFrame.new(0, 2500, 0));
+				end;
+				local inCombat = FindPath(localPlayer, "PlayerGui", "Main", "BottomHUDList", "InCombat");
+				local inCombatBot = FindPath(localPlayer, "PlayerGui", "Main", "BottomHUDList", "InCombatBottom");
+				if (inCombat and inCombat.Visible and not (inCombatBot and inCombatBot.Visible))
+					or not (inCombat and inCombat.Visible)
 				then
 					HopServer();
 				end;
@@ -2440,316 +2588,130 @@ spawn(function()
 		end);
 	end;
 end);
-spawn(function()
-	local _game = game;
-	local lighting = _game.Lighting;
-	local terrain = _game.Workspace.Terrain;
-	terrain.WaterWaveSize = 0;
-	terrain.WaterWaveSpeed = 0;
-	terrain.WaterReflectance = 0;
-	terrain.WaterTransparency = 0;
-	lighting.GlobalShadows = false;
-	lighting.FogEnd = 0x218711A00;
-	lighting.Brightness = 0;
-	settings().Rendering.QualityLevel = "Level01";
-	for _, descendant in pairs(_game:GetDescendants()) do
-		if descendant:IsA("Part") or descendant:IsA("Union") or descendant:IsA("CornerWedgePart") or descendant:IsA("TrussPart") then
-			descendant.Material = "Plastic";
-			descendant.Reflectance = 0;
-		elseif descendant:IsA("Decal") or descendant:IsA("Texture") then
-			descendant.Transparency = 1;
-		elseif descendant:IsA("ParticleEmitter") or descendant:IsA("Trail") and descendant.Parent.Name ~= "RelicFire" then
-			descendant.Lifetime = descendant:IsA("Trail") and 0 or NumberRange.new(0);
-		elseif descendant:IsA("Explosion") then
-			descendant.BlastPressure = 1;
-			descendant.BlastRadius = 1;
-		elseif descendant:IsA("Fire") or descendant:IsA("SpotLight") or descendant:IsA("Smoke") or descendant:IsA("Sparkles") then
-			descendant.Enabled = false;
-		elseif descendant:IsA("MeshPart") then
-			descendant.Material = "Plastic";
-			descendant.Reflectance = 0;
-			descendant.TextureID = 10385902758728956;
-		end;
-	end;
-	for _, child in pairs(lighting:GetChildren()) do
-		if child:IsA("BlurEffect") or child:IsA("SunRaysEffect") or child:IsA("ColorCorrectionEffect") or child:IsA("BloomEffect")
-			or child:IsA("DepthOfFieldEffect")
-		then
-			child.Enabled = false;
-		end;
-	end;
-	wait(1);
-	local map = workspace:WaitForChild("Map");
-	local unloaded = game.ReplicatedStorage:WaitForChild("Unloaded");
-	local smoothPlastic = Enum.Material.SmoothPlastic;
-	map:GetDescendants();
-	wait(0.5);
-	local descendants = unloaded:GetDescendants();
-	wait(0.5);
-	local os_clock = os.clock;
-	local _wait = task.wait;
-	local isA = unloaded.IsA;
-	local v20 = os_clock();
-	local now = tick();
-	local n7 = 0;
-	local v21 = v20;
-	for _, v22 in next, descendants, nil do
-		if isA(v22, "BasePart") then
-			v22.Material = smoothPlastic;
-			n7 += 1;
-			if os_clock() - v21 > 0.0083333333333333332 then
-				_wait();
-				_wait();
-				v21 = os_clock();
-			end;
-		elseif v22:IsA("Texture") and not v22:GetAttribute("Offset") then
-			v22:Destroy();
-		end;
-	end;
-	for _, v22 in next, descendants, nil do
-		if isA(v22, "BasePart") then
-			v22.Material = smoothPlastic;
-			n7 += 1;
-			if os_clock() - v21 > 0.0083333333333333332 then
-				_wait();
-				_wait();
-				v21 = os_clock();
-			end;
-		elseif v22:IsA("Texture") and not v22:GetAttribute("Offset") then
-			v22:Destroy();
-		end;
-	end;
-	game.Players.LocalPlayer.PlayerScripts.OptimizerClientActor:SendMessage("Optimize", true);
-	print("Time taken to Fast Mode: ", tick() - now, os_clock() - v20);
-end);
-spawn(function()
-	repeat
-		wait();
-	until game.Workspace:FindFirstChild("_WorldOrigin");
-	workspace._WorldOrigin.DescendantAdded:Connect(function(descendant)
-		if descendant:IsA("Part") or descendant:IsA("Union") or descendant:IsA("CornerWedgePart") or descendant:IsA("TrussPart") then
-			descendant.Transparency = 1;
-			descendant.Material = "Plastic";
-			descendant.Reflectance = 0;
-		end;
-		if descendant:IsA("Decal") or descendant:IsA("Texture") and decalsyeeted then
-			descendant.Transparency = 1;
-		end;
-		if (descendant:IsA("ParticleEmitter") or descendant:IsA("Trail")) and descendant.Parent.Name ~= "RelicFire" then
-			descendant.Enabled = false;
-			descendant.Lifetime = descendant:IsA("Trail") and 0 or NumberRange.new(0);
-		end;
-		if descendant:IsA("Explosion") then
-			descendant.Enabled = false;
-			descendant.BlastPressure = 1;
-			descendant.BlastRadius = 1;
-		end;
-		if descendant:IsA("Fire") or descendant:IsA("SpotLight") or descendant:IsA("Smoke") or descendant:IsA("Sparkles") then
-			descendant.Enabled = false;
-		end;
-		if descendant:IsA("MeshPart") then
-			descendant.Transparency = 1;
-			descendant.Material = "Plastic";
-			descendant.Reflectance = 0;
-			descendant.TextureID = 10385902758728956;
-		end;
-	end);
-end);
-task.spawn(function()
-	if not game.ReplicatedStorage:FindFirstChild("ReservedServer") then
-		local v20 = http_request or request or syn and syn.request;
-		local HttpService = game:GetService("HttpService");
-		local flag6 = game.PlaceId == 0x108C7B1B7 or game.PlaceId == 0x47EEF8E0B979;
-		local flag7 = game.PlaceId == 0x1BC052F13 or game.PlaceId == 0x5B0E61F51B91;
-		local tbl8 = {};
-		local fn21 = function(arg)
-			local tbl9 = { 97, 154, 67, 241, 39, 188, 88, 13, 231, 51 };
-			local str8 = "";
-			for i, v21 in ipairs({
-				{ 68, 226, 113, 156, 10, 216, 97, 244 },
-				{ 30, 123, 192, 53, 146, 175, 77, 40 },
-				{ 243, 96, 26, 135, 206, 57, 84 },
-				{ 136, 45, 182, 65, 250, 115, 25, 204, 5 },
-			}) do
-				local n7 = (i + 4) * 41 % 256;
-				for i2 = 1, #v21 do
-					local v22 = tbl9[(i2 - 1) % #tbl9 + 1];
-					str8 ..= string.char(bit32.bxor((bit32.bxor(v21[i2], v22) - n7 + 256) % 256, i2 * 23 % 256));
-					n7 = (n7 + i2 + v22 + 17) % 256;
-				end;
-			end;
-			local str9 = "";
-			for i = 1, 16 do
-				str9 ..= string.char(math.random(0, 255));
-			end;
-			for i = 1, 3 do
-				local str10 = str8 .. string.char(48 + i);
-				local str11 = str10 .. str9 .. str10:reverse() .. string.char(#str10 % 256, #str9 % 256);
-				local n7 = (#str8 + #str9 + i * 37 + 91) % 256;
-				local tbl10 = {};
-				local n8 = 0;
-				for i2 = 1, #arg do
-					local n9 = (i2 - 1) % #str11 + 1;
-					local n10 = (bit32.bxor(str11:byte(n9), n9 * 29 % 256) + n9 * 7 % 256) % 256;
-					n8 = (n8 + n10 + i2 + i2 * 11 % 256) % 256;
-					local n11 = (n10 + n8 + i2 * 17 + n10 * 3 % 256) % 256;
-					local v21 = str9:byte((i2 + i - 2) % 16 + 1);
-					n7 = (n7 + n11 + v21 + i2 + i) % 256;
-					tbl10[i2] = string.char((bit32.bxor((bit32.bxor(arg:byte(i2), n11) + n7 + v21) % 256, (i2 * 31 + v21 + i * 9) % 256) + n11 * 5 % 256) % 256);
-				end;
-				arg = table.concat(tbl10);
-			end;
-			str9 ..= arg;
-			local tbl10 = {};
-			for i = 1, #str9, 3 do
-				local v21, v22, v23 = str9:byte(i, i + 2);
-				local n7 = v21 * 0x10000 + (v22 or 0) * 256 + (v23 or 0);
-				for i2 = 1, 4 do
-					local n8 = math.floor(n7 / 64 ^ (4 - i2)) % 64 + 1;
-					local n9 = #tbl10 + 1;
-					if i2 ~= 3 or v22 then
-						if i2 == 4 and not v23 then
-							tbl10[n9] = "=";
-						else
-							tbl10[n9] = ("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"):sub(n8, n8);
-						end;
-						continue;
-					end;
-					tbl10[n9] = "=";
-				end;
-			end;
-			return "BananaCat-" .. table.concat(tbl10);
-		end;
-		local fn22 = function(arg, arg2)
-			if not arg2 then
-				tbl8[arg] = nil;
-			elseif not (tbl8[arg] == arg2 or game.Players.MaxPlayers <= game.Players.NumPlayers) then
-				tbl8[arg] = arg2;
-				pcall(function()
-					local tbl9 = {
-						Url = "", -- [telemetry disabled]
-						Method = "POST",
-						Headers = { ["Content-Type"] = "application/json", Authorization = "" },
-					};
-					local jsonEncode = HttpService.JSONEncode;
-					local tbl10 = {
-						name = arg2,
-						jobid = fn21(game.JobId),
-						Players = game.Players.NumPlayers,
-						placeid = game.PlaceId,
-						distance = arg2 == "Mirage" and math.floor(((workspace.Map.MysticIsland:GetPivot().Position - Vector3.new(-16204, 9, 479)) * Vector3.new(1, 0, 1)).Magnitude / 10) or nil,
-						sea = (arg == "Haki" or arg == "Near4Hours") and (flag6 and 2 or 3) or nil,
-					};
-					local n7;
-					if arg2 == "FullMoon" then
-						n7 = game.Lighting.ClockTime >= 12 and game.Lighting.ClockTime < 18 and math.ceil(18 - game.Lighting.ClockTime) or 0;
-					else
-						n7 = nil;
-					end;
-					tbl10.fullmoonin = n7;
-					tbl10.fullmoonendsin = arg2 == "FullMoon" and math.ceil((5 - game.Lighting.ClockTime) % 24) or nil;
-					tbl9.Body = jsonEncode(HttpService, tbl10);
-					v20(tbl9);
-				end);
-			end;
-		end;
-		local fn23 = function(arg)
-			return arg:FindFirstChild("Humanoid") and arg.Humanoid.Health > 0 and (arg:FindFirstChild("HumanoidRootPart"));
-		end;
-		local fn24 = function(arg)
-			for _, v21 in ipairs({ workspace.Enemies, game.ReplicatedStorage }) do
-				for _, v22 in ipairs(v21:GetChildren()) do
-					if v22.Name ~= arg then continue; end;
-					if fn23(v22) then return true; end;
-				end;
-			end;
-		end;
-		local fn25 = function()
-			for _, v21 in ipairs({ workspace.Enemies, game.ReplicatedStorage }) do
-				for _, v22 in ipairs(v21:GetChildren()) do
-					if v22:IsA("Model") and v22.Name ~= "Oni2" and v22.Name ~= "Jack o' Lantern"
-						and v22.Name ~= "Pumpkin Snowman"
-					then
-						if v22.Name:find("Boss") then continue; end;
-						if v22.Name:find("Friend") then continue; end;
-						if v22.Name:find("Wraith") then continue; end;
-						if v22.Name ~= "rip_indra True Form" and fn23(v22)
-							and (v22.HumanoidRootPart.Position - Vector3.new(-5543, 313, -2964)).Magnitude < 1000
-						then
-							return true;
-						end;
-					end;
-				end;
-			end;
-		end;
-		task.spawn(function()
-			while (flag6 or flag7) and task.wait(20) do
-				pcall(function()
-					local response = game.ReplicatedStorage.Remotes.CommF_:InvokeServer("ColorsDealer", "1", true);
-					local flag8 = type(response) == "string" and response:gsub("%d+", ""):gsub("%s+$", "");
-					fn22("Haki", table.find({ "Winter Sky", "Pure Red", "Snow White" }, flag8) and flag8);
-					if flag6 then
-						local response2 = game.ReplicatedStorage.Remotes.CommF_:InvokeServer("LegendarySwordDealer", "1");
-						local flag9 = type(response2) == "string";
-						if flag9 then
-							fn22("Sword", response2);
-						else
-							fn22("Sword", flag9);
-						end;
-					end;
-				end);
-			end;
+if getgenv().Setting and getgenv().Setting["Boost Fps"] == true then
+	task.spawn(function()
+		local _game = game;
+		local lighting = _game:GetService("Lighting");
+		local terrain = workspace.Terrain;
+		pcall(function()
+			terrain.WaterWaveSize = 0;
+			terrain.WaterWaveSpeed = 0;
+			terrain.WaterReflectance = 0;
+			terrain.WaterTransparency = 0;
 		end);
-		local v21;
-		while task.wait(10) do
+		pcall(function()
+			lighting.GlobalShadows = false;
+			lighting.FogEnd = 0x218711A00;
+			lighting.Brightness = 0;
+		end);
+		pcall(function()
+			settings().Rendering.QualityLevel = Enum.QualityLevel.Level01;
+		end);
+		for _, descendant in pairs(workspace:GetDescendants()) do
 			pcall(function()
-				for k, v22 in pairs({
-					["rip_indra True Form"] = "Rip Indra",
-					["Dough King"] = "Dough King",
-					Darkbeard = "Darkbeard",
-					["Cursed Captain"] = "Cursed Captain",
-					["Soul Reaper"] = "Soul Reaper",
-					["Cake Queen"] = "Cake Queen",
-					["Cake Prince"] = "Cake Prince",
-					["Tyrant of the Skies"] = "Tyrant of the Skies",
-				}) do
-					fn22(v22, fn24(k) and v22);
-				end;
-				if fn25() then
-					v21 = os.clock();
-				end;
-				fn22("Raid Castle", v21 and os.clock() - v21 < 30 and "Raid Castle");
-				if flag7 then
-					fn22("Mirage", workspace.Map:FindFirstChild("MysticIsland") and "Mirage");
-					local clockTime = game.Lighting.ClockTime;
-					local sky = game.Lighting:FindFirstChild("Sky");
-					local sky2 = game.Lighting:GetAttribute("MoonPhase") == 5;
-					if sky2 then
-						if sky then
-							sky2 = sky.MoonTextureId:find("9709149431");
-							if sky2 then
-								if clockTime >= 12 then
-									sky2 = "FullMoon";
-								else
-									sky2 = clockTime < 5 and "FullMoon";
-								end;
-							end;
-						else
-							sky2 = sky;
-						end;
-					end;
-					fn22("FullMoon", sky2);
-				end;
-				if flag6 or flag7 then
-					local v22 = math.huge;
-					for _, child in ipairs(workspace._WorldOrigin.Locations:GetChildren()) do
-						v22 = math.min(v22, child:GetAttribute("TimeIn") or math.huge);
-					end;
-					local n7 = workspace:GetServerTimeNow() - v22;
-					fn22("Near4Hours", n7 > 0 and 14400 - n7 % 14400 <= 1800 and "Near4Hours");
+				if descendant:IsA("Part") or descendant:IsA("UnionOperation") or descendant:IsA("CornerWedgePart") or descendant:IsA("TrussPart") then
+					descendant.Material = Enum.Material.Plastic;
+					descendant.Reflectance = 0;
+				elseif descendant:IsA("Decal") or descendant:IsA("Texture") then
+					descendant.Transparency = 1;
+				elseif (descendant:IsA("ParticleEmitter") or descendant:IsA("Trail")) and (not descendant.Parent or descendant.Parent.Name ~= "RelicFire") then
+					descendant.Lifetime = descendant:IsA("Trail") and 0 or NumberRange.new(0);
+				elseif descendant:IsA("Explosion") then
+					descendant.BlastPressure = 1;
+					descendant.BlastRadius = 1;
+				elseif descendant:IsA("Fire") or descendant:IsA("SpotLight") or descendant:IsA("Smoke") or descendant:IsA("Sparkles") then
+					descendant.Enabled = false;
+				elseif descendant:IsA("MeshPart") then
+					descendant.Material = Enum.Material.Plastic;
+					descendant.Reflectance = 0;
+					descendant.TextureID = "";
 				end;
 			end);
 		end;
-	end;
-end);
+		for _, child in pairs(lighting:GetChildren()) do
+			pcall(function()
+				if child:IsA("BlurEffect") or child:IsA("SunRaysEffect") or child:IsA("ColorCorrectionEffect") or child:IsA("BloomEffect")
+					or child:IsA("DepthOfFieldEffect")
+				then
+					child.Enabled = false;
+				elseif child:IsA("Atmosphere") then
+					child.Density = 0;
+					child.Glare = 0;
+					child.Haze = 0;
+				end;
+			end);
+		end;
+		task.wait(1);
+		local map = workspace:WaitForChild("Map", 10);
+		local unloaded = game:GetService("ReplicatedStorage"):WaitForChild("Unloaded", 10);
+		local smoothPlastic = Enum.Material.SmoothPlastic;
+		if map then
+			map:GetDescendants();
+		end;
+		task.wait(0.5);
+		local descendants = unloaded and unloaded:GetDescendants() or {};
+		task.wait(0.5);
+		local os_clock = os.clock;
+		local _wait = task.wait;
+		local isA = game.IsA;
+		local v20 = os_clock();
+		local now = tick();
+		local n7 = 0;
+		local v21 = v20;
+		for _, v22 in next, descendants, nil do
+			if isA(v22, "BasePart") then
+				v22.Material = smoothPlastic;
+				n7 = n7 + 1;
+				if os_clock() - v21 > 0.0083333333333333332 then
+					_wait();
+					_wait();
+					v21 = os_clock();
+				end;
+			elseif v22:IsA("Texture") and not v22:GetAttribute("Offset") then
+				v22:Destroy();
+			end;
+		end;
+		local ps = localPlayer:FindFirstChild("PlayerScripts");
+		local actor = ps and ps:FindFirstChild("OptimizerClientActor");
+		if actor then
+			pcall(actor.SendMessage, actor, "Optimize", true);
+		end;
+		print("Time taken to Fast Mode: ", tick() - now, os_clock() - v20);
+	end);
+	task.spawn(function()
+		local worldOrigin = workspace:WaitForChild("_WorldOrigin", 15);
+		if not worldOrigin then return; end;
+		local decalsyeeted = true;
+		worldOrigin.DescendantAdded:Connect(function(descendant)
+			pcall(function()
+				if descendant:IsA("Part") or descendant:IsA("UnionOperation") or descendant:IsA("CornerWedgePart") or descendant:IsA("TrussPart") then
+					descendant.Transparency = 1;
+					descendant.Material = Enum.Material.Plastic;
+					descendant.Reflectance = 0;
+				end;
+				if (descendant:IsA("Decal") or descendant:IsA("Texture")) and decalsyeeted then
+					descendant.Transparency = 1;
+				end;
+				if (descendant:IsA("ParticleEmitter") or descendant:IsA("Trail")) and (not descendant.Parent or descendant.Parent.Name ~= "RelicFire") then
+					descendant.Enabled = false;
+					descendant.Lifetime = descendant:IsA("Trail") and 0 or NumberRange.new(0);
+				end;
+				if descendant:IsA("Explosion") then
+					descendant.Enabled = false;
+					descendant.BlastPressure = 1;
+					descendant.BlastRadius = 1;
+				end;
+				if descendant:IsA("Fire") or descendant:IsA("SpotLight") or descendant:IsA("Smoke") or descendant:IsA("Sparkles") then
+					descendant.Enabled = false;
+				end;
+				if descendant:IsA("MeshPart") then
+					descendant.Transparency = 1;
+					descendant.Material = Enum.Material.Plastic;
+					descendant.Reflectance = 0;
+					descendant.TextureID = "";
+				end;
+			end);
+		end);
+	end);
+end;
 return true;

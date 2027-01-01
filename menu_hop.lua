@@ -5,15 +5,36 @@ local TeleportService = game:GetService("TeleportService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CoreGui = game:GetService("CoreGui")
 local UserInputService = game:GetService("UserInputService")
+local StarterGui = game:GetService("StarterGui")
 
 local lp = Players.LocalPlayer
 local GUI_NAME = "HubV2_MenuHop"
 
+local function escapeRichText(str)
+    local s = tostring(str or "")
+    if s:find("<[a-zA-Z/]") then
+        return s
+    end
+    s = s:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")
+    return s
+end
+
+local function notifyUser(title, text)
+    pcall(function()
+        StarterGui:SetCore("SendNotification", {
+            Title = tostring(title or "Menu Hop"),
+            Text = tostring(text or ""),
+            Duration = 4,
+        })
+    end)
+end
+
 -- Toggle existing GUI if already open
 local existing = nil
 pcall(function() existing = CoreGui:FindFirstChild(GUI_NAME) end)
-if not existing and lp and lp:FindFirstChild("PlayerGui") then
-    existing = lp.PlayerGui:FindFirstChild(GUI_NAME)
+local pgui = lp and lp:FindFirstChild("PlayerGui")
+if not existing and pgui then
+    existing = pgui:FindFirstChild(GUI_NAME)
 end
 if existing then
     existing.Enabled = not existing.Enabled
@@ -44,7 +65,11 @@ local CATEGORIES = {
     { Name = "Server Ngẫu Nhiên", Queries = { "Desc" }, Mode = "public" },
 }
 
-local reqFn = request or http_request or (syn and syn.request) or (fluxus and fluxus.request) or (http and http.request)
+local reqFn = (type(request) == "function" and request)
+    or (type(http_request) == "function" and http_request)
+    or (type(syn) == "table" and type(syn.request) == "function" and syn.request)
+    or (type(fluxus) == "table" and type(fluxus.request) == "function" and fluxus.request)
+    or (type(http) == "table" and type(http.request) == "function" and http.request)
 local function fetchJson(url)
     local body = nil
     if type(reqFn) == "function" then
@@ -70,16 +95,20 @@ local function fetchPublicServers(sortOrder)
     local out = {}
     if dec and type(dec.data) == "table" then
         for _, srv in ipairs(dec.data) do
-            if type(srv) == "table" and srv.id and srv.playing and srv.maxPlayers and srv.playing < srv.maxPlayers then
-                local jid = tostring(srv.id)
-                if jid ~= tostring(game.JobId) then
-                    table.insert(out, {
-                        jobId = jid,
-                        placeId = game.PlaceId,
-                        players = tonumber(srv.playing) or 0,
-                        maxPlayers = tonumber(srv.maxPlayers) or 12,
-                        label = "Public Server",
-                    })
+            if type(srv) == "table" and srv.id then
+                local playing = tonumber(srv.playing)
+                local maxPlrs = tonumber(srv.maxPlayers)
+                if playing and maxPlrs and playing < maxPlrs then
+                    local jid = tostring(srv.id)
+                    if jid ~= tostring(game.JobId) then
+                        table.insert(out, {
+                            jobId = jid,
+                            placeId = game.PlaceId,
+                            players = playing,
+                            maxPlayers = maxPlrs,
+                            label = "Public Server",
+                        })
+                    end
                 end
             end
         end
@@ -124,18 +153,32 @@ local function fetchCategoryServers(cat)
 end
 
 local function safeTeleport(jobId, placeId)
-    if not jobId or jobId == "" then return false end
-    visitedJobs[tostring(jobId)] = true
+    if not jobId or jobId == "" then
+        return false, "JobId không hợp lệ"
+    end
+    local jidStr = tostring(jobId)
+    visitedJobs[jidStr] = true
     local targetPlace = tonumber(placeId) or game.PlaceId
     local sb = ReplicatedStorage:FindFirstChild("__ServerBrowser")
-    if sb and targetPlace == game.PlaceId then
-        local ok = pcall(function() sb:InvokeServer("teleport", tostring(jobId)) end)
-        if ok then return true end
+    if targetPlace == game.PlaceId and sb then
+        local ok, res = pcall(function()
+            return sb:InvokeServer("teleport", jidStr)
+        end)
+        if ok and res ~= false then
+            return true, nil
+        end
+        return false, "Không thể hop qua __ServerBrowser (" .. tostring(res or "Error 773/Full") .. ")"
     end
-    local ok = pcall(function()
-        TeleportService:TeleportToPlaceInstance(targetPlace, tostring(jobId), lp)
+    if not lp then
+        return false, "LocalPlayer chưa sẵn sàng"
+    end
+    local ok, err = pcall(function()
+        TeleportService:TeleportToPlaceInstance(targetPlace, jidStr, lp)
     end)
-    return ok
+    if ok then
+        return true, nil
+    end
+    return false, tostring(err or "Teleport thất bại")
 end
 
 -- Build UI
@@ -144,7 +187,7 @@ sg.Name = GUI_NAME
 sg.ResetOnSpawn = false
 sg.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 local parentOk = pcall(function() sg.Parent = CoreGui end)
-if not parentOk or not sg.Parent then
+if (not parentOk or not sg.Parent) and lp then
     sg.Parent = lp:WaitForChild("PlayerGui")
 end
 
@@ -157,6 +200,45 @@ main.BorderSizePixel = 0
 main.Active = true
 main.Parent = sg
 Instance.new("UICorner", main).CornerRadius = UDim.new(0, 10)
+local mainScale = Instance.new("UIScale", main)
+local hopConns = {}
+do
+    local vpConn, camConn
+    local function updateScale()
+        local cam = workspace and workspace.CurrentCamera
+        if not cam or not cam.ViewportSize then
+            mainScale.Scale = 1
+            return
+        end
+        local vp = cam.ViewportSize
+        local fit = math.min((vp.X - 16) / 540, (vp.Y - 16) / 340, 1)
+        mainScale.Scale = math.max(0.5, fit)
+    end
+    local function watchCam()
+        if vpConn then vpConn:Disconnect() vpConn = nil end
+        local cam = workspace and workspace.CurrentCamera
+        if cam then
+            vpConn = cam:GetPropertyChangedSignal("ViewportSize"):Connect(updateScale)
+        end
+        updateScale()
+    end
+    watchCam()
+    if workspace then
+        camConn = workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(watchCam)
+    end
+    sg.AncestryChanged:Connect(function(_, parent)
+        if not parent then
+            if vpConn then vpConn:Disconnect() vpConn = nil end
+            if camConn then camConn:Disconnect() camConn = nil end
+            for _, c in ipairs(hopConns) do
+                pcall(function() c:Disconnect() end)
+            end
+            for i = #hopConns, 1, -1 do
+                hopConns[i] = nil
+            end
+        end
+    end)
+end
 local mainStroke = Instance.new("UIStroke", main)
 mainStroke.Color = Color3.fromRGB(235, 190, 55)
 mainStroke.Thickness = 1.2
@@ -179,7 +261,8 @@ titleLbl.TextSize = 14
 titleLbl.TextXAlignment = Enum.TextXAlignment.Left
 titleLbl.TextColor3 = Color3.fromRGB(245, 205, 70)
 titleLbl.RichText = true
-titleLbl.Text = (getgenv and getgenv().HubDisplayTitle or "Hub V2") .. "  •  Menu Hop"
+local rawHubTitle = (type(getgenv) == "function" and getgenv().HubDisplayTitle) or "Hub V2"
+titleLbl.Text = escapeRichText(rawHubTitle) .. "  •  Menu Hop"
 titleLbl.Parent = header
 
 local closeBtn = Instance.new("TextButton")
@@ -207,27 +290,31 @@ minBtn.Text = "-"
 minBtn.Parent = header
 Instance.new("UICorner", minBtn).CornerRadius = UDim.new(0, 6)
 
--- Dragging support (Touch + Mouse)
+-- Dragging support (Touch + Mouse, multi-touch safe)
 do
-    local dragging, dragStart, startPos = false, nil, nil
-    header.InputBegan:Connect(function(inp)
+    local dragging, activeInput, dragStart, startPos = false, nil, nil, nil
+    table.insert(hopConns, header.InputBegan:Connect(function(inp)
+        if activeInput then return end
         if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+            activeInput = inp
             dragging = true
             dragStart = inp.Position
             startPos = main.Position
         end
-    end)
-    UserInputService.InputChanged:Connect(function(inp)
-        if dragging and (inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch) then
+    end))
+    table.insert(hopConns, UserInputService.InputChanged:Connect(function(inp)
+        if not dragging or not activeInput then return end
+        if inp == activeInput or (activeInput.UserInputType == Enum.UserInputType.MouseButton1 and inp.UserInputType == Enum.UserInputType.MouseMovement) then
             local delta = inp.Position - dragStart
             main.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
         end
-    end)
-    UserInputService.InputEnded:Connect(function(inp)
-        if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+    end))
+    table.insert(hopConns, UserInputService.InputEnded:Connect(function(inp)
+        if dragging and (inp == activeInput or (activeInput and activeInput.UserInputType == Enum.UserInputType.MouseButton1 and inp.UserInputType == Enum.UserInputType.MouseButton1)) then
             dragging = false
+            activeInput = nil
         end
-    end)
+    end))
 end
 
 -- Body container
@@ -383,7 +470,7 @@ local function loadCategory(cat)
             info.TextSize = 11
             info.TextXAlignment = Enum.TextXAlignment.Left
             info.TextColor3 = Color3.fromRGB(235, 238, 245)
-            info.Text = string.format("%s  |  %d/%d người\nID: %s...", srv.label, srv.players, srv.maxPlayers, srv.jobId:sub(1, 14))
+            info.Text = string.format("%s  |  %d/%d người\nID: %s...", tostring(srv.label or ""), math.floor(tonumber(srv.players) or 0), math.floor(tonumber(srv.maxPlayers) or 12), tostring(srv.jobId or ""):sub(1, 14))
             info.Parent = row
 
             local joinBtn = Instance.new("TextButton")
@@ -398,7 +485,12 @@ local function loadCategory(cat)
             Instance.new("UICorner", joinBtn).CornerRadius = UDim.new(0, 6)
             joinBtn.MouseButton1Click:Connect(function()
                 statusLbl.Text = "Đang chuyển vào server " .. srv.jobId:sub(1, 8) .. "..."
-                safeTeleport(srv.jobId, srv.placeId)
+                local ok, err = safeTeleport(srv.jobId, srv.placeId)
+                if not ok then
+                    local msg = "Hop thất bại: " .. tostring(err or "Lỗi dịch chuyển")
+                    statusLbl.Text = msg
+                    notifyUser("Menu Hop", msg)
+                end
             end)
         end
     end)
@@ -425,16 +517,22 @@ refreshBtn.MouseButton1Click:Connect(function()
 end)
 
 quickHopBtn.MouseButton1Click:Connect(function()
+    local target = nil
     for _, srv in ipairs(currentServers) do
         if not visitedJobs[srv.jobId] then
-            statusLbl.Text = "Đang Hop nhanh -> " .. srv.jobId:sub(1, 8) .. "..."
-            safeTeleport(srv.jobId, srv.placeId)
-            return
+            target = srv
+            break
         end
     end
-    if currentServers[1] then
-        statusLbl.Text = "Đang Hop nhanh -> " .. currentServers[1].jobId:sub(1, 8) .. "..."
-        safeTeleport(currentServers[1].jobId, currentServers[1].placeId)
+    target = target or currentServers[1]
+    if target then
+        statusLbl.Text = "Đang Hop nhanh -> " .. target.jobId:sub(1, 8) .. "..."
+        local ok, err = safeTeleport(target.jobId, target.placeId)
+        if not ok then
+            local msg = "Hop thất bại: " .. tostring(err or "Lỗi dịch chuyển")
+            statusLbl.Text = msg
+            notifyUser("Menu Hop", msg)
+        end
     else
         statusLbl.Text = "Chưa có server — bấm Làm mới trước!"
     end

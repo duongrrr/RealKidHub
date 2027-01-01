@@ -1,19 +1,75 @@
 -- Hub V2 Full Winter / Christmas Event Engine (No-Key, Clean Non-VM, SnowGlobe Safe-Click Patched)
-if getgenv().HubV2_WinterEngineLoaded then return end
-getgenv().HubV2_WinterEngineLoaded = true
+local _genv = (type(getgenv) == "function" and getgenv()) or _G
+if _genv.HubV2_WinterEngineLoaded then return end
+_genv.HubV2_WinterEngineLoaded = true
 
 local Players = game:GetService("Players")
 local replicated = game:GetService("ReplicatedStorage")
 local RunSer = game:GetService("RunService")
-local vim1 = game:GetService("VirtualInputManager")
+local okVim, vim1 = pcall(function() return game:GetService("VirtualInputManager") end)
+if not okVim then vim1 = nil end
 local plr = Players.LocalPlayer
 local Sec = 0.1
 local World3 = (game.PlaceId == 7449423635 or game.PlaceId == 100117331123089)
 local vector_ = Vector3.zero
 local n16, v27, v31, v37 = 1, 0, 0, 0
+local v2, n2 = nil, -math.huge
 
-getgenv().Flags = getgenv().Flags or { InterfaceLanguage = "Vietnamese" }
-local bridge = getgenv().HubV2_WinterBridge or {}
+_genv.Flags = _genv.Flags or { InterfaceLanguage = "Vietnamese" }
+local bridge = _genv.HubV2_WinterBridge or {}
+
+local function getEnemies()
+	return workspace:FindFirstChild("Enemies")
+end
+
+local function safeFirePrompt(prompt)
+	if prompt and prompt.Parent and prompt.Enabled and type(fireproximityprompt) == "function" then
+		return pcall(fireproximityprompt, prompt)
+	end
+	return false
+end
+
+local function safeFireClick(cd)
+	if cd and cd.Parent and type(fireclickdetector) == "function" then
+		return pcall(fireclickdetector, cd)
+	end
+	return false
+end
+
+local function safeRequire(root, ...)
+	local node = root
+	local names = table.pack(...)
+	for i = 1, names.n do
+		if not node or type(node.FindFirstChild) ~= "function" then
+			return nil
+		end
+		node = node:FindFirstChild(names[i])
+	end
+	if not node then
+		return nil
+	end
+	local ok, mod = pcall(require, node)
+	if ok then
+		return mod
+	end
+	return nil
+end
+
+local function safeRemote(name)
+	if not name then return nil end
+	local remotes = replicated:FindFirstChild("Remotes")
+	return remotes and remotes:FindFirstChild(name) or nil
+end
+
+local function safeInvoke(rem, ...)
+	if not rem then return false, nil end
+	return pcall(rem.InvokeServer, rem, ...)
+end
+
+local function safeFire(rem, ...)
+	if not rem then return false end
+	return pcall(rem.FireServer, rem, ...)
+end
 
 local function __geniter(f, s, var)
 	local c = coroutine.wrap(function(a, b, v)
@@ -92,7 +148,7 @@ local function GetNpcCFrame(npcName)
 		if hrp then return hrp.CFrame end
 	end
 	if npcName == "Blox Fruit Gacha" or npcName == "Zioles" then
-		if game.PlaceId == 2753915549 then return CFrame.new(-1442.1, 7.3, -2835.7)
+		if game.PlaceId == 2753915549 or game.PlaceId == 85211729168715 then return CFrame.new(-1442.1, 7.3, -2835.7)
 		elseif game.PlaceId == 4442272183 or game.PlaceId == 79091703265657 then return CFrame.new(-380.4, 73.1, 297.2)
 		elseif World3 then return CFrame.new(-12550.8, 337.2, -7475.1) end
 	end
@@ -145,7 +201,68 @@ local index = {
 	end,
 }
 
-local t324 = { t21 = {} }
+local t324 = {
+	t21 = {
+		Handlers = {
+			FindHiddenNpc = function(npcName)
+				if not npcName then return nil end
+				local npcs = workspace:FindFirstChild("NPCs")
+				local found = npcs and npcs:FindFirstChild(npcName)
+				if not found then
+					local rNpcs = replicated:FindFirstChild("NPCs")
+					found = rNpcs and rNpcs:FindFirstChild(npcName)
+				end
+				if not found then
+					found = workspace:FindFirstChild(npcName, true)
+				end
+				if found and (found:IsA("Model") or found:IsA("BasePart")) then
+					return found
+				end
+				return nil
+			end,
+			HitHiddenPart = function(part)
+				if typeof(part) ~= "Instance" or not part.Parent then return false end
+				if type(bridge.EquipWeapon) == "function" then
+					pcall(bridge.EquipWeapon)
+				end
+				local cd = part:FindFirstChildOfClass("ClickDetector") or (part.Parent and part.Parent:FindFirstChildOfClass("ClickDetector"))
+				if cd then safeFireClick(cd) end
+				local pp = part:FindFirstChildOfClass("ProximityPrompt") or (part.Parent and part.Parent:FindFirstChildOfClass("ProximityPrompt"))
+				if pp then safeFirePrompt(pp) end
+				if type(bridge.Attack) == "function" then
+					local ok = pcall(bridge.Attack, part.Parent or part)
+					if ok then return true end
+				end
+				return cd ~= nil or pp ~= nil
+			end,
+		},
+	},
+}
+
+local t1113 = _genv.t1113 or _G.t1113
+if type(t1113) ~= "table" or type(t1113.Gacha) ~= "table" then
+	local gachaState = {
+		Retry = {},
+		Cooldown = {},
+	}
+	gachaState.NextAt = function(key)
+		return math.max(tonumber(gachaState.Retry[key]) or 0, tonumber(gachaState.Cooldown[key]) or 0)
+	end
+	gachaState.Roll = function(key, isEnabledFn, onBuyFn)
+		if type(isEnabledFn) == "function" and not isEnabledFn() then
+			return false
+		end
+		if type(bridge.RollWinterGacha) == "function" then
+			if type(onBuyFn) == "function" then pcall(onBuyFn) end
+			local ok, res = pcall(bridge.RollWinterGacha, key, isEnabledFn, onBuyFn)
+			return ok and res ~= false
+		end
+		-- Winter26Gacha roll remote cannot be confirmed offline; apply safe retry cooldown without guessing
+		gachaState.Retry[key] = workspace:GetServerTimeNow() + 10
+		return false
+	end
+	t1113 = { Gacha = gachaState }
+end
 
 -- Extra Krampus dropped Candy / Stocking / Ornament auto-collector
 task.spawn(function()
@@ -232,80 +349,21 @@ end)
 			t324.t33 = t33
 
 			t324.Christmas.Status = function(arg2, arg3)
-				local v38, str3
-
-				if getgenv().Flags.InterfaceLanguage ~= "English" then
-					if t324.t33[arg2] then
-						v38 = t324.t33[arg2][1]
-
-						if v38 then
-							arg2 = v38
-
-							if arg3 then
-								str3 = " | " .. tostring(arg3)
-							else
-								str3 = ""
-							end
-						else
-							v38 = arg2
-							arg2 = v38
-
-							if arg3 then
-								str3 = " | " .. tostring(arg3)
-								t324.Christmas.LastStatus = arg2 .. str3
-								return
-							else
-								str3 = ""
-								t324.Christmas.LastStatus = arg2 .. str3
-								return
-							end
-						end
-					elseif arg3 then
-						str3 = " | " .. tostring(arg3)
-						t324.Christmas.LastStatus = arg2 .. str3
-						return
-					else
-						str3 = ""
-						t324.Christmas.LastStatus = arg2 .. str3
-						return
-					end
-				elseif t324.t33[arg2] then
-					v38 = t324.t33[arg2][2]
-
-					if not v38 then
-						if arg3 then
-							str3 = " | " .. tostring(arg3)
-							t324.Christmas.LastStatus = arg2 .. str3
-							return
-						else
-							str3 = ""
-							t324.Christmas.LastStatus = arg2 .. str3
-							return
-						end
-					end
-
-					arg2 = v38
-
-					if arg3 then
-						str3 = " | " .. tostring(arg3)
-						t324.Christmas.LastStatus = arg2 .. str3
-						return
-					else
-						str3 = ""
-						t324.Christmas.LastStatus = arg2 .. str3
-						return
-					end
-				elseif arg3 then
-					str3 = " | " .. tostring(arg3)
-					t324.Christmas.LastStatus = arg2 .. str3
-					return
+				local flags = _genv.Flags or {}
+				local entry = t324.t33[arg2]
+				local msg
+				if flags.InterfaceLanguage ~= "English" then
+					msg = (entry and entry[1]) or tostring(arg2)
 				else
-					str3 = ""
-					t324.Christmas.LastStatus = arg2 .. str3
-					return
+					msg = (entry and entry[2]) or tostring(arg2)
 				end
-
-				t324.Christmas.LastStatus = arg2 .. str3
+				if arg3 ~= nil then
+					msg = msg .. " | " .. tostring(arg3)
+				end
+				if t324.Christmas.LastStatus ~= msg then
+					t324.Christmas.LastStatus = msg
+					Window.ChristmasTab.Status:SetText(msg)
+				end
 			end
 
 			local christmas = t324.Christmas
@@ -483,115 +541,32 @@ end)
 							return
 						end
 
-						vim1:SendMouseMoveEvent(v41.X, v41.Y, game)
-						RunSer.PreRender:Wait()
-						local input2 = t324.Christmas.Input
-							and t324.Christmas.Script.HouseFx:FindFirstChild(t324.Christmas.Input.Kind)
-						local tbl6 = { UserInputType = Enum.UserInputType.MouseButton1 }
-						tbl6.KeyCode = Enum.KeyCode.Unknown
-						tbl6.Position = Vector3.new(v41.X, v41.Y, 0)
-						local v43 = table.pack(getconnections(game:GetService("UserInputService").InputBegan))
-						table.unpack(v43, 1, v43.n)
-						for _, v49 in ipairs(table.unpack(v43, 1, v43.n)) do
-							local function_ = v49.Function
-							local flag7 = type(function_) == "function"
-							local flag8, spawn, n18, fn16, v50
-
-							if flag7 then
-								flag7 = getfenv(function_).script
-
-								if input2 then
-									flag8 = typeof(flag7) == "Instance"
-
-									if flag8 then
-										flag8 = flag7 == input2
-
-										if flag8 then
-											if flag8 then
-												spawn = task.spawn
-
-												fn16 = function()
-													pcall(function_, tbl6, false)
-												end
-
-												spawn(fn16)
-											end
-										elseif flag7:IsDescendantOf(input2) then
-											spawn = task.spawn
-
-											fn16 = function()
-												pcall(function_, tbl6, false)
-											end
-
-											spawn(fn16)
+						if vim1 then
+							pcall(vim1.SendMouseMoveEvent, vim1, v41.X, v41.Y, game)
+						end
+						pcall(function() RunSer.PreRender:Wait() end)
+						local houseFx = t324.Christmas.Script and t324.Christmas.Script:FindFirstChild("HouseFx")
+						local input2 = t324.Christmas.Input and houseFx and houseFx:FindFirstChild(t324.Christmas.Input.Kind)
+						local tbl6 = {
+							UserInputType = Enum.UserInputType.MouseButton1,
+							KeyCode = Enum.KeyCode.Unknown,
+							Position = Vector3.new(v41.X, v41.Y, 0),
+						}
+						if input2 and type(getconnections) == "function" then
+							local okC, conns = pcall(getconnections, game:GetService("UserInputService").InputBegan)
+							if okC and type(conns) == "table" then
+								for _, v49 in ipairs(conns) do
+									local function_ = v49 and v49.Function
+									if type(function_) == "function" then
+										local okE, env = false, nil
+										if type(getfenv) == "function" then
+											okE, env = pcall(getfenv, function_)
 										end
-									elseif flag8 then
-										spawn = task.spawn
-
-										fn16 = function()
-											pcall(function_, tbl6, false)
+										local flag7 = okE and type(env) == "table" and env.script or nil
+										if typeof(flag7) == "Instance" and (flag7 == input2 or flag7:IsDescendantOf(input2)) then
+											task.spawn(pcall, function_, tbl6, false)
 										end
-
-										spawn(fn16)
 									end
-								else
-									flag8 = input2
-
-									if flag8 then
-										spawn = task.spawn
-
-										fn16 = function()
-											pcall(function_, tbl6, false)
-										end
-
-										spawn(fn16)
-									end
-								end
-							elseif input2 then
-								flag8 = typeof(flag7) == "Instance"
-
-								if flag8 then
-									flag8 = flag7 == input2
-
-									if flag8 then
-										if flag8 then
-											spawn = task.spawn
-
-											fn16 = function()
-												pcall(function_, tbl6, false)
-											end
-
-											spawn(fn16)
-										end
-									elseif flag7:IsDescendantOf(input2) then
-										spawn = task.spawn
-
-										fn16 = function()
-											pcall(function_, tbl6, false)
-										end
-
-										spawn(fn16)
-									end
-								elseif flag8 then
-									spawn = task.spawn
-
-									fn16 = function()
-										pcall(function_, tbl6, false)
-									end
-
-									spawn(fn16)
-								end
-							else
-								flag8 = input2
-
-								if flag8 then
-									spawn = task.spawn
-
-									fn16 = function()
-										pcall(function_, tbl6, false)
-									end
-
-									spawn(fn16)
 								end
 							end
 						end
@@ -622,31 +597,45 @@ end)
 			christmas2.Trace = trace
 
 			t324.Christmas.Bind = function()
-				if t324.Christmas.Script then
-					if t324.Christmas.Script.Parent then
-						return true
-					end
+				if t324.Christmas.Script and t324.Christmas.Script.Parent then
+					return true
+				end
+				do
 					local playerScripts = plr:FindFirstChild("PlayerScripts")
 					playerScripts = playerScripts and playerScripts:FindFirstChild("ChristmasLocal")
-					local christmasEvent = replicated.Remotes:FindFirstChild("ChristmasEvent")
+					local christmasEvent = safeRemote("ChristmasEvent")
 
 					if playerScripts then
 						if not christmasEvent then
 							return false
 						end
 
+						local travel = safeRequire(playerScripts, "ChimneyTravel")
+						local watch = safeRequire(playerScripts, "ChimneyWatch")
+						local scene = safeRequire(playerScripts, "RoomScene")
+						local arena = safeRequire(playerScripts, "KrampusArena")
+						local gate = safeRequire(playerScripts, "KrampusGate", "Config")
+						local santaCfg = safeRequire(playerScripts, "SantaConfig")
+						local giftCfg = safeRequire(playerScripts, "GiftBoxConfig")
+						if not (travel and watch and scene and arena and gate and santaCfg and giftCfg) then
+							t324.Christmas.Script = nil
+							return false
+						end
+
+						if t324.Christmas.EventConnection then
+							pcall(function() t324.Christmas.EventConnection:Disconnect() end)
+							t324.Christmas.EventConnection = nil
+						end
+
 						t324.Christmas.Script = playerScripts
 						t324.Christmas.Remote = christmasEvent
-						t324.Christmas.Travel = require(playerScripts.ChimneyTravel)
-						t324.Christmas.Watch = require(playerScripts.ChimneyWatch)
-						local christmas3 = t324.Christmas
-						local v43 = require
-
-						christmas3.Scene = v43(playerScripts.RoomScene)
-						t324.Christmas.Arena = require(playerScripts.KrampusArena)
-						t324.Christmas.Gate = require(playerScripts.KrampusGate.Config)
-						t324.Christmas.SantaConfig = require(playerScripts.SantaConfig)
-						t324.Christmas.GiftConfig = require(playerScripts.GiftBoxConfig)
+						t324.Christmas.Travel = travel
+						t324.Christmas.Watch = watch
+						t324.Christmas.Scene = scene
+						t324.Christmas.Arena = arena
+						t324.Christmas.Gate = gate
+						t324.Christmas.SantaConfig = santaCfg
+						t324.Christmas.GiftConfig = giftCfg
 						local christmas4 = t324.Christmas
 						local onClientEvent = christmasEvent.OnClientEvent
 						local v46 = onClientEvent
@@ -657,6 +646,7 @@ end)
 							local v47, n19, n20, v48, n21, n22, v49, v50, v51, n23, v52, v53, n24, v54, flag7
 
 							while true do
+								repeat
 								if state <= 20 then
 									if state == 1 then
 										local v55 = arg2
@@ -670,18 +660,18 @@ end)
 												if v55 ~= rest then
 													if v55 == t324.Christmas.Travel.COMMANDS.Leave then
 														state = 39
-														continue
+														break
 													end
 
 													if v55 == t324.Christmas.Travel.COMMANDS.Arrive then
 														state = 39
-														continue
+														break
 													end
 													local travel = t324.Christmas.Travel
 
 													if v55 ~= travel.COMMANDS.Cancel then
 														state = 40
-														continue
+														break
 													end
 													t324.Christmas.TransferUntil = 0
 													local christmas5 = t324.Christmas
@@ -694,7 +684,7 @@ end)
 
 													if v57 ~= t324.Christmas.Mouth then
 														state = 38
-														continue
+														break
 													end
 													t324.Christmas.Mouth = nil
 													state = 38
@@ -735,13 +725,13 @@ end)
 
 												if v47[2] ~= "Open" then
 													state = 3
-													continue
+													break
 												end
 
 												if typeof(v47[4]) ~= "Instance" then
 													if type(v47[4]) ~= "table" then
 														state = 3
-														continue
+														break
 													end
 													local models = t324.Christmas.Models
 													local v60 = v47[1]
@@ -818,7 +808,7 @@ end)
 												rings[v58] = v59
 												if not t324.Christmas.Rings[v47[2]] then
 													state = 2
-													continue
+													break
 												end
 												local v60 = t324.Christmas.Rings[v47[2]]
 
@@ -838,12 +828,12 @@ end)
 									elseif state == 3 then
 										if v47[1] ~= "Decoy" then
 											state = 4
-											continue
+											break
 										end
 
 										if v47[2] ~= "Pick" then
 											state = 4
-											continue
+											break
 										end
 										local input = { Kind = "Decoy" }
 
@@ -866,24 +856,24 @@ end)
 									elseif state == 4 then
 										if v47[1] ~= "Inspector" then
 											state = 5
-											continue
+											break
 										end
 
 										if v47[2] ~= "Course" then
 											state = 5
-											continue
+											break
 										end
 										t324.Christmas.Input = { Kind = "Inspector" }
 										state = 37
 									elseif state == 5 then
 										if v47[1] ~= "Inspector" then
 											state = 7
-											continue
+											break
 										end
 
 										if v47[2] == "Calm" then
 											state = 6
-											continue
+											break
 										end
 
 										if v47[2] ~= "Press" then
@@ -897,12 +887,12 @@ end)
 									elseif state == 7 then
 										if v47[1] ~= "Nutcracker" then
 											state = 8
-											continue
+											break
 										end
 
 										if v47[2] ~= "Fight" then
 											state = 8
-											continue
+											break
 										end
 
 										local input, christmas5
@@ -921,22 +911,22 @@ end)
 									elseif state == 8 then
 										if v47[1] ~= "Nutcracker" then
 											state = 10
-											continue
+											break
 										end
 
 										if v47[2] ~= "Glow" then
 											state = 10
-											continue
+											break
 										end
 
 										if not t324.Christmas.Input then
 											state = 9
-											continue
+											break
 										end
 
 										if t324.Christmas.Input.Kind ~= "Nutcracker" then
 											state = 9
-											continue
+											break
 										end
 										t324.Christmas.Input.Open = v47[4] == true
 										state = 9
@@ -945,12 +935,12 @@ end)
 									elseif state == 10 then
 										if v47[1] ~= "Ignatius" then
 											state = 11
-											continue
+											break
 										end
 
 										if v47[2] ~= "Stabilize" then
 											state = 11
-											continue
+											break
 										end
 										local christmas5 = t324.Christmas
 										local input = { Kind = "Ignatius", Target = v47[4] }
@@ -980,24 +970,24 @@ end)
 									elseif state == 11 then
 										if v47[1] ~= "Ignatius" then
 											state = 14
-											continue
+											break
 										end
 										n22 = 0
 										if v47[2] == "Throw" then
 											state = 12
-											continue
+											break
 										end
 
 										if v47[2] == "Calm" then
 											state = 12
-											continue
+											break
 										end
 										n22 = 29
 										state = 12
 									elseif state == 12 then
 										if n22 ~= 0 then
 											state = 13
-											continue
+											break
 										end
 										t324.Christmas.Input = nil
 										n22 = 107
@@ -1013,35 +1003,35 @@ end)
 
 										if not flag8 then
 											state = 15
-											continue
+											break
 										end
 
 										if v47[2] ~= "Switches" then
 											state = 15
-											continue
+											break
 										end
 										t324.Christmas.Input = { Kind = "ToyTrain", Switches = table.clone(v47[4]) }
 										state = 35
 									elseif state == 15 then
 										if v47[1] ~= "ToyTrain" then
 											state = 17
-											continue
+											break
 										end
 
 										if v47[2] ~= "Flip" then
 											state = 17
-											continue
+											break
 										end
 
 										if not t324.Christmas.Input then
 											state = 35
-											continue
+											break
 										end
 										local kind = t324.Christmas.Input.Kind
 
 										if kind ~= "ToyTrain" then
 											state = 16
-											continue
+											break
 										end
 
 										t324.Christmas.Input.Switches[v47[4]] = nil
@@ -1053,12 +1043,12 @@ end)
 										n23 = 0
 										if v47[1] ~= "ToyTrain" then
 											state = 18
-											continue
+											break
 										end
 
 										if v47[2] ~= "Dim" then
 											state = 18
-											continue
+											break
 										end
 										t324.Christmas.Input = nil
 										n23 = 107
@@ -1066,17 +1056,17 @@ end)
 									elseif state == 18 then
 										if n23 ~= 0 then
 											state = 34
-											continue
+											break
 										end
 
 										if v47[1] ~= "RichMan" then
 											state = 19
-											continue
+											break
 										end
 
 										if v47[2] ~= "Open" then
 											state = 19
-											continue
+											break
 										end
 										local input = { Kind = "RichMan" }
 
@@ -1087,12 +1077,12 @@ end)
 									elseif state == 19 then
 										if v47[1] ~= "RichMan" then
 											state = 20
-											continue
+											break
 										end
 
 										if v47[2] ~= "Errand" then
 											state = 20
-											continue
+											break
 										end
 										local christmas5 = t324.Christmas
 
@@ -1102,12 +1092,12 @@ end)
 									elseif state == 20 then
 										if v47[1] ~= "SnowballFight" then
 											state = 21
-											continue
+											break
 										end
 
 										if v47[2] ~= "Muster" then
 											state = 21
-											continue
+											break
 										end
 										t324.Christmas.Models.SnowballFight = v47[7]
 										state = 34
@@ -1115,12 +1105,12 @@ end)
 								elseif state == 21 then
 									if v47[1] ~= "SnowballFight" then
 										state = 22
-										continue
+										break
 									end
 
 									if v47[2] ~= "Battle" then
 										state = 22
-										continue
+										break
 									end
 									t324.Christmas.Input =
 										{ Kind = "SnowballFight", Origin = t324.Christmas.Models.SnowballFight }
@@ -1128,24 +1118,24 @@ end)
 								elseif state == 22 then
 									if v47[1] ~= "SnowballFight" then
 										state = 23
-										continue
+										break
 									end
 
 									if v47[2] ~= "Cease" then
 										state = 23
-										continue
+										break
 									end
 									t324.Christmas.Input = nil
 									state = 34
 								elseif state == 23 then
 									if v47[1] ~= "Shafi" then
 										state = 24
-										continue
+										break
 									end
 
 									if v47[2] ~= "Hunt" then
 										state = 24
-										continue
+										break
 									end
 									local christmas5 = t324.Christmas
 
@@ -1157,63 +1147,66 @@ end)
 
 									if v55 ~= "SnowGlobe" then
 										state = 25
-										continue
+										break
 									end
 
 									if v47[2] ~= "Guide" then
 										state = 25
-										continue
+										break
 									end
 									t324.Christmas.Input = { Kind = "SnowGlobeBoard" }
 									state = 33
 								elseif state == 25 then
 									if v47[1] ~= "SnowGlobe" then
 										state = 26
-										continue
+										break
 									end
 									local v55 = v47[2]
 
 									if v55 ~= "Cannon" then
 										state = 26
-										continue
+										break
 									end
 									t324.Christmas.Input = { Kind = "SnowGlobe" }
 									state = 32
 								elseif state == 26 then
 									if v47[1] ~= "SealedKing" then
 										state = 27
-										continue
+										break
 									end
 
 									if v47[2] ~= "Lash" then
 										state = 27
-										continue
+										break
 									end
 									local v55 = v47[4]
-									local Shared = require(t324.Christmas.Script.HouseFx.SealedKing.Shared)
+									local Shared = safeRequire(t324.Christmas.Script, "HouseFx", "SealedKing", "Shared")
 
-									local storm = Shared.STORM
-									local tell = v55.Tell
+									if Shared and Shared.STORM and type(v55) == "table" and type(v55.Chains) == "table" then
+										local storm = Shared.STORM
+										local tell = tonumber(v55.Tell) or 0
+										local step = tonumber(v55.Step) or 0
 
-									t324.Christmas.Input = {
-										Kind = "Chains",
-										Until = tick()
-											+ tell
-											+ (#v55.Chains - 1) * v55.Step
-											+ storm.Crack
-											+ storm.Window,
-									}
+										t324.Christmas.Input = {
+											Kind = "Chains",
+											Until = tick()
+												+ tell
+												+ (#v55.Chains - 1) * step
+												+ (tonumber(storm.Crack) or 0)
+												+ (tonumber(storm.Window) or 0),
+										}
+									end
 
 									state = 32
 								elseif state == 27 then
 									if v47[1] ~= "SealedKing" then
 										state = 28
-										continue
+										break
 									end
 
 									if v47[2] ~= "Tired" then
 										state = 28
-										continue
+										break
 									end
 
 									t324.Christmas.Input = nil
@@ -1222,31 +1215,31 @@ end)
 								elseif state == 28 then
 									if v47[2] == "Stop" then
 										state = 31
-										continue
+										break
 									end
 
 									if v47[2] == "Rest" then
 										state = 31
-										continue
+										break
 									end
 									local v55 = v47[1]
 
 									flag7 = v55 == "Shafi"
 									if not flag7 then
 										state = 29
-										continue
+										break
 									end
 									flag7 = v47[2] == "Flood"
 									state = 29
 								elseif state == 29 then
 									if flag7 then
 										state = 31
-										continue
+										break
 									end
 
 									if v47[1] ~= "SnowGlobe" then
 										state = 30
-										continue
+										break
 									end
 
 									if v47[2] ~= "Escape" then
@@ -1257,12 +1250,12 @@ end)
 								elseif state == 30 then
 									if v47[1] ~= "RichMan" then
 										state = 32
-										continue
+										break
 									end
 
 									if v47[2] ~= "Release" then
 										state = 32
-										continue
+										break
 									end
 									t324.Christmas.Input = nil
 									state = 32
@@ -1289,676 +1282,7 @@ end)
 								elseif state == 40 then
 									return
 								end
-							end
-						end
-
-						christmas4.EventConnection = connect(v46, fn16)
-						return true
-					end
-				else
-					local playerScripts = plr:FindFirstChild("PlayerScripts")
-					playerScripts = playerScripts and playerScripts:FindFirstChild("ChristmasLocal")
-					local christmasEvent = replicated.Remotes:FindFirstChild("ChristmasEvent")
-
-					if playerScripts then
-						if not christmasEvent then
-							return false
-						end
-
-						t324.Christmas.Script = playerScripts
-						t324.Christmas.Remote = christmasEvent
-						t324.Christmas.Travel = require(playerScripts.ChimneyTravel)
-						t324.Christmas.Watch = require(playerScripts.ChimneyWatch)
-						local christmas3 = t324.Christmas
-						local v43 = require
-
-						christmas3.Scene = v43(playerScripts.RoomScene)
-						t324.Christmas.Arena = require(playerScripts.KrampusArena)
-						t324.Christmas.Gate = require(playerScripts.KrampusGate.Config)
-						t324.Christmas.SantaConfig = require(playerScripts.SantaConfig)
-						t324.Christmas.GiftConfig = require(playerScripts.GiftBoxConfig)
-						local christmas4 = t324.Christmas
-						local onClientEvent = christmasEvent.OnClientEvent
-						local v46 = onClientEvent
-						local connect = onClientEvent.Connect
-
-						local function fn16(arg2, ...)
-							local state = 1
-							local v47, n19, n20, v48, n21, n22, v49, v50, v51, n23, v52, v53, n24, v54, flag7
-
-							while true do
-								if state <= 20 then
-									if state == 1 then
-										local v55 = arg2
-
-										v47 = table.pack(...)
-
-										if v55 ~= t324.Christmas.Travel.COMMANDS.Scene then
-											if v55 ~= t324.Christmas.Travel.COMMANDS.House then
-												local rest = t324.Christmas.Travel.COMMANDS.Rest
-
-												if v55 ~= rest then
-													if v55 == t324.Christmas.Travel.COMMANDS.Leave then
-														state = 39
-														continue
-													end
-
-													if v55 == t324.Christmas.Travel.COMMANDS.Arrive then
-														state = 39
-														continue
-													end
-													local travel = t324.Christmas.Travel
-
-													if v55 ~= travel.COMMANDS.Cancel then
-														state = 40
-														continue
-													end
-													t324.Christmas.TransferUntil = 0
-													local christmas5 = t324.Christmas
-
-													christmas5.Mouth = nil
-													t324.Christmas.RoomActive = false
-													state = 40
-												else
-													local v57 = v47[1]
-
-													if v57 ~= t324.Christmas.Mouth then
-														state = 38
-														continue
-													end
-													t324.Christmas.Mouth = nil
-													state = 38
-												end
-											else
-												local trace2 = t324.Christmas.Trace
-												local str3 = tostring(v47[1])
-												local str4 = tostring(v47[2])
-												local v56 = tostring
-												local v57 = v47[3]
-
-												local v59 = v56(v57)
-												local str5
-
-												if typeof(v47[4]) ~= "boolean" then
-													str5 = ""
-												else
-													str5 = "/" .. tostring(v47[4])
-												end
-
-												trace2(
-													str3 .. "/Event/" .. str4 .. "/" .. v59 .. str5,
-													"P1=",
-													v47[4],
-													"P2=",
-													v47[5],
-													"P3=",
-													v47[6],
-													"P4=",
-													v47[7],
-													"P5=",
-													v47[8]
-												)
-
-												t324.Christmas.RoomActive = true
-												t324.Christmas.House = v47[1]
-												t324.Christmas.Action = v47[2]
-
-												if v47[2] ~= "Open" then
-													state = 3
-													continue
-												end
-
-												if typeof(v47[4]) ~= "Instance" then
-													if type(v47[4]) ~= "table" then
-														state = 3
-														continue
-													end
-													local models = t324.Christmas.Models
-													local v60 = v47[1]
-													local v61 = v47[4]
-
-													models[v60] = v61
-
-													state = 3
-												else
-													local models = t324.Christmas.Models
-													local v60 = v47[1]
-
-													models[v60] = v47[4]
-
-													state = 3
-												end
-											end
-										else
-											local v56 = v47[1]
-											local christmas5 = t324.Christmas
-
-											if v56 ~= christmas5.Travel.SCENES.Ring then
-												if v47[1] ~= t324.Christmas.Travel.SCENES.Finish then
-													if v47[1] ~= t324.Christmas.Travel.SCENES.End then
-														t324.Christmas.RoomActive = true
-													else
-														t324.Christmas.RoomActive = false
-														t324.Christmas.Room = nil
-														t324.Christmas.Finish = nil
-
-														t324.Christmas.Input = nil
-														t324.Christmas.Mouth = nil
-														table.clear(t324.Christmas.Rings)
-														table.clear(t324.Christmas.Models)
-													end
-												else
-													local christmas6, v58
-
-													if typeof(v47[2]) ~= "CFrame" then
-														christmas6 = t324.Christmas
-														v58 = nil
-													else
-														v58 = v47[2]
-
-														if v58 then
-															christmas6 = t324.Christmas
-														else
-															christmas6 = t324.Christmas
-
-															v58 = nil
-														end
-													end
-
-													christmas6.Finish = v58
-
-													t324.Christmas.NextClimb = nil
-												end
-
-												return
-											else
-												if type(v47[2]) ~= "number" then
-													return
-												end
-												local rings = t324.Christmas.Rings
-												local v58 = v47[2]
-												local v59
-
-												if type(v47[3]) ~= "table" then
-													v59 = nil
-												else
-													v59 = table.clone(v47[3])
-												end
-
-												rings[v58] = v59
-												if not t324.Christmas.Rings[v47[2]] then
-													state = 2
-													continue
-												end
-												local v60 = t324.Christmas.Rings[v47[2]]
-
-												local radius = tonumber(v47[4])
-
-												if radius then
-													v60.Radius = radius
-												else
-													v60.Radius = 1
-												end
-
-												state = 2
-											end
-										end
-									elseif state == 2 then
-										return
-									elseif state == 3 then
-										if v47[1] ~= "Decoy" then
-											state = 4
-											continue
-										end
-
-										if v47[2] ~= "Pick" then
-											state = 4
-											continue
-										end
-										local input = { Kind = "Decoy" }
-
-										local now = tick()
-										local num = tonumber(v47[5])
-										local christmas5, until_
-
-										if num then
-											christmas5 = t324.Christmas
-											until_ = now + num
-										else
-											christmas5 = t324.Christmas
-											until_ = now + 8
-										end
-
-										input.Until = until_
-										christmas5.Input = input
-
-										state = 37
-									elseif state == 4 then
-										if v47[1] ~= "Inspector" then
-											state = 5
-											continue
-										end
-
-										if v47[2] ~= "Course" then
-											state = 5
-											continue
-										end
-										t324.Christmas.Input = { Kind = "Inspector" }
-										state = 37
-									elseif state == 5 then
-										if v47[1] ~= "Inspector" then
-											state = 7
-											continue
-										end
-
-										if v47[2] == "Calm" then
-											state = 6
-											continue
-										end
-
-										if v47[2] ~= "Press" then
-											state = 7
-										else
-											state = 6
-										end
-									elseif state == 6 then
-										t324.Christmas.Input = nil
-										state = 36
-									elseif state == 7 then
-										if v47[1] ~= "Nutcracker" then
-											state = 8
-											continue
-										end
-
-										if v47[2] ~= "Fight" then
-											state = 8
-											continue
-										end
-
-										local input, christmas5
-
-										if v47[5] == true then
-											input = { Kind = "Nutcracker", Target = v47[4], Open = false }
-											christmas5 = t324.Christmas
-										else
-											christmas5 = t324.Christmas
-											input = nil
-										end
-
-										christmas5.Input = input
-
-										state = 36
-									elseif state == 8 then
-										if v47[1] ~= "Nutcracker" then
-											state = 10
-											continue
-										end
-
-										if v47[2] ~= "Glow" then
-											state = 10
-											continue
-										end
-
-										if not t324.Christmas.Input then
-											state = 9
-											continue
-										end
-
-										if t324.Christmas.Input.Kind ~= "Nutcracker" then
-											state = 9
-											continue
-										end
-										t324.Christmas.Input.Open = v47[4] == true
-										state = 9
-									elseif state == 9 then
-										state = 36
-									elseif state == 10 then
-										if v47[1] ~= "Ignatius" then
-											state = 11
-											continue
-										end
-
-										if v47[2] ~= "Stabilize" then
-											state = 11
-											continue
-										end
-										local christmas5 = t324.Christmas
-										local input = { Kind = "Ignatius", Target = v47[4] }
-										local v55 = tonumber
-
-										local v56 = v55(v47[5])
-
-										if v56 then
-											input.Reach = v56
-										else
-											input.Reach = 18
-										end
-
-										local now = tick()
-										local num = tonumber(v47[6])
-										local until_
-
-										if num then
-											until_ = now + num
-										else
-											until_ = now + 0
-										end
-
-										input.Until = until_
-										christmas5.Input = input
-										state = 36
-									elseif state == 11 then
-										if v47[1] ~= "Ignatius" then
-											state = 14
-											continue
-										end
-										n22 = 0
-										if v47[2] == "Throw" then
-											state = 12
-											continue
-										end
-
-										if v47[2] == "Calm" then
-											state = 12
-											continue
-										end
-										n22 = 29
-										state = 12
-									elseif state == 12 then
-										if n22 ~= 0 then
-											state = 13
-											continue
-										end
-										t324.Christmas.Input = nil
-										n22 = 107
-										state = 13
-									elseif state == 13 then
-										if n22 ~= 29 then
-											state = 36
-										else
-											state = 14
-										end
-									elseif state == 14 then
-										local flag8 = v47[1] == "ToyTrain"
-
-										if not flag8 then
-											state = 15
-											continue
-										end
-
-										if v47[2] ~= "Switches" then
-											state = 15
-											continue
-										end
-										t324.Christmas.Input = { Kind = "ToyTrain", Switches = table.clone(v47[4]) }
-										state = 35
-									elseif state == 15 then
-										if v47[1] ~= "ToyTrain" then
-											state = 17
-											continue
-										end
-
-										if v47[2] ~= "Flip" then
-											state = 17
-											continue
-										end
-
-										if not t324.Christmas.Input then
-											state = 35
-											continue
-										end
-										local kind = t324.Christmas.Input.Kind
-
-										if kind ~= "ToyTrain" then
-											state = 16
-											continue
-										end
-
-										t324.Christmas.Input.Switches[v47[4]] = nil
-
-										state = 16
-									elseif state == 16 then
-										state = 35
-									elseif state == 17 then
-										n23 = 0
-										if v47[1] ~= "ToyTrain" then
-											state = 18
-											continue
-										end
-
-										if v47[2] ~= "Dim" then
-											state = 18
-											continue
-										end
-										t324.Christmas.Input = nil
-										n23 = 107
-										state = 18
-									elseif state == 18 then
-										if n23 ~= 0 then
-											state = 34
-											continue
-										end
-
-										if v47[1] ~= "RichMan" then
-											state = 19
-											continue
-										end
-
-										if v47[2] ~= "Open" then
-											state = 19
-											continue
-										end
-										local input = { Kind = "RichMan" }
-
-										input.Props = v47[8]
-										t324.Christmas.Input = input
-
-										state = 34
-									elseif state == 19 then
-										if v47[1] ~= "RichMan" then
-											state = 20
-											continue
-										end
-
-										if v47[2] ~= "Errand" then
-											state = 20
-											continue
-										end
-										local christmas5 = t324.Christmas
-
-										christmas5.Input = { Kind = "RichManAwait", Confirmed = true }
-
-										state = 34
-									elseif state == 20 then
-										if v47[1] ~= "SnowballFight" then
-											state = 21
-											continue
-										end
-
-										if v47[2] ~= "Muster" then
-											state = 21
-											continue
-										end
-										t324.Christmas.Models.SnowballFight = v47[7]
-										state = 34
-									end
-								elseif state == 21 then
-									if v47[1] ~= "SnowballFight" then
-										state = 22
-										continue
-									end
-
-									if v47[2] ~= "Battle" then
-										state = 22
-										continue
-									end
-									t324.Christmas.Input =
-										{ Kind = "SnowballFight", Origin = t324.Christmas.Models.SnowballFight }
-									state = 34
-								elseif state == 22 then
-									if v47[1] ~= "SnowballFight" then
-										state = 23
-										continue
-									end
-
-									if v47[2] ~= "Cease" then
-										state = 23
-										continue
-									end
-									t324.Christmas.Input = nil
-									state = 34
-								elseif state == 23 then
-									if v47[1] ~= "Shafi" then
-										state = 24
-										continue
-									end
-
-									if v47[2] ~= "Hunt" then
-										state = 24
-										continue
-									end
-									local christmas5 = t324.Christmas
-
-									christmas5.Input = { Kind = "Shafi" }
-
-									state = 34
-								elseif state == 24 then
-									local v55 = v47[1]
-
-									if v55 ~= "SnowGlobe" then
-										state = 25
-										continue
-									end
-
-									if v47[2] ~= "Guide" then
-										state = 25
-										continue
-									end
-									t324.Christmas.Input = { Kind = "SnowGlobeBoard" }
-									state = 33
-								elseif state == 25 then
-									if v47[1] ~= "SnowGlobe" then
-										state = 26
-										continue
-									end
-									local v55 = v47[2]
-
-									if v55 ~= "Cannon" then
-										state = 26
-										continue
-									end
-									t324.Christmas.Input = { Kind = "SnowGlobe" }
-									state = 32
-								elseif state == 26 then
-									if v47[1] ~= "SealedKing" then
-										state = 27
-										continue
-									end
-
-									if v47[2] ~= "Lash" then
-										state = 27
-										continue
-									end
-									local v55 = v47[4]
-									local Shared = require(t324.Christmas.Script.HouseFx.SealedKing.Shared)
-
-									local storm = Shared.STORM
-									local tell = v55.Tell
-
-									t324.Christmas.Input = {
-										Kind = "Chains",
-										Until = tick()
-											+ tell
-											+ (#v55.Chains - 1) * v55.Step
-											+ storm.Crack
-											+ storm.Window,
-									}
-
-									state = 32
-								elseif state == 27 then
-									if v47[1] ~= "SealedKing" then
-										state = 28
-										continue
-									end
-
-									if v47[2] ~= "Tired" then
-										state = 28
-										continue
-									end
-
-									t324.Christmas.Input = nil
-
-									state = 32
-								elseif state == 28 then
-									if v47[2] == "Stop" then
-										state = 31
-										continue
-									end
-
-									if v47[2] == "Rest" then
-										state = 31
-										continue
-									end
-									local v55 = v47[1]
-
-									flag7 = v55 == "Shafi"
-									if not flag7 then
-										state = 29
-										continue
-									end
-									flag7 = v47[2] == "Flood"
-									state = 29
-								elseif state == 29 then
-									if flag7 then
-										state = 31
-										continue
-									end
-
-									if v47[1] ~= "SnowGlobe" then
-										state = 30
-										continue
-									end
-
-									if v47[2] ~= "Escape" then
-										state = 30
-									else
-										state = 31
-									end
-								elseif state == 30 then
-									if v47[1] ~= "RichMan" then
-										state = 32
-										continue
-									end
-
-									if v47[2] ~= "Release" then
-										state = 32
-										continue
-									end
-									t324.Christmas.Input = nil
-									state = 32
-								elseif state == 31 then
-									t324.Christmas.Input = nil
-									state = 32
-								elseif state == 32 then
-									state = 33
-								elseif state == 33 then
-									state = 34
-								elseif state == 34 then
-									state = 35
-								elseif state == 35 then
-									state = 36
-								elseif state == 36 then
-									state = 37
-								elseif state == 37 then
-									return
-								elseif state == 38 then
-									return
-								elseif state == 39 then
-									t324.Christmas.TransferUntil = tick() + 3
-									return
-								elseif state == 40 then
-									return
-								end
+							until true
 							end
 						end
 
@@ -1972,13 +1296,14 @@ end)
 
 			t324.Christmas.RoomAt = function(arg2)
 				local v42, children, christmasChimneyRooms
+				local map = workspace:FindFirstChild("Map")
 
 				if t324.Christmas.Room then
 					if t324.Christmas.Room.Parent then
 						if t324.Christmas.RoomActive then
 							return t324.Christmas.Room
 						end
-						local christmasChimneyRooms2 = workspace.Map:FindFirstChild("ChristmasChimneyRooms")
+						local christmasChimneyRooms2 = map and map:FindFirstChild("ChristmasChimneyRooms")
 
 						if christmasChimneyRooms2 then
 							v42 = ipairs
@@ -1988,7 +1313,7 @@ end)
 							children = {}
 						end
 					else
-						christmasChimneyRooms = workspace.Map:FindFirstChild("ChristmasChimneyRooms")
+						christmasChimneyRooms = map and map:FindFirstChild("ChristmasChimneyRooms")
 
 						if christmasChimneyRooms then
 							v42 = ipairs
@@ -1999,7 +1324,7 @@ end)
 						end
 					end
 				else
-					christmasChimneyRooms = workspace.Map:FindFirstChild("ChristmasChimneyRooms")
+					christmasChimneyRooms = map and map:FindFirstChild("ChristmasChimneyRooms")
 
 					if christmasChimneyRooms then
 						v42 = ipairs
@@ -2014,17 +1339,19 @@ end)
 				local v46 = fn4(v43, v44, v45)
 
 				while true do
+					local _brk = false
+					repeat
 					local v47, v48 = v46[1](v46[2], v46[3])
 					v46[3] = v47
 
 					if v47 == nil then
-						break
+						_brk = true; break
 					end
 
 					if v48:IsA("Model") then
 						local magnitude = (arg2.Position - v48:GetPivot().Position).Magnitude
 						if not (magnitude < 100) then
-							continue
+							break
 						end
 						local v49 = v48
 						local v50 = v46[1]
@@ -2054,6 +1381,8 @@ end)
 						t324.Christmas.Room = v49
 						return v49
 					end
+				until true
+					if _brk then break end
 				end
 
 				t324.Christmas.Room = nil
@@ -2065,15 +1394,17 @@ end)
 				local v42, v43, v44, v45, __fit89, __fis89, __fic89, v46, humanoidRootPart, flag7
 
 				while true do
+					repeat
 					if state == 1 then
 						v42 = arg2
 						v43 = arg3
 						v44 = arg4
 						v45 = nil
-						__fit89, __fis89, __fic89 = ipairs(Enemies:GetChildren())
+						local enemies = getEnemies()
+						__fit89, __fis89, __fic89 = ipairs(enemies and enemies:GetChildren() or {})
 						if type(__fit89) ~= "table" then
 							state = 2
-							continue
+							break
 						end
 						__fit89, __fis89, __fic89 = pairs(__fit89)
 						state = 2
@@ -2091,17 +1422,17 @@ end)
 							flag7 = index.Alive(v46)
 							if not flag7 then
 								state = 3
-								continue
+								break
 							end
 							flag7 = not attribute
 							if not attribute then
 								state = 3
-								continue
+								break
 							end
 							flag7 = attribute == plr.Name
 							if flag7 then
 								state = 3
-								continue
+								break
 							end
 
 							if attribute == plr.UserId then
@@ -2122,18 +1453,19 @@ end)
 					elseif state == 4 then
 						if v44 and not t324.CollectionService:HasTag(v46, t324.Christmas.GiftConfig.MOB_TAG) then
 							state = 2
-							continue
+							break
 						end
 
 						local magnitude = (humanoidRootPart.Position - v42).Magnitude
 						if not (magnitude < v43) then
 							state = 2
-							continue
+							break
 						end
 						v43 = magnitude
 						v45 = v46
 						state = 2
 					end
+				until true
 				end
 			end
 
@@ -2216,7 +1548,7 @@ end)
 							if flag7 then
 								local tbl6 = { Vector3.new(1, 0, 0), Vector3.new(0, 0, 1), Vector3.new(-1, 0, 0) }
 								local try = v42.Try
-								n22 *= CFrame.new(
+								n22 = n22 * CFrame.new(
 									tbl6[(try or 0) % 3 + 1] * (snowGlobe.Size / 2 + Vector3.new(3, 0, 3))
 								)
 							end
@@ -2270,20 +1602,22 @@ end)
 							end
 						else
 							v42.Asked = true
-							local ServerSeatUtil = require(replicated.Util.ServerSeatUtil)
 							if snowGlobe:IsA("Seat") then
-								snowGlobe:Sit(humanoid)
+								pcall(function() snowGlobe:Sit(humanoid) end)
 								return
 							end
-
-							if ServerSeatUtil.isSeatPart(snowGlobe) then
+							local ServerSeatUtil = safeRequire(replicated, "Util", "ServerSeatUtil")
+							if ServerSeatUtil and ServerSeatUtil.isSeatPart(snowGlobe) then
 								if
 									not ServerSeatUtil.isDisabled(snowGlobe)
 									and not ServerSeatUtil.getOccupantUserId(snowGlobe)
 								then
-									require(replicated.Modules.Net)
-										:RemoteEvent(ServerSeatUtil.REMOTE_NAME)
-										:FireServer("Sit", snowGlobe)
+									local Net = safeRequire(replicated, "Modules", "Net")
+									if Net then
+										pcall(function()
+											Net:RemoteEvent(ServerSeatUtil.REMOTE_NAME):FireServer("Sit", snowGlobe)
+										end)
+									end
 								end
 
 								return
@@ -2342,7 +1676,7 @@ end)
 							n20 = input.Until and input.Until - tick()
 							v43 = bit32.bxor(n19, n17)
 							v44 = t324.Christmas.Scene.free()
-							cameraType = workspace.CurrentCamera.CameraType
+							cameraType = workspace.CurrentCamera and workspace.CurrentCamera.CameraType
 							n21 = bit32.band(n17, v42)
 							trace2(
 								str3,
@@ -2413,22 +1747,27 @@ end)
 																						end
 
 																						v47 = ipairs
-																						Config = require(
-																							t324.Christmas.Script.HouseFx.SnowGlobe.Config
+																						Config = safeRequire(
+																							t324.Christmas.Script,
+																							"HouseFx",
+																							"SnowGlobe",
+																							"Config"
 																						)
 																						v48 = bit32.bxor(v46, n21)
 																						v49, v50, v51 =
-																							v47(Config.MARKS)
+																							v47((Config and Config.MARKS) or {})
 																						v52 = __geniter(v49, v50, v51)
 
 																						while true do
+																							local _brk = false
+																							repeat
 																							local t1288_534_d1_1 =
 																								table.pack(v52())
 
 																							if
 																								not t1288_534_d1_1[1]
 																							then
-																								break
+																								_brk = true; break
 																							end
 
 																							v53 = t1288_534_d1_1[3]
@@ -2451,14 +1790,16 @@ end)
 																											<= 0.01
 																										)
 																									then
-																										continue
+																										break
 																									end
 																									t324.Christmas.Click(
 																										v54.Position
 																									)
-																									break
+																									_brk = true; break
 																								end
 																							end
+																						until true
+																							if _brk then break end
 																						end
 
 																						v46 = bit32.bxor(v48, 180609)
@@ -2484,18 +1825,23 @@ end)
 																			end
 
 																			v47 = ipairs
-																			Config = require(
-																				t324.Christmas.Script.HouseFx.SnowGlobe.Config
+																			Config = safeRequire(
+																				t324.Christmas.Script,
+																				"HouseFx",
+																				"SnowGlobe",
+																				"Config"
 																			)
 																			v48 = bit32.bxor(v46, n21)
-																			v49, v50, v51 = v47(Config.MARKS)
+																			v49, v50, v51 = v47((Config and Config.MARKS) or {})
 																			v52 = __geniter(v49, v50, v51)
 
 																			while true do
+																				local _brk = false
+																				repeat
 																				local t1288_534_d1_1 = table.pack(v52())
 
 																				if not t1288_534_d1_1[1] then
-																					break
+																					_brk = true; break
 																				end
 
 																				v53 = t1288_534_d1_1[3]
@@ -2512,14 +1858,16 @@ end)
 																								<= 0.01
 																							)
 																						then
-																							continue
+																							break
 																						end
 																						t324.Christmas.Click(
 																							v54.Position
 																						)
-																						break
+																						_brk = true; break
 																					end
 																				end
+																			until true
+																				if _brk then break end
 																			end
 
 																			v46 = bit32.bxor(v48, 180609)
@@ -2530,10 +1878,14 @@ end)
 																		t324.Christmas.BoardCannon(input)
 																	end
 																else
-																	Shared = require(
-																		t324.Christmas.Script.HouseFx.SealedKing.Shared
+																	Shared = safeRequire(
+																		t324.Christmas.Script,
+																		"HouseFx",
+																		"SealedKing",
+																		"Shared"
 																	)
 																	v55 = fn6()
+																	if Shared and Shared.STORM and Shared.state and Shared.state.Frame and v55 then
 																	raycastParams = RaycastParams.new()
 																	raycastParams.FilterType =
 																		Enum.RaycastFilterType.Exclude
@@ -2574,6 +1926,7 @@ end)
 																	_L.t5_6 = input.Height
 																	_L.t6_2 = v55.Position.Z
 																	_L.t9_1(_L.t7_1(_L.t4_3, _L.t5_6, _L.t6_2))
+																	end
 																end
 															else
 																shafiDupes = workspace:FindFirstChild("ShafiDupes")
@@ -2590,10 +1943,12 @@ end)
 																v62 = __geniter(v59, v60, v61)
 
 																while true do
+																	local _brk = false
+																	repeat
 																	local t1095_1273_d1_1 = table.pack(v62())
 
 																	if not t1095_1273_d1_1[1] then
-																		break
+																		_brk = true; break
 																	end
 
 																	v63 = t1095_1273_d1_1[3]
@@ -2606,14 +1961,16 @@ end)
 																		_L.t3_20 = v63.Adornee
 
 																		if _L.t3_20:IsA("Model") then
+																			local cam = workspace.CurrentCamera
+																			if not cam then break end
 																			v64, v65 =
-																				workspace.CurrentCamera:WorldToScreenPoint(
+																				cam:WorldToScreenPoint(
 																					v63.Adornee:GetPivot().Position
 																				)
 
 																			if v65 then
 																				if not (v64.Z > 0) then
-																					continue
+																					break
 																				end
 																				christmas4 = t324.Christmas
 																				v66 = bit32.bxor(v45, 3661391183)
@@ -2621,14 +1978,16 @@ end)
 																					v63.Adornee:GetPivot().Position
 																				)
 																				v45 = bit32.bxor(v66, 3661391183)
-																				break
+																				_brk = true; break
 																			end
 
-																			continue
+																			break
 																		end
 
-																		continue
+																		break
 																	end
+																until true
+																	if _brk then break end
 																end
 															end
 														else
@@ -2657,20 +2016,18 @@ end)
 														end
 													elseif typeof(input.Origin) == "Vector3" then
 														v67 = fn6()
-														humanoid = plr.Character:FindFirstChildOfClass("Humanoid")
-														_L.t3_23 = require
-														_L.t4_11 = t324.Christmas.Script.HouseFx
-														hit2 = _L.t3_23(_L.t4_11.SnowballFight.Config).HIT
-														Snow = require(t324.Christmas.Script.HouseFx.SnowballFight.Snow)
+														humanoid = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
+														local sfCfg = safeRequire(t324.Christmas.Script, "HouseFx", "SnowballFight", "Config")
+														hit2 = sfCfg and sfCfg.HIT
+														Snow = safeRequire(t324.Christmas.Script, "HouseFx", "SnowballFight", "Snow")
 														_L.t35 = type(getupvalues)
 
-														if _L.t35 == "function" then
-															v68 = table.pack(getupvalues(Snow.step))
-															table.unpack(v68, 1, v68.n)
+														if v67 and humanoid and hit2 and Snow and _L.t35 == "function" then
+															local okU, ups = pcall(getupvalues, Snow.step)
+															v68 = okU and type(ups) == "table" and ups or {}
 															v69 = pairs
-															unpack_ = table.unpack
 															v70 = bit32.bxor(v45, v42)
-															v71, v72, v73 = v69(unpack_(v68, 1, v68.n))
+															v71, v72, v73 = v69(v68)
 															n23 = bit32.bxor(v42, v70)
 															v74 = __geniter(v71, v72, v73)
 
@@ -2721,6 +2078,8 @@ end)
 																	v82 = t793_1734_d1_1[3]
 
 																	while true do
+																		local _brk = false
+																		repeat
 																		hipHeight = humanoid.HipHeight
 																		vector_2 = Vector3.new(
 																			input.Origin.X + v82,
@@ -2808,6 +2167,8 @@ end)
 																			)
 
 																			while true do
+																				local _brk = false
+																				repeat
 																				v97, v98 = v94[1](v94[2], v94[3])
 																				v94[3] = v97
 
@@ -2819,7 +2180,7 @@ end)
 																							<= n31
 																						)
 																					then
-																						continue
+																						break
 																					end
 																					n30 = math.min(
 																						n30,
@@ -2829,7 +2190,7 @@ end)
 																							1
 																						)).Magnitude
 																					)
-																					continue
+																					break
 																				end
 
 																				exitTo3 = nil
@@ -2884,10 +2245,12 @@ end)
 																						_L.t29_1,
 																						_L.t30_1
 																					)
-																					continue
+																					break
 																				end
 
-																				break
+																				_brk = true; break
+																			until true
+																				if _brk then break end
 																			end
 
 																			if n27 < n30 then
@@ -2899,9 +2262,9 @@ end)
 																			local t642_2134_d1_1 = table.pack(v81())
 																			if t642_2134_d1_1[1] then
 																				v82 = t642_2134_d1_1[3]
-																				continue
+																				break
 																			end
-																			break
+																			_brk = true; break
 																		end
 
 																		if n27 < math.huge then
@@ -2913,9 +2276,11 @@ end)
 																		local v112 = table.pack(v81())
 																		if v112[1] then
 																			v82 = v112[3]
-																			continue
+																			break
 																		end
-																		break
+																		_brk = true; break
+																	until true
+																		if _brk then break end
 																	end
 																end
 
@@ -3046,7 +2411,7 @@ end)
 																v108 = nil
 
 																while true do
-																	n34 += 1
+																	n34 = n34 + 1
 
 																	if not (n34 <= 3) then
 																		break
@@ -3175,7 +2540,7 @@ end)
 														< (fn6().Position - worldPosition).Magnitude
 													)
 												then
-													fireproximityprompt(prompt)
+													safeFirePrompt(prompt)
 												else
 													t324.Christmas.SetBusy(true, false)
 													_tp(
@@ -3205,7 +2570,7 @@ end)
 															< (fn6().Position - worldPosition).Magnitude
 														)
 													then
-														fireproximityprompt(prompt)
+														safeFirePrompt(prompt)
 													else
 														t324.Christmas.SetBusy(true, false)
 														_tp(
@@ -3228,7 +2593,7 @@ end)
 															< (fn6().Position - worldPosition).Magnitude
 														)
 													then
-														fireproximityprompt(prompt)
+														safeFirePrompt(prompt)
 													else
 														t324.Christmas.SetBusy(true, false)
 														_tp(
@@ -3252,7 +2617,7 @@ end)
 														< (fn6().Position - worldPosition).Magnitude
 													)
 												then
-													fireproximityprompt(prompt)
+													safeFirePrompt(prompt)
 												else
 													t324.Christmas.SetBusy(true, false)
 													_tp(
@@ -3279,7 +2644,7 @@ end)
 														< (fn6().Position - worldPosition).Magnitude
 													)
 												then
-													fireproximityprompt(prompt)
+													safeFirePrompt(prompt)
 												else
 													t324.Christmas.SetBusy(true, false)
 													_tp(
@@ -3306,7 +2671,7 @@ end)
 														< (fn6().Position - worldPosition).Magnitude
 													)
 												then
-													fireproximityprompt(prompt)
+													safeFirePrompt(prompt)
 												else
 													t324.Christmas.SetBusy(true, false)
 													_tp(
@@ -3332,7 +2697,7 @@ end)
 													< (fn6().Position - worldPosition).Magnitude
 												)
 											then
-												fireproximityprompt(prompt)
+												safeFirePrompt(prompt)
 											else
 												t324.Christmas.SetBusy(true, false)
 												_tp(
@@ -3381,9 +2746,9 @@ end)
 
 												if not (maxActivationDistance - 1 < _L.t3_8) then
 													if proximityPrompt.Enabled then
-														fireproximityprompt(proximityPrompt)
+														safeFirePrompt(proximityPrompt)
 													elseif clickDetector then
-														fireclickdetector(clickDetector)
+														safeFireClick(clickDetector)
 													end
 												else
 													t324.Christmas.SetBusy(true, false)
@@ -3418,12 +2783,12 @@ end)
 											if not (maxActivationDistance2 - 1 < magnitude) then
 												if proximityPrompt then
 													if proximityPrompt.Enabled then
-														fireproximityprompt(proximityPrompt)
+														safeFirePrompt(proximityPrompt)
 													elseif clickDetector then
-														fireclickdetector(clickDetector)
+														safeFireClick(clickDetector)
 													end
 												elseif clickDetector then
-													fireclickdetector(clickDetector)
+													safeFireClick(clickDetector)
 												end
 											else
 												t324.Christmas.SetBusy(true, false)
@@ -3450,12 +2815,12 @@ end)
 											if not (maxActivationDistance2 - 1 < magnitude) then
 												if proximityPrompt then
 													if proximityPrompt.Enabled then
-														fireproximityprompt(proximityPrompt)
+														safeFirePrompt(proximityPrompt)
 													elseif clickDetector then
-														fireclickdetector(clickDetector)
+														safeFireClick(clickDetector)
 													end
 												elseif clickDetector then
-													fireclickdetector(clickDetector)
+													safeFireClick(clickDetector)
 												end
 											else
 												t324.Christmas.SetBusy(true, false)
@@ -3485,12 +2850,12 @@ end)
 										if not (maxActivationDistance2 - 1 < magnitude) then
 											if proximityPrompt then
 												if proximityPrompt.Enabled then
-													fireproximityprompt(proximityPrompt)
+													safeFirePrompt(proximityPrompt)
 												elseif clickDetector then
-													fireclickdetector(clickDetector)
+													safeFireClick(clickDetector)
 												end
 											elseif clickDetector then
-												fireclickdetector(clickDetector)
+												safeFireClick(clickDetector)
 											end
 										else
 											t324.Christmas.SetBusy(true, false)
@@ -3512,7 +2877,8 @@ end)
 								if _L.t4_1 and input.Target.Parent then
 									pivot4 = input.Target:GetPivot()
 									_L.t800002_3 = v42 * 100
-									reach = require(t324.Christmas.Script.HouseFx.Nutcracker.Config).WHACK.Reach
+									local ncCfg = safeRequire(t324.Christmas.Script, "HouseFx", "Nutcracker", "Config")
+reach = ncCfg and ncCfg.WHACK and ncCfg.WHACK.Reach or 8
 									_L.t5_1 = pivot4.Position
 
 									if
@@ -3536,8 +2902,10 @@ end)
 							if input.Sent then
 								return true
 							end
-							vim1:SendKeyEvent(true, Enum.KeyCode.One, false, game)
-							vim1:SendKeyEvent(false, Enum.KeyCode.One, false, game)
+							if vim1 then
+								pcall(vim1.SendKeyEvent, vim1, true, Enum.KeyCode.One, false, game)
+								pcall(vim1.SendKeyEvent, vim1, false, Enum.KeyCode.One, false, game)
+							end
 							input.Sent = true
 							return true
 						else
@@ -3565,7 +2933,7 @@ end)
 						n20 = input.Until and input.Until - tick()
 						v43 = bit32.bxor(n19, n17)
 						v44 = t324.Christmas.Scene.free()
-						cameraType = workspace.CurrentCamera.CameraType
+						cameraType = workspace.CurrentCamera and workspace.CurrentCamera.CameraType
 						n21 = bit32.band(n17, v42)
 						trace2(
 							str3,
@@ -3634,19 +3002,24 @@ end)
 																					end
 
 																					v47 = ipairs
-																					Config = require(
-																						t324.Christmas.Script.HouseFx.SnowGlobe.Config
+																					Config = safeRequire(
+																						t324.Christmas.Script,
+																						"HouseFx",
+																						"SnowGlobe",
+																						"Config"
 																					)
 																					v48 = bit32.bxor(v46, n21)
-																					v49, v50, v51 = v47(Config.MARKS)
+																					v49, v50, v51 = v47((Config and Config.MARKS) or {})
 																					v52 = __geniter(v49, v50, v51)
 
 																					while true do
+																						local _brk = false
+																						repeat
 																						local t1288_534_d1_1 =
 																							table.pack(v52())
 
 																						if not t1288_534_d1_1[1] then
-																							break
+																							_brk = true; break
 																						end
 
 																						v53 = t1288_534_d1_1[3]
@@ -3667,14 +3040,16 @@ end)
 																										<= 0.01
 																									)
 																								then
-																									continue
+																									break
 																								end
 																								t324.Christmas.Click(
 																									v54.Position
 																								)
-																								break
+																								_brk = true; break
 																							end
 																						end
+																					until true
+																						if _brk then break end
 																					end
 
 																					v46 = bit32.bxor(v48, 180609)
@@ -3689,19 +3064,24 @@ end)
 																					end
 
 																					v47 = ipairs
-																					Config = require(
-																						t324.Christmas.Script.HouseFx.SnowGlobe.Config
+																					Config = safeRequire(
+																						t324.Christmas.Script,
+																						"HouseFx",
+																						"SnowGlobe",
+																						"Config"
 																					)
 																					v48 = bit32.bxor(v46, n21)
-																					v49, v50, v51 = v47(Config.MARKS)
+																					v49, v50, v51 = v47((Config and Config.MARKS) or {})
 																					v52 = __geniter(v49, v50, v51)
 
 																					while true do
+																						local _brk = false
+																						repeat
 																						local t1288_534_d1_1 =
 																							table.pack(v52())
 
 																						if not t1288_534_d1_1[1] then
-																							break
+																							_brk = true; break
 																						end
 
 																						v53 = t1288_534_d1_1[3]
@@ -3722,14 +3102,16 @@ end)
 																										<= 0.01
 																									)
 																								then
-																									continue
+																									break
 																								end
 																								t324.Christmas.Click(
 																									v54.Position
 																								)
-																								break
+																								_brk = true; break
 																							end
 																						end
+																					until true
+																						if _brk then break end
 																					end
 
 																					v46 = bit32.bxor(v48, 180609)
@@ -3746,19 +3128,24 @@ end)
 																				end
 
 																				v47 = ipairs
-																				Config = require(
-																					t324.Christmas.Script.HouseFx.SnowGlobe.Config
+																				Config = safeRequire(
+																					t324.Christmas.Script,
+																					"HouseFx",
+																					"SnowGlobe",
+																					"Config"
 																				)
 																				v48 = bit32.bxor(v46, n21)
-																				v49, v50, v51 = v47(Config.MARKS)
+																				v49, v50, v51 = v47((Config and Config.MARKS) or {})
 																				v52 = __geniter(v49, v50, v51)
 
 																				while true do
+																					local _brk = false
+																					repeat
 																					local t1288_534_d1_1 =
 																						table.pack(v52())
 
 																					if not t1288_534_d1_1[1] then
-																						break
+																						_brk = true; break
 																					end
 
 																					v53 = t1288_534_d1_1[3]
@@ -3777,14 +3164,16 @@ end)
 																									<= 0.01
 																								)
 																							then
-																								continue
+																								break
 																							end
 																							t324.Christmas.Click(
 																								v54.Position
 																							)
-																							break
+																							_brk = true; break
 																						end
 																					end
+																				until true
+																					if _brk then break end
 																				end
 
 																				v46 = bit32.bxor(v48, 180609)
@@ -3798,18 +3187,23 @@ end)
 																			end
 
 																			v47 = ipairs
-																			Config = require(
-																				t324.Christmas.Script.HouseFx.SnowGlobe.Config
+																			Config = safeRequire(
+																				t324.Christmas.Script,
+																				"HouseFx",
+																				"SnowGlobe",
+																				"Config"
 																			)
 																			v48 = bit32.bxor(v46, n21)
-																			v49, v50, v51 = v47(Config.MARKS)
+																			v49, v50, v51 = v47((Config and Config.MARKS) or {})
 																			v52 = __geniter(v49, v50, v51)
 
 																			while true do
+																				local _brk = false
+																				repeat
 																				local t1288_534_d1_1 = table.pack(v52())
 
 																				if not t1288_534_d1_1[1] then
-																					break
+																					_brk = true; break
 																				end
 
 																				v53 = t1288_534_d1_1[3]
@@ -3826,14 +3220,16 @@ end)
 																								<= 0.01
 																							)
 																						then
-																							continue
+																							break
 																						end
 																						t324.Christmas.Click(
 																							v54.Position
 																						)
-																						break
+																						_brk = true; break
 																					end
 																				end
+																			until true
+																				if _brk then break end
 																			end
 
 																			v46 = bit32.bxor(v48, 180609)
@@ -3851,9 +3247,14 @@ end)
 																return true
 															end
 
-															Shared =
-																require(t324.Christmas.Script.HouseFx.SealedKing.Shared)
+															Shared = safeRequire(
+																t324.Christmas.Script,
+																"HouseFx",
+																"SealedKing",
+																"Shared"
+															)
 															v55 = fn6()
+															if not (Shared and Shared.STORM and Shared.state and Shared.state.Frame and v55) then return true end
 															raycastParams = RaycastParams.new()
 															raycastParams.FilterType = Enum.RaycastFilterType.Exclude
 															raycastParams.FilterDescendantsInstances = { plr.Character }
@@ -3905,10 +3306,12 @@ end)
 														v62 = __geniter(v59, v60, v61)
 
 														while true do
+															local _brk = false
+															repeat
 															local t1095_1273_d1_1 = table.pack(v62())
 
 															if not t1095_1273_d1_1[1] then
-																break
+																_brk = true; break
 															end
 
 															v63 = t1095_1273_d1_1[3]
@@ -3919,14 +3322,16 @@ end)
 																and v63.Adornee.Parent
 															then
 																if v63.Adornee:IsA("Model") then
+																	local cam = workspace.CurrentCamera
+																	if not cam then break end
 																	v64, v65 =
-																		workspace.CurrentCamera:WorldToScreenPoint(
+																		cam:WorldToScreenPoint(
 																			v63.Adornee:GetPivot().Position
 																		)
 
 																	if v65 then
 																		if not (v64.Z > 0) then
-																			continue
+																			break
 																		end
 																		christmas4 = t324.Christmas
 																		v66 = bit32.bxor(v45, 3661391183)
@@ -3934,14 +3339,16 @@ end)
 																			v63.Adornee:GetPivot().Position
 																		)
 																		v45 = bit32.bxor(v66, 3661391183)
-																		break
+																		_brk = true; break
 																	end
 
-																	continue
+																	break
 																end
 
-																continue
+																break
 															end
+														until true
+															if _brk then break end
 														end
 
 														return true
@@ -3972,18 +3379,17 @@ end)
 
 												if typeof(input.Origin) == "Vector3" then
 													v67 = fn6()
-													humanoid = plr.Character:FindFirstChildOfClass("Humanoid")
-													hit2 =
-														require(t324.Christmas.Script.HouseFx.SnowballFight.Config).HIT
-													Snow = require(t324.Christmas.Script.HouseFx.SnowballFight.Snow)
+													humanoid = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
+													local sfCfg = safeRequire(t324.Christmas.Script, "HouseFx", "SnowballFight", "Config")
+													hit2 = sfCfg and sfCfg.HIT
+													Snow = safeRequire(t324.Christmas.Script, "HouseFx", "SnowballFight", "Snow")
 
-													if type(getupvalues) == "function" then
-														v68 = table.pack(getupvalues(Snow.step))
-														table.unpack(v68, 1, v68.n)
+													if v67 and humanoid and hit2 and Snow and type(getupvalues) == "function" then
+														local okU, ups = pcall(getupvalues, Snow.step)
+														v68 = okU and type(ups) == "table" and ups or {}
 														v69 = pairs
-														unpack_ = table.unpack
 														v70 = bit32.bxor(v45, v42)
-														v71, v72, v73 = v69(unpack_(v68, 1, v68.n))
+														v71, v72, v73 = v69(v68)
 														n23 = bit32.bxor(v42, v70)
 														v74 = __geniter(v71, v72, v73)
 
@@ -4034,6 +3440,8 @@ end)
 																v82 = t793_1734_d1_1[3]
 
 																while true do
+																	local _brk = false
+																	repeat
 																	hipHeight = humanoid.HipHeight
 																	vector_2 = Vector3.new(
 																		input.Origin.X + v82,
@@ -4115,6 +3523,8 @@ end)
 																		)
 
 																		while true do
+																			local _brk = false
+																			repeat
 																			v97, v98 = v94[1](v94[2], v94[3])
 																			v94[3] = v97
 
@@ -4126,7 +3536,7 @@ end)
 																						<= n31
 																					)
 																				then
-																					continue
+																					break
 																				end
 																				n30 = math.min(
 																					n30,
@@ -4136,7 +3546,7 @@ end)
 																						1
 																					)).Magnitude
 																				)
-																				continue
+																				break
 																			end
 
 																			exitTo3 = nil
@@ -4183,10 +3593,12 @@ end)
 																				})
 
 																				v94 = fn4(_L.t28_3, _L.t29_1, _L.t30_1)
-																				continue
+																				break
 																			end
 
-																			break
+																			_brk = true; break
+																		until true
+																			if _brk then break end
 																		end
 
 																		if n27 < n30 then
@@ -4198,9 +3610,9 @@ end)
 																		local t642_2134_d1_1 = table.pack(v81())
 																		if t642_2134_d1_1[1] then
 																			v82 = t642_2134_d1_1[3]
-																			continue
+																			break
 																		end
-																		break
+																		_brk = true; break
 																	end
 
 																	if n27 < math.huge then
@@ -4212,9 +3624,11 @@ end)
 																	local v112 = table.pack(v81())
 																	if v112[1] then
 																		v82 = v112[3]
-																		continue
+																		break
 																	end
-																	break
+																	_brk = true; break
+																until true
+																	if _brk then break end
 																end
 															end
 
@@ -4342,7 +3756,7 @@ end)
 															v108 = nil
 
 															while true do
-																n34 += 1
+																n34 = n34 + 1
 
 																if not (n34 <= 3) then
 																	break
@@ -4461,7 +3875,7 @@ end)
 														< (fn6().Position - worldPosition).Magnitude
 													)
 												then
-													fireproximityprompt(prompt)
+													safeFirePrompt(prompt)
 												else
 													t324.Christmas.SetBusy(true, false)
 													_tp(
@@ -4488,7 +3902,7 @@ end)
 																< (fn6().Position - worldPosition).Magnitude
 															)
 														then
-															fireproximityprompt(prompt)
+															safeFirePrompt(prompt)
 														else
 															t324.Christmas.SetBusy(true, false)
 															_tp(
@@ -4514,7 +3928,7 @@ end)
 																< (fn6().Position - worldPosition).Magnitude
 															)
 														then
-															fireproximityprompt(prompt)
+															safeFirePrompt(prompt)
 														else
 															t324.Christmas.SetBusy(true, false)
 															_tp(
@@ -4541,7 +3955,7 @@ end)
 															< (fn6().Position - worldPosition).Magnitude
 														)
 													then
-														fireproximityprompt(prompt)
+														safeFirePrompt(prompt)
 													else
 														t324.Christmas.SetBusy(true, false)
 														_tp(
@@ -4567,7 +3981,7 @@ end)
 														< (fn6().Position - worldPosition).Magnitude
 													)
 												then
-													fireproximityprompt(prompt)
+													safeFirePrompt(prompt)
 												else
 													t324.Christmas.SetBusy(true, false)
 													_tp(
@@ -4590,7 +4004,7 @@ end)
 														< (fn6().Position - worldPosition).Magnitude
 													)
 												then
-													fireproximityprompt(prompt)
+													safeFirePrompt(prompt)
 												else
 													t324.Christmas.SetBusy(true, false)
 													_tp(
@@ -4614,7 +4028,7 @@ end)
 													< (fn6().Position - worldPosition).Magnitude
 												)
 											then
-												fireproximityprompt(prompt)
+												safeFirePrompt(prompt)
 											else
 												t324.Christmas.SetBusy(true, false)
 												_tp(
@@ -4659,9 +4073,9 @@ end)
 
 												if not (maxActivationDistance - 1 < _L.t3_8) then
 													if proximityPrompt.Enabled then
-														fireproximityprompt(proximityPrompt)
+														safeFirePrompt(proximityPrompt)
 													elseif clickDetector then
-														fireclickdetector(clickDetector)
+														safeFireClick(clickDetector)
 													end
 												else
 													t324.Christmas.SetBusy(true, false)
@@ -4694,12 +4108,12 @@ end)
 												if not (maxActivationDistance2 - 1 < magnitude) then
 													if proximityPrompt then
 														if proximityPrompt.Enabled then
-															fireproximityprompt(proximityPrompt)
+															safeFirePrompt(proximityPrompt)
 														elseif clickDetector then
-															fireclickdetector(clickDetector)
+															safeFireClick(clickDetector)
 														end
 													elseif clickDetector then
-														fireclickdetector(clickDetector)
+														safeFireClick(clickDetector)
 													end
 												else
 													t324.Christmas.SetBusy(true, false)
@@ -4731,12 +4145,12 @@ end)
 											if not (maxActivationDistance2 - 1 < magnitude) then
 												if proximityPrompt then
 													if proximityPrompt.Enabled then
-														fireproximityprompt(proximityPrompt)
+														safeFirePrompt(proximityPrompt)
 													elseif clickDetector then
-														fireclickdetector(clickDetector)
+														safeFireClick(clickDetector)
 													end
 												elseif clickDetector then
-													fireclickdetector(clickDetector)
+													safeFireClick(clickDetector)
 												end
 											else
 												t324.Christmas.SetBusy(true, false)
@@ -4763,12 +4177,12 @@ end)
 										then
 											if proximityPrompt then
 												if proximityPrompt.Enabled then
-													fireproximityprompt(proximityPrompt)
+													safeFirePrompt(proximityPrompt)
 												elseif clickDetector then
-													fireclickdetector(clickDetector)
+													safeFireClick(clickDetector)
 												end
 											elseif clickDetector then
-												fireclickdetector(clickDetector)
+												safeFireClick(clickDetector)
 											end
 										else
 											t324.Christmas.SetBusy(true, false)
@@ -4793,7 +4207,8 @@ end)
 							if _L.t4_1 and input.Target.Parent then
 								pivot4 = input.Target:GetPivot()
 								_L.t800002_3 = v42 * 100
-								reach = require(t324.Christmas.Script.HouseFx.Nutcracker.Config).WHACK.Reach
+								local ncCfg = safeRequire(t324.Christmas.Script, "HouseFx", "Nutcracker", "Config")
+reach = ncCfg and ncCfg.WHACK and ncCfg.WHACK.Reach or 8
 								_L.t5_1 = pivot4.Position
 
 								if not (reach - 1 < ((fn6().Position - _L.t5_1) * Vector3.new(1, 0, 1)).Magnitude) then
@@ -4815,8 +4230,10 @@ end)
 						if input.Sent then
 							return true
 						end
-						vim1:SendKeyEvent(true, Enum.KeyCode.One, false, game)
-						vim1:SendKeyEvent(false, Enum.KeyCode.One, false, game)
+						if vim1 then
+							pcall(vim1.SendKeyEvent, vim1, true, Enum.KeyCode.One, false, game)
+							pcall(vim1.SendKeyEvent, vim1, false, Enum.KeyCode.One, false, game)
+						end
 						input.Sent = true
 						return true
 					end
@@ -4904,6 +4321,8 @@ end)
 
 							if exitTo == 1 then
 								while true do
+									local _brk = false
+									repeat
 									t324.Christmas.Gift = v56
 									exitTo2 = nil
 
@@ -4936,10 +4355,12 @@ end)
 									if exitTo2 == 1 then
 										v56 = v59
 										magnitude = magnitude2
-										continue
+										break
 									end
 
-									break
+									_brk = true; break
+								until true
+									if _brk then break end
 								end
 							end
 
@@ -4999,6 +4420,8 @@ end)
 
 						if exitTo == 1 then
 							while true do
+								local _brk = false
+								repeat
 								t324.Christmas.Gift = v56
 								exitTo2 = nil
 
@@ -5028,10 +4451,12 @@ end)
 								if exitTo2 == 1 then
 									v56 = v59
 									magnitude = magnitude2
-									continue
+									break
 								end
 
-								break
+								_brk = true; break
+							until true
+								if _brk then break end
 							end
 						end
 
@@ -5090,6 +4515,8 @@ end)
 
 					if exitTo == 1 then
 						while true do
+							local _brk = false
+							repeat
 							t324.Christmas.Gift = v56
 							exitTo2 = nil
 
@@ -5119,10 +4546,12 @@ end)
 							if exitTo2 == 1 then
 								v56 = v59
 								magnitude = magnitude2
-								continue
+								break
 							end
 
-							break
+							_brk = true; break
+						until true
+							if _brk then break end
 						end
 					end
 
@@ -5229,7 +4658,8 @@ end)
 			end
 
 			t324.Christmas.BossFell = function()
-				local v42 = Enemies:FindFirstChild(t324.Christmas.Arena.BOSS)
+				local enemies = getEnemies()
+				local v42 = enemies and enemies:FindFirstChild(t324.Christmas.Arena.BOSS)
 				local v43 = t324.Christmas.Arena.center()
 				local flag7 = v42 ~= nil
 
@@ -5252,7 +4682,9 @@ end)
 			local christmas3 = t324.Christmas
 
 			local function guardBoss(arg2, arg3)
-				local humanoidRootPart = arg2.HumanoidRootPart
+				local humanoidRootPart = arg2 and arg2:FindFirstChild("HumanoidRootPart")
+				local hum = arg2 and arg2:FindFirstChildOfClass("Humanoid")
+				if not (humanoidRootPart and hum and arg3) then return false end
 				local dutditattach = humanoidRootPart:FindFirstChild("dutditattach")
 
 				if dutditattach then
@@ -5272,7 +4704,7 @@ end)
 				end
 
 				humanoidRootPart.CFrame =
-					CFrame.new(arg3.X, arg3.Y + arg2.Humanoid.HipHeight + humanoidRootPart.Size.Y / 2 + 3, arg3.Z)
+					CFrame.new(arg3.X, arg3.Y + hum.HipHeight + humanoidRootPart.Size.Y / 2 + 3, arg3.Z)
 				humanoidRootPart.AssemblyLinearVelocity = Vector3.zero
 				humanoidRootPart.AssemblyAngularVelocity = Vector3.zero
 				return false
@@ -5319,6 +4751,8 @@ end)
 					local exitTo = nil
 
 					while v53:IsA("Vector3Value") do
+						local _brk = false
+						repeat
 						local attribute = v53:GetAttribute("Owner")
 						local magnitude = (v53.Value - arg3.Position).Magnitude
 
@@ -5331,11 +4765,11 @@ end)
 
 									if not v54[1] then
 										exitTo = 2
-										break
+										_brk = true; break
 									end
 
 									v53 = v54[3]
-									continue
+									break
 								end
 							elseif magnitude < huge then
 								huge = magnitude
@@ -5344,11 +4778,11 @@ end)
 
 								if not v54[1] then
 									exitTo = 1
-									break
+									_brk = true; break
 								end
 
 								v53 = v54[3]
-								continue
+								break
 							end
 						else
 							magnitude = -1
@@ -5361,11 +4795,11 @@ end)
 
 									if not v54[1] then
 										exitTo = 2
-										break
+										_brk = true; break
 									end
 
 									v53 = v54[3]
-									continue
+									break
 								end
 							elseif magnitude < huge then
 								huge = magnitude
@@ -5374,15 +4808,17 @@ end)
 
 								if not v54[1] then
 									exitTo = 1
-									break
+									_brk = true; break
 								end
 
 								v53 = v54[3]
-								continue
+								break
 							end
 						end
 
-						break
+						_brk = true; break
+					until true
+						if _brk then break end
 					end
 
 					if exitTo == 1 then
@@ -5409,6 +4845,7 @@ end)
 				local v55, v56, flag9, str3, magnitude, n18
 
 				while true do
+					repeat
 					if state == 1 then
 						v46 = arg2
 						v47 = t324.Christmas.Arena.center()
@@ -5416,7 +4853,7 @@ end)
 						lootSkip = t324.Christmas.LootSkip
 						if lootSkip then
 							state = 2
-							continue
+							break
 						end
 						lootSkip = {}
 						state = 2
@@ -5454,7 +4891,7 @@ end)
 						flag7 = type(attribute3) ~= "number"
 						if flag7 then
 							state = 6
-							continue
+							break
 						end
 						flag7 = workspace:GetServerTimeNow() - attribute3 < 90
 						state = 6
@@ -5462,7 +4899,7 @@ end)
 						attribute2 = v53:GetAttribute("SpillSprite")
 						if attribute2 then
 							state = 7
-							continue
+							break
 						end
 						attribute2 = "Candy"
 						state = 7
@@ -5472,12 +4909,12 @@ end)
 						if v47 then
 							if not flag7 then
 								state = 8
-								continue
+								break
 							end
 							flag7 = attribute == nil
 							if flag7 then
 								state = 8
-								continue
+								break
 							end
 
 							if attribute == plr.UserId then
@@ -5513,12 +4950,12 @@ end)
 						flag9 = typeof(v56) == "Vector3"
 						if not flag9 then
 							state = 12
-							continue
+							break
 						end
 						flag9 = v55:sub(1, 6) == "Candy_"
 						if flag9 then
 							state = 12
-							continue
+							break
 						end
 
 						if v55:sub(1, 6) == "Chest_" then
@@ -5541,7 +4978,7 @@ end)
 						else
 							if v55:sub(1, 6) == "Chest_" then
 								state = 14
-								continue
+								break
 							end
 							n18 = 0
 							state = 15
@@ -5553,17 +4990,17 @@ end)
 						local n19 = magnitude - n18
 						if not (n19 < huge) then
 							state = 10
-							continue
+							break
 						end
 
 						if t324.Christmas.LootSkip[str3] then
 							state = 10
-							continue
+							break
 						end
 
 						if not t324.Christmas.Arena.inside(v56, v47) then
 							state = 10
-							continue
+							break
 						end
 						huge = n19
 						v48 = str3
@@ -5596,6 +5033,7 @@ end)
 						v51 = v57[3]
 						state = 3
 					end
+				until true
 				end
 			end
 
@@ -5605,27 +5043,29 @@ end)
 				local v51, name, name2
 
 				while true do
+					repeat
 					if state == 1 then
 						v46 = arg2
 						v47 = arg3
 
 						t324.Christmas.SetBusy(true, false)
 						now = tick()
-						if not workspace.Enemies:FindFirstChild(t324.Christmas.Arena.BOSS) then
+						local enemies = getEnemies()
+						if not (enemies and enemies:FindFirstChild(t324.Christmas.Arena.BOSS)) then
 							state = 2
-							continue
+							break
 						end
 						t324.Christmas.BossSeenAt = now
 						state = 2
 					elseif state == 2 then
 						if not t324.Christmas.LootStart then
 							state = 3
-							continue
+							break
 						end
 
 						if now - t324.Christmas.LootStart > 90 then
 							state = 3
-							continue
+							break
 						end
 
 						state = 4
@@ -5640,7 +5080,7 @@ end)
 						v49 = nil
 						if not (now - t324.Christmas.LootStart < 40) then
 							state = 5
-							continue
+							break
 						end
 						v48, v49 = t324.Christmas.NearestLoot(v47)
 						state = 5
@@ -5656,13 +5096,13 @@ end)
 							else
 								if not (((v49 - v47.Position) * Vector3.new(1, 0, 1)).Magnitude < 7) then
 									state = 15
-									continue
+									break
 								end
 								christmas5 = t324.Christmas
 								lootNear = t324.Christmas.LootNear
 								if lootNear then
 									state = 14
-									continue
+									break
 								end
 								lootNear = now
 								state = 14
@@ -5672,7 +5112,7 @@ end)
 							lastLoot = t324.Christmas.LastLoot
 							if lastLoot then
 								state = 6
-								continue
+								break
 							end
 							lastLoot = 0
 							state = 6
@@ -5682,19 +5122,19 @@ end)
 						bossSeenAt = t324.Christmas.BossSeenAt
 						if bossSeenAt then
 							state = 7
-							continue
+							break
 						end
 						bossSeenAt = 0
 						state = 7
 					elseif state == 7 then
 						if not (now < max(n22, bossSeenAt + 6)) then
 							state = 8
-							continue
+							break
 						end
 
 						if not (now - t324.Christmas.LootStart < 40) then
 							state = 8
-							continue
+							break
 						end
 						t324.Christmas.Status("Loot")
 						return
@@ -5706,7 +5146,7 @@ end)
 							local core = exitPortal:FindFirstChild("Core")
 							if not core then
 								state = 9
-								continue
+								break
 							end
 							_tp(CFrame.new(core.Position))
 							return
@@ -5716,7 +5156,7 @@ end)
 					elseif state == 9 then
 						if v46:GetAttribute(t324.Christmas.Arena.ATTRIBUTES.Portal) ~= true then
 							state = 13
-							continue
+							break
 						end
 						local v52, v53, v54 = ipairs(v46:GetDescendants())
 						v50 = __geniter(v52, v53, v54)
@@ -5732,7 +5172,7 @@ end)
 								name2 = v51.Parent.Name
 								if name2 then
 									state = 11
-									continue
+									break
 								end
 							end
 
@@ -5745,17 +5185,17 @@ end)
 						local str3 = (name .. " " .. name2):lower()
 						if not v51:IsA("BasePart") then
 							state = 10
-							continue
+							break
 						end
 
 						if not v51.CanTouch then
 							state = 10
-							continue
+							break
 						end
 
 						if not v51:FindFirstChildOfClass("TouchTransmitter") then
 							state = 10
-							continue
+							break
 						end
 
 						if str3:find("exit", 1, true) then
@@ -5770,7 +5210,7 @@ end)
 							else
 								if not str3:find("portal", 1, true) then
 									state = 10
-									continue
+									break
 								end
 								v52 = _tp
 								cFrame = v51.CFrame
@@ -5787,7 +5227,7 @@ end)
 						christmas5.LootNear = lootNear
 						if not (now - t324.Christmas.LootNear > 4) then
 							state = 15
-							continue
+							break
 						end
 						local lootSkip = t324.Christmas.LootSkip
 
@@ -5801,6 +5241,7 @@ end)
 						_tp(CFrame.new(v49 + Vector3.new(0, 2, 0)))
 						return
 					end
+				until true
 				end
 			end
 
@@ -5819,17 +5260,17 @@ end)
 					if t324.Christmas.EventTravel ~= "Waiting" then
 						t324.Christmas.SetBusy(true, true)
 						t324.Christmas.Status("Area")
-						playerGui = plr.PlayerGui
+						playerGui = plr:FindFirstChild("PlayerGui")
 					elseif not (n18 >= 4) then
 						setBusy2 = t324.Christmas.SetBusy
 						setBusy2(true, true)
 						t324.Christmas.Status("Area")
-						playerGui = plr.PlayerGui
+						playerGui = plr:FindFirstChild("PlayerGui")
 					elseif not (n18 < 60) then
 						setBusy2 = t324.Christmas.SetBusy
 						setBusy2(true, true)
 						t324.Christmas.Status("Area")
-						playerGui = plr.PlayerGui
+						playerGui = plr:FindFirstChild("PlayerGui")
 					else
 						local presentPad = workspace:FindFirstChild("PresentPad")
 
@@ -5844,12 +5285,12 @@ end)
 							setBusy2 = t324.Christmas.SetBusy
 							setBusy2(true, true)
 							t324.Christmas.Status("Area")
-							playerGui = plr.PlayerGui
+							playerGui = plr:FindFirstChild("PlayerGui")
 						else
 							setBusy2 = t324.Christmas.SetBusy
 							setBusy2(true, true)
 							t324.Christmas.Status("Area")
-							playerGui = plr.PlayerGui
+							playerGui = plr:FindFirstChild("PlayerGui")
 						end
 					end
 				else
@@ -5859,17 +5300,17 @@ end)
 						setBusy2 = t324.Christmas.SetBusy
 						setBusy2(true, true)
 						t324.Christmas.Status("Area")
-						playerGui = plr.PlayerGui
+						playerGui = plr:FindFirstChild("PlayerGui")
 					elseif not (n18 >= 4) then
 						setBusy2 = t324.Christmas.SetBusy
 						setBusy2(true, true)
 						t324.Christmas.Status("Area")
-						playerGui = plr.PlayerGui
+						playerGui = plr:FindFirstChild("PlayerGui")
 					elseif not (n18 < 60) then
 						setBusy2 = t324.Christmas.SetBusy
 						setBusy2(true, true)
 						t324.Christmas.Status("Area")
-						playerGui = plr.PlayerGui
+						playerGui = plr:FindFirstChild("PlayerGui")
 					else
 						local presentPad = workspace:FindFirstChild("PresentPad")
 
@@ -5884,16 +5325,16 @@ end)
 							setBusy2 = t324.Christmas.SetBusy
 							setBusy2(true, true)
 							t324.Christmas.Status("Area")
-							playerGui = plr.PlayerGui
+							playerGui = plr:FindFirstChild("PlayerGui")
 						else
 							t324.Christmas.SetBusy(true, true)
 							t324.Christmas.Status("Area")
-							playerGui = plr.PlayerGui
+							playerGui = plr:FindFirstChild("PlayerGui")
 						end
 					end
 				end
 
-				local hudRoot = playerGui:FindFirstChild("HUDRoot")
+				local hudRoot = playerGui and playerGui:FindFirstChild("HUDRoot")
 
 				if hudRoot then
 					local eventChristmasEvent = hudRoot:FindFirstChild("Event_Christmas Event", true)
@@ -5902,14 +5343,14 @@ end)
 						if eventChristmasEvent then
 							t324.Christmas.EventTravel = "Waiting"
 							t324.Christmas.EventTravelAt = tick()
-							pcall(firesignal, eventChristmasEvent.Activated)
+							if type(firesignal) == "function" then pcall(firesignal, eventChristmasEvent.Activated) end
 							return true
 						end
 					elseif n18 >= 60 then
 						if eventChristmasEvent then
 							t324.Christmas.EventTravel = "Waiting"
 							t324.Christmas.EventTravelAt = tick()
-							pcall(firesignal, eventChristmasEvent.Activated)
+							if type(firesignal) == "function" then pcall(firesignal, eventChristmasEvent.Activated) end
 							return true
 						end
 					end
@@ -5936,6 +5377,7 @@ end)
 				local v48, now, v49, v50, v51, v52, isTool
 
 				while true do
+					repeat
 					if state == 1 then
 						local v53 = arg2
 						v48 = arg3
@@ -5967,17 +5409,17 @@ end)
 							isTool = v52:IsA("Tool")
 							if not isTool then
 								state = 4
-								continue
+								break
 							end
 							isTool = v52.Name:find("Holiday Gift", 1, true)
 							if isTool then
 								state = 4
-								continue
+								break
 							end
 							isTool = v52.Name:lower():find("gift", 1, true)
 							if not isTool then
 								state = 4
-								continue
+								break
 							end
 
 							if v52:FindFirstChild("ConsumeEvent", true) then
@@ -6009,7 +5451,7 @@ end)
 
 						if v53 and not (v53 <= now) then
 							state = 3
-							continue
+							break
 						end
 
 						if v52:FindFirstChild("Ignored") then
@@ -6018,6 +5460,7 @@ end)
 							return v52
 						end
 					end
+				until true
 				end
 			end
 
@@ -6058,7 +5501,7 @@ end)
 								end
 							else
 								t324.v190[v51] = os.clock() + 5
-								replicated.Remotes.CommF_:InvokeServer("StoreHolidayGift")
+								safeInvoke(safeRemote("CommF_"), "StoreHolidayGift")
 								n21 = 17
 								v49 = nil
 								if n21 == 16 then
@@ -6098,7 +5541,7 @@ end)
 											return true
 										end
 										t324.v191 = os.clock() + 1
-										consumeEvent:InvokeServer("Use")
+										pcall(consumeEvent.InvokeServer, consumeEvent, "Use")
 										n23 = 17
 									else
 										n23 = 18
@@ -6135,7 +5578,7 @@ end)
 									return true
 								end
 								t324.v191 = os.clock() + 1
-								consumeEvent:InvokeServer("Use")
+								pcall(consumeEvent.InvokeServer, consumeEvent, "Use")
 								n23 = 17
 							else
 								n23 = 18
@@ -6167,6 +5610,7 @@ end)
 				local hourlyAttempts, v55, children, huge, v56, v57, v58, box, proximityPrompt, v59
 
 				while true do
+					repeat
 					if state == 1 then
 						v48 = arg2
 
@@ -6177,25 +5621,26 @@ end)
 						attribute = workspace:GetAttribute("ChristmasPresentsAt")
 
 						local attribute2 = workspace:GetAttribute("ChristmasPresentsDropped")
-						local v60 = require
-						local presentCountdown = t324.Christmas.Script.PresentCountdown
-
-						v51 = v60(presentCountdown.Config)
+						v51 = safeRequire(t324.Christmas.Script, "PresentCountdown", "Config")
+						local fallCfg = safeRequire(replicated, "EffectContainer", "PresentEvent", "Fall")
+						if not (v51 and v51.TAIL and v51.REACH and fallCfg and fallCfg.SECONDS) then
+							return false
+						end
 						local tail = v51.TAIL
-						n19 = require(replicated.EffectContainer.PresentEvent.Fall).SECONDS + 1.65 + 8.1 + 0.9 + tail
+						n19 = fallCfg.SECONDS + 1.65 + 8.1 + 0.9 + tail
 						if typeof(attribute2) ~= "number" then
 							state = 2
-							continue
+							break
 						end
 
 						if not (attribute2 <= serverTimeNow + 1) then
 							state = 2
-							continue
+							break
 						end
 
 						if not (serverTimeNow - attribute2 <= n19) then
 							state = 2
-							continue
+							break
 						end
 						t324.Christmas.HourlyAt = attribute2
 						state = 4
@@ -6204,17 +5649,17 @@ end)
 
 						if kind ~= "number" then
 							state = 3
-							continue
+							break
 						end
 
 						if not (attribute - serverTimeNow <= 120) then
 							state = 3
-							continue
+							break
 						end
 
 						if not (-n19 <= attribute - serverTimeNow) then
 							state = 3
-							continue
+							break
 						end
 						t324.Christmas.HourlyAt = attribute
 						state = 3
@@ -6225,7 +5670,7 @@ end)
 
 						if hourlyAt then
 							state = 5
-							continue
+							break
 						end
 						hourlyAt = attribute
 						state = 5
@@ -6248,7 +5693,7 @@ end)
 							isBasePart = presentPad:IsA("BasePart")
 							if not isBasePart then
 								state = 6
-								continue
+								break
 							end
 							isBasePart = (v48.Position - presentPad.Position).Magnitude <= v51.REACH.Enter
 							state = 6
@@ -6259,12 +5704,12 @@ end)
 					elseif state == 6 then
 						if isBasePart then
 							state = 7
-							continue
+							break
 						end
 
 						if not (hourlyAt + n19 < serverTimeNow) then
 							state = 7
-							continue
+							break
 						end
 						t324.Christmas.HourlyAt = nil
 						if _G.AutoChristmasDeliveries then
@@ -6286,7 +5731,7 @@ end)
 						hourlyAttempts = christmas6.HourlyAttempts
 						if hourlyAttempts then
 							state = 8
-							continue
+							break
 						end
 						hourlyAttempts = setmetatable({}, { __mode = "k" })
 						state = 8
@@ -6299,7 +5744,7 @@ end)
 							children = worldOrigin:GetChildren()
 							if children then
 								state = 9
-								continue
+								break
 							end
 							children = {}
 							state = 9
@@ -6327,7 +5772,7 @@ end)
 						box = v58:FindFirstChild("Box")
 						if box then
 							state = 12
-							continue
+							break
 						end
 						box = v58:FindFirstChild("Root")
 
@@ -6337,9 +5782,9 @@ end)
 							state = 10
 						end
 					elseif state == 12 then
-						if not box:IsA("BasePart") then
+						if not (presentPad and box:IsA("BasePart")) then
 							state = 10
-							continue
+							break
 						end
 
 						if
@@ -6347,7 +5792,7 @@ end)
 							and not (serverTimeNow < t324.Christmas.HourlyAttempts[box])
 						then
 							state = 10
-							continue
+							break
 						end
 
 						local v60 = presentPad.CFrame:PointToObjectSpace(box.Position)
@@ -6355,23 +5800,23 @@ end)
 						local n21 = presentPad.Size.X / 2
 						if not (math.abs(v60.X) <= n21) then
 							state = 10
-							continue
+							break
 						end
 
 						if not (math.abs(v60.Z) <= presentPad.Size.Z / 2) then
 							state = 10
-							continue
+							break
 						end
 
 						if box.CanTouch then
 							if box:FindFirstChildOfClass("TouchTransmitter") then
 								state = 13
-								continue
+								break
 							end
 
 							if not proximityPrompt2 then
 								state = 10
-								continue
+								break
 							end
 
 							if proximityPrompt2.Enabled then
@@ -6382,7 +5827,7 @@ end)
 						else
 							if not proximityPrompt2 then
 								state = 10
-								continue
+								break
 							end
 
 							if proximityPrompt2.Enabled then
@@ -6395,7 +5840,7 @@ end)
 						local magnitude = (v48.Position - box.Position).Magnitude
 						if not (magnitude < huge) then
 							state = 10
-							continue
+							break
 						end
 						huge = magnitude
 						v56 = box
@@ -6413,11 +5858,7 @@ end)
 							local status = t324.Christmas.Status
 							local parent = v56.Parent
 
-							if not hourlyAttempts then
-								error("devirt: corrupt/encrypted register index 24194 (at 170:463)")
-							end
-
-							status("HourlyCollect", parent.Name)
+							status("HourlyCollect", parent and parent.Name or "")
 							proximityPrompt = v56:FindFirstChildOfClass("ProximityPrompt")
 
 							if proximityPrompt then
@@ -6427,25 +5868,25 @@ end)
 									if maxActivationDistance then
 										if not (huge <= maxActivationDistance) then
 											state = 16
-											continue
+											break
 										end
 									elseif not (huge <= 6) then
 										state = 16
-										continue
+										break
 									end
 								elseif not (huge <= 6) then
 									state = 16
-									continue
+									break
 								end
 							elseif not (huge <= 6) then
 								state = 16
-								continue
+								break
 							end
 
 							if t324.Christmas.HourlyAttempts[v56] then
 								if not proximityPrompt then
 									state = 17
-									continue
+									break
 								end
 								state = 18
 							else
@@ -6475,24 +5916,26 @@ end)
 							end
 						elseif not (hourlyAt + n19 < serverTimeNow) then
 							t324.Christmas.SetBusy(true, false)
-							t324.Christmas.Status("HourlyWait", math.max(0, math.ceil(hourlyAt - serverTimeNow)))
+							local waitSec = math.max(0, math.ceil(hourlyAt - serverTimeNow))
+							t324.Christmas.Status("HourlyWait", waitSec)
+							Window.ChristmasTab.PresentStatus:SetText(tostring(waitSec) .. "s")
+							if not presentPad then
+								state = 15
+								break
+							end
 							local position = presentPad.Position
 							local vector_2 = Vector3.new
 							local size = v48.Size
+							local hum = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
+							local hipH = hum and hum.HipHeight or 2
 
 							local n21 = position
-								+ vector_2(0, size.Y / 2 + plr.Character:FindFirstChildOfClass("Humanoid").HipHeight, 0)
+								+ vector_2(0, size.Y / 2 + hipH, 0)
 							local flag7 = (v48.Position - n21).Magnitude > 4
-
-							if huge ~= huge then
-								vector_2[v56] = serverTimeNow + 5
-								_tp(v56.CFrame)
-								return true
-							end
 
 							if not flag7 then
 								state = 15
-								continue
+								break
 							end
 							_tp(CFrame.new(n21))
 							state = 15
@@ -6506,7 +5949,7 @@ end)
 					elseif state == 16 then
 						if not proximityPrompt then
 							state = 17
-							continue
+							break
 						end
 						state = 18
 					elseif state == 17 then
@@ -6517,7 +5960,7 @@ end)
 							if not (huge <= proximityPrompt.MaxActivationDistance) then
 								_tp(v56.CFrame)
 							else
-								fireproximityprompt(proximityPrompt)
+								safeFirePrompt(proximityPrompt)
 							end
 						else
 							_tp(v56.CFrame)
@@ -6525,6 +5968,7 @@ end)
 
 						return true
 					end
+				until true
 				end
 			end
 
@@ -6542,94 +5986,43 @@ end)
 
 				local Candy = GetM("Candy")
 				local flag7 = Candy >= 250
-				local magnitude, roll, fn16, n19, fn17, v49, v50, n20
 
-				if Candy then
-					if flag7 then
-						local v51 = GetNpcCFrame("Blox Fruit Gacha")
+				if flag7 then
+					local v51 = GetNpcCFrame("Blox Fruit Gacha")
 
-						if v51 then
-							if not t324.Christmas.Claim(1.5) then
-								return true
-							end
-
-							t324.Christmas.SetBusy(true, false)
-							magnitude = (v48.Position - v51.Position).Magnitude
-
-							if not (magnitude > 8) then
-								t324.Christmas.Status("RandomCheck")
-								roll = t1113.Gacha.Roll
-
-								fn16 = function()
-									local autoChristmasWinterRandom = _G.AutoChristmasWinterRandom
-
-									return autoChristmasWinterRandom
-								end
-
-								fn17 = function()
-									t324.Christmas.Status("RandomBuy")
-								end
-
-								roll("Winter26Gacha", fn16, fn17)
-								v49 = t324
-
-								if magnitude == Candy then
-									error("devirt: corrupt/encrypted register index 24419 (at 79:77)")
-								end
-
-								v49.Christmas.SetBusy(false, false)
-								return true
-							end
-
-							t324.Christmas.Status("RandomTravel")
-							v50 = _tp
-							n20 = v51 * CFrame.new(0, 0, 5)
-							v50(n20)
+					if v51 then
+						if not t324.Christmas.Claim(1.5) then
 							return true
 						end
-					end
 
-					t1113.Gacha.Retry.Winter26Gacha = serverTimeNow + 3
-					return false
-				else
-					if not t324.Christmas.Claim(1.5) then
+						t324.Christmas.SetBusy(true, false)
+						local magnitude = (v48.Position - v51.Position).Magnitude
+
+						if not (magnitude > 8) then
+							t324.Christmas.Status("RandomCheck")
+							local roll = t1113.Gacha.Roll
+
+							local function fn16()
+								return _G.AutoChristmasWinterRandom
+							end
+
+							local function fn17()
+								t324.Christmas.Status("RandomBuy")
+							end
+
+							roll("Winter26Gacha", fn16, fn17)
+							t324.Christmas.SetBusy(false, false)
+							return true
+						end
+
+						t324.Christmas.Status("RandomTravel")
+						_tp(v51 * CFrame.new(0, 0, 5))
 						return true
 					end
-					t324.Christmas.SetBusy(true, false)
-					magnitude = (v48.Position - flag7.Position).Magnitude
-
-					if not (magnitude > 8) then
-						t324.Christmas.Status("RandomCheck")
-						roll = t1113.Gacha.Roll
-
-						fn16 = function()
-							local autoChristmasWinterRandom = _G.AutoChristmasWinterRandom
-
-							return autoChristmasWinterRandom
-						end
-
-						fn17 = function()
-							t324.Christmas.Status("RandomBuy")
-						end
-
-						roll("Winter26Gacha", fn16, fn17)
-						v49 = t324
-
-						if magnitude == Candy then
-							error("devirt: corrupt/encrypted register index 24419 (at 79:77)")
-						end
-
-						v49.Christmas.SetBusy(false, false)
-						return true
-					end
-
-					t324.Christmas.Status("RandomTravel")
-					v50 = _tp
-					n20 = flag7 * CFrame.new(0, 0, 5)
 				end
 
-				v50(n20)
-				return true
+				t1113.Gacha.Retry.Winter26Gacha = serverTimeNow + 3
+				return false
 			end
 
 			t324.Christmas.EnterKrampus = function(arg2)
@@ -6649,7 +6042,8 @@ end)
 					end
 					t324.Christmas.SetBusy(true, false)
 					t324.Christmas.Status("BossEntry")
-					local v48 = workspace.Map:FindFirstChild(t324.Christmas.Gate.ISLAND)
+					local map = workspace:FindFirstChild("Map")
+					local v48 = map and map:FindFirstChild(t324.Christmas.Gate.ISLAND)
 
 					if v48 then
 						local v49 = t324.Christmas.Gate.frame(v48)
@@ -6661,9 +6055,7 @@ end)
 
 							cooldown = t324.Christmas.Gate.COOLDOWN
 							t324.Christmas.NextGate = tick() + cooldown
-							replicated.Remotes[t324.Christmas.Gate.REMOTE]:FireServer(
-								t324.Christmas.Gate.COMMANDS.Enter
-							)
+							safeFire(safeRemote(t324.Christmas.Gate and t324.Christmas.Gate.REMOTE), t324.Christmas.Gate and t324.Christmas.Gate.COMMANDS and t324.Christmas.Gate.COMMANDS.Enter)
 							local christmas5 = t324.Christmas
 							local v50 = tick
 							christmas5.TransferUntil = v50() + 3
@@ -6683,7 +6075,8 @@ end)
 					end
 					t324.Christmas.SetBusy(true, false)
 					t324.Christmas.Status("BossEntry")
-					local v48 = workspace.Map:FindFirstChild(t324.Christmas.Gate.ISLAND)
+					local map = workspace:FindFirstChild("Map")
+					local v48 = map and map:FindFirstChild(t324.Christmas.Gate.ISLAND)
 
 					if v48 then
 						local v49 = t324.Christmas.Gate.frame(v48)
@@ -6699,18 +6092,14 @@ end)
 
 								local cooldown2 = t324.Christmas.Gate.COOLDOWN
 								t324.Christmas.NextGate = tick() + cooldown2
-								replicated.Remotes[t324.Christmas.Gate.REMOTE]:FireServer(
-									t324.Christmas.Gate.COMMANDS.Enter
-								)
+								safeFire(safeRemote(t324.Christmas.Gate and t324.Christmas.Gate.REMOTE), t324.Christmas.Gate and t324.Christmas.Gate.COMMANDS and t324.Christmas.Gate.COMMANDS.Enter)
 								t324.Christmas.TransferUntil = tick() + 3
 								return true
 							end
 
 							cooldown = t324.Christmas.Gate.COOLDOWN
 							t324.Christmas.NextGate = tick() + cooldown
-							replicated.Remotes[t324.Christmas.Gate.REMOTE]:FireServer(
-								t324.Christmas.Gate.COMMANDS.Enter
-							)
+							safeFire(safeRemote(t324.Christmas.Gate and t324.Christmas.Gate.REMOTE), t324.Christmas.Gate and t324.Christmas.Gate.COMMANDS and t324.Christmas.Gate.COMMANDS.Enter)
 							t324.Christmas.TransferUntil = tick() + 3
 							return true
 						end
@@ -6735,13 +6124,22 @@ end)
 					return false
 				end
 
-				local TreeElfConfig = require(t324.Christmas.Script.TreeElfConfig)
+				local TreeElfConfig = safeRequire(t324.Christmas.Script, "TreeElfConfig")
+				if not TreeElfConfig then
+					return false
+				end
 
-				local v52 = replicated.Remotes[TreeElfConfig.REMOTE]
+				local v52 = safeRemote(TreeElfConfig.REMOTE)
+				if not v52 then
+					return false
+				end
 
 				if tick() >= (t324.Christmas.NextSummon or 0) then
 					t324.Christmas.NextSummon = tick() + 5
-					t324.Christmas.SummonStatus = v52:InvokeServer(TreeElfConfig.COMMANDS.Status)
+					local okS, st = safeInvoke(v52, TreeElfConfig.COMMANDS.Status)
+					if okS then
+						t324.Christmas.SummonStatus = st
+					end
 				end
 
 				local summonStatus = t324.Christmas.SummonStatus
@@ -6765,20 +6163,22 @@ end)
 					return false
 				end
 				for _, v57 in pairs(summonStatus.Items) do
+					repeat
 					local n20 = tonumber(v57.Have) or 0
 					local num = tonumber(v57.Need)
 
 					if num then
 						if not (n20 < num) then
-							continue
+							break
 						end
 						return false
 					end
 
 					if not (n20 < math.huge) then
-						continue
+						break
 					end
 					return false
+				until true
 				end
 
 				if not t324.Christmas.Claim(5) then
@@ -6800,7 +6200,7 @@ end)
 
 				local str3
 
-				if getgenv().Flags.InterfaceLanguage ~= "English" then
+				if (_genv.Flags and _genv.Flags.InterfaceLanguage) ~= "English" then
 					str3 = "Đang triệu hồi Krampus"
 				else
 					str3 = "Summoning Krampus"
@@ -6812,7 +6212,8 @@ end)
 				if pivot then
 					if not (TreeElfConfig.REACH < (v48.Position - pivot.Position).Magnitude) then
 						t324.Christmas.SummonStatus = nil
-						t324.Christmas.Status(str3, v52:InvokeServer(TreeElfConfig.COMMANDS.Summon))
+						local _, res = safeInvoke(v52, TreeElfConfig.COMMANDS.Summon)
+						t324.Christmas.Status(str3, res)
 						return true
 					end
 
@@ -6836,24 +6237,25 @@ end)
 				local insert, model, raycastParams, n38, n39, hit, n40, vector_4, v76, magnitude, n41, n42, input4, action2, house, status3
 
 				while true do
+					repeat
 					if state <= 49 then
 						if state <= 24 then
 							if state == 1 then
 								if not t324.Christmas.Enabled() then
 									state = 98
-									continue
+									break
 								end
 
-								if Dungeons then
+								if _genv.Dungeons or _G.Dungeons then
 									state = 98
-								elseif getgenv().IsScriptLoading then
+								elseif _genv.IsScriptLoading then
 									return
 								else
 									v49 = fn6()
 									character = plr.Character
 									if not character then
 										state = 2
-										continue
+										break
 									end
 									character = plr.Character:FindFirstChildOfClass("Humanoid")
 									state = 2
@@ -6887,33 +6289,33 @@ end)
 										busy = nil
 										if not v49.Anchored then
 											state = 3
-											continue
+											break
 										end
 										busy = t324.Christmas.Busy
 
 										if busy then
 											n21 = 30
 											state = 3
-											continue
+											break
 										elseif v52 then
 											n21 = 30
 											busy = v52
 											state = 3
-											continue
+											break
 										elseif v50 then
 											n21 = 30
 											busy = v50
 											state = 3
-											continue
+											break
 										else
 											busy = t324.Christmas.RoomActive
 											if not busy then
 												state = 3
-												continue
+												break
 											end
 											n21 = 30
 											state = 3
-											continue
+											break
 										end
 									else
 										t324.Christmas.SetBusy(false, false)
@@ -6922,7 +6324,7 @@ end)
 										status = nil
 										str3 = nil
 										state = 97
-										continue
+										break
 									end
 								end
 
@@ -6936,7 +6338,7 @@ end)
 								flag7 = nil
 								if n21 ~= 0 then
 									state = 7
-									continue
+									break
 								end
 								local now = tick()
 								local transferUntil = t324.Christmas.TransferUntil
@@ -6950,12 +6352,12 @@ end)
 								flag7 = nil
 								if busy then
 									state = 7
-									continue
+									break
 								end
 
 								if v50 then
 									state = 4
-									continue
+									break
 								end
 
 								if t324.Christmas.RoomActive then
@@ -6968,7 +6370,7 @@ end)
 								local flag17 = not v77
 								if v77 then
 									state = 5
-									continue
+									break
 								end
 								n21 = 30
 								busy = flag17
@@ -6979,7 +6381,7 @@ end)
 								flag7 = nil
 								if n21 ~= 0 then
 									state = 7
-									continue
+									break
 								end
 								flag7 = plr:GetAttribute("ChristmasTreeFilm") == true
 								n21 = 31
@@ -6987,7 +6389,7 @@ end)
 							elseif state == 7 then
 								if n21 ~= 0 then
 									state = 8
-									continue
+									break
 								end
 
 								if busy then
@@ -7012,12 +6414,12 @@ end)
 							elseif state == 9 then
 								if v50 then
 									state = 10
-									continue
+									break
 								end
 
 								if v52 then
 									state = 10
-									continue
+									break
 								end
 
 								if t324.Christmas.RoomActive then
@@ -7031,7 +6433,7 @@ end)
 							elseif state == 11 then
 								if t324.Christmas.RoomActive then
 									state = 12
-									continue
+									break
 								end
 
 								if v50 then
@@ -7047,7 +6449,7 @@ end)
 								action = t324.Christmas.Action
 								if not input then
 									state = 13
-									continue
+									break
 								end
 								input = t324.Christmas.Input.Kind
 								state = 13
@@ -7072,7 +6474,7 @@ end)
 									"Seat=",
 									character.SeatPart,
 									"Camera=",
-									workspace.CurrentCamera.CameraType,
+									workspace.CurrentCamera and workspace.CurrentCamera.CameraType,
 									"Finish=",
 									t324.Christmas.Finish,
 									"Ring=",
@@ -7096,7 +6498,7 @@ end)
 										if richManNative then
 											if now >= richManNative then
 												state = 15
-												continue
+												break
 											end
 											state = 26
 										else
@@ -7113,20 +6515,22 @@ end)
 									local flag17 = type(getupvalues) == "function"
 
 									if flag17 then
-										local v79 = table.pack(
-											getupvalues(require(t324.Christmas.Script.HouseFx.RichMan).Errand)
-										)
-										table.unpack(v79, 1, v79.n)
-
-										for _, v80 in pairs(table.unpack(v79, 1, v79.n)) do
-											if type(v80) ~= "table" then
-												continue
+										local rmMod = safeRequire(t324.Christmas.Script, "HouseFx", "RichMan")
+										if rmMod and type(rmMod.Errand) == "function" then
+											local okU, ups = pcall(getupvalues, rmMod.Errand)
+											if okU and type(ups) == "table" then
+												for _, v80 in pairs(ups) do
+													repeat
+													if type(v80) ~= "table" then
+														break
+													end
+													if type(v80.current) ~= "function" then
+														break
+													end
+													return v80.current()
+												until true
+												end
 											end
-
-											if type(v80.current) ~= "function" then
-												continue
-											end
-											return v80.current()
 										end
 
 										return
@@ -7140,7 +6544,7 @@ end)
 
 								if not flag8 then
 									state = 16
-									continue
+									break
 								end
 								flag8 = v54.Mode
 								state = 16
@@ -7148,7 +6552,7 @@ end)
 								flag9 = type(v54) == "table"
 								if not flag9 then
 									state = 17
-									continue
+									break
 								end
 								flag9 = v54.Alive
 								state = 17
@@ -7156,12 +6560,12 @@ end)
 								flag10 = type(v54) == "table"
 								if not flag10 then
 									state = 18
-									continue
+									break
 								end
 								flag10 = v54.Job
 								if not flag10 then
 									state = 18
-									continue
+									break
 								end
 								flag10 = v54.Job.Done
 								state = 18
@@ -7170,12 +6574,12 @@ end)
 								flag12 = type(v54) == "table"
 								if not flag12 then
 									state = 19
-									continue
+									break
 								end
 								flag12 = v54.Job
 								if not flag12 then
 									state = 19
-									continue
+									break
 								end
 								flag12 = v54.Job.Late
 								state = 19
@@ -7186,11 +6590,11 @@ end)
 									input2 = t324.Christmas.Input.Kind
 									if v53 then
 										state = 20
-										continue
+										break
 									end
 								elseif v53 then
 									state = 20
-									continue
+									break
 								end
 
 								flag11 = v54
@@ -7217,44 +6621,44 @@ end)
 								)
 								if not v53 then
 									state = 25
-									continue
+									break
 								end
 
 								if type(v54) ~= "table" then
 									state = 24
-									continue
+									break
 								end
 								local input5 = t324.Christmas.Input
 
 								if not input5 then
 									state = 21
-									continue
+									break
 								end
 
 								if t324.Christmas.Input.Kind ~= "RichManAwait" then
 									state = 21
-									continue
+									break
 								end
 								local confirmed = t324.Christmas.Input.Confirmed
 
 								if not confirmed then
 									state = 21
-									continue
+									break
 								end
 
 								if v54.Mode ~= "Errand" then
 									state = 21
-									continue
+									break
 								end
 
 								if not v54.Job then
 									state = 21
-									continue
+									break
 								end
 
 								if v54.Job.Done then
 									state = 21
-									continue
+									break
 								end
 								t324.Christmas.Trace("RichMan/Confirmed", "Mode=", v54.Mode, "JobDone=", v54.Job.Done)
 								t324.Christmas.Input = nil
@@ -7262,52 +6666,52 @@ end)
 							elseif state == 21 then
 								if t324.Christmas.Input then
 									state = 22
-									continue
+									break
 								end
 
 								if t324.Christmas.Finish then
 									state = 22
-									continue
+									break
 								end
 
 								if t324.Christmas.Action == "Release" then
 									state = 22
-									continue
+									break
 								end
 
 								if v54.Mode ~= "Guard" then
 									state = 22
-									continue
+									break
 								end
 
 								if v54.Job then
 									state = 22
-									continue
+									break
 								end
 								local errands = v54.Errands
 								if not errands then
 									state = 22
-									continue
+									break
 								end
 
 								if not (errands > 0) then
 									state = 22
-									continue
+									break
 								end
 
 								if v54.Talking then
 									state = 22
-									continue
+									break
 								end
 
 								if not v54.Props then
 									state = 22
-									continue
+									break
 								end
 
 								if not v54.Props.Ming then
 									state = 22
-									continue
+									break
 								end
 								t324.Christmas.Input = { Kind = "RichMan", Props = v54.Props }
 								state = 22
@@ -7316,10 +6720,13 @@ end)
 
 								local function fn16()
 									local position = v49.Position
-									local v79 = require(t324.Christmas.Script.HouseFx.RichMan.Stage).here(v54, position)
+									local stageMod = safeRequire(t324.Christmas.Script, "HouseFx", "RichMan", "Stage")
+									local guardMod = safeRequire(t324.Christmas.Script, "HouseFx", "RichMan", "Guard")
+									if not (stageMod and guardMod) then return end
+									local v79 = stageMod.here(v54, position)
 									local trace4 = t324.Christmas.Trace
 
-									local v81 = require(t324.Christmas.Script.HouseFx.RichMan.Guard).goal(v79)
+									local v81 = guardMod.goal(v79)
 									local calm = v54.Calm
 									local errands = v54.Errands
 									local returned = v54.Returned
@@ -7575,7 +6982,7 @@ end)
 								local v79, v80 = v77(fn16)
 								if v79 then
 									state = 23
-									continue
+									break
 								end
 								t324.Christmas.Trace("RichMan/InspectError", "Error=", v80)
 								state = 23
@@ -7591,26 +6998,26 @@ end)
 						elseif state == 27 then
 							if not t324.Christmas.Input then
 								state = 29
-								continue
+								break
 							end
 							local v77 = t324
 
 							flag13 = v77.Christmas.Input.Kind == "Chains"
 							if flag13 then
 								state = 28
-								continue
+								break
 							end
 							flag13 = t324.Christmas.Input.Kind == "SnowballFight"
 							state = 28
 						elseif state == 28 then
 							if not flag13 then
 								state = 29
-								continue
+								break
 							end
 
 							if not t324.Christmas.PlayInput() then
 								state = 29
-								continue
+								break
 							end
 							n22 = 323
 							state = 29
@@ -7619,19 +7026,19 @@ end)
 							str3 = nil
 							if n22 ~= 0 then
 								state = 96
-								continue
+								break
 							end
 
 							if busy then
 								t324.Christmas.SetBusy(true, true)
 								if not Window.SkipHiddenDialogue then
 									state = 95
-									continue
+									break
 								end
 
 								if not Window.SkipHiddenDialogue(nil, true) then
 									state = 95
-									continue
+									break
 								end
 
 								t324.Christmas.Status("Dialogue")
@@ -7643,33 +7050,34 @@ end)
 							else
 								if v50 then
 									state = 60
-									continue
+									break
 								end
 
 								if t324.Christmas.RoomActive then
 									state = 60
-									continue
+									break
 								end
 
 								if v52 then
 									t324.Christmas.SetBusy(true, false)
-									v57 = Enemies:FindFirstChild(t324.Christmas.Arena.BOSS)
+									local enemies = getEnemies()
+									v57 = enemies and enemies:FindFirstChild(t324.Christmas.Arena.BOSS)
 									v58 = t324.Christmas.WantsBoss()
 									if not v58 then
 										state = 55
-										continue
+										break
 									end
 									v58 = t324.Christmas.BossShelter(v51, v49)
 									state = 55
 								else
 									if not t324.Christmas.BossResume() then
 										state = 30
-										continue
+										break
 									end
 
 									if not t324.Christmas.EnterKrampus(v49) then
 										state = 30
-										continue
+										break
 									end
 									n22 = 323
 									state = 59
@@ -7689,12 +7097,12 @@ end)
 								flag14 = false
 								if not _G.AutoChristmasDeliveries then
 									state = 48
-									continue
+									break
 								end
 
 								if not t324.Christmas.EventTravel then
 									state = 32
-									continue
+									break
 								end
 
 								if not t324.Christmas.Claim(4) then
@@ -7704,7 +7112,7 @@ end)
 								enterEvent = t324.Christmas.EnterEvent
 								if not flag15 then
 									state = 31
-									continue
+									break
 								end
 								flag15 = (v49.Position - flag15.Position).Magnitude <= 1000
 								state = 31
@@ -7712,7 +7120,7 @@ end)
 						elseif state == 31 then
 							if not enterEvent(flag15) then
 								state = 32
-								continue
+								break
 							end
 							n22 = 323
 							state = 32
@@ -7720,13 +7128,13 @@ end)
 							flag14 = false
 							if n22 ~= 0 then
 								state = 48
-								continue
+								break
 							end
 							local now = tick()
 							local nextSanta = t324.Christmas.NextSanta
 							if not nextSanta then
 								state = 33
-								continue
+								break
 							end
 
 							if not (nextSanta <= now) then
@@ -7736,12 +7144,15 @@ end)
 							end
 						elseif state == 33 then
 							t324.Christmas.NextSanta = tick() + 10
-							local v77 = replicated.Remotes:FindFirstChild(t324.Christmas.SantaConfig.REMOTE)
+							local v77 = safeRemote(t324.Christmas.SantaConfig and t324.Christmas.SantaConfig.REMOTE)
 							if not v77 then
 								state = 34
-								continue
+								break
 							end
-							t324.Christmas.Santa = v77:InvokeServer(t324.Christmas.SantaConfig.COMMANDS.Status)
+							local okS, st = safeInvoke(v77, t324.Christmas.SantaConfig.COMMANDS.Status)
+							if okS then
+								t324.Christmas.Santa = st
+							end
 
 							state = 34
 						elseif state == 34 then
@@ -7752,7 +7163,7 @@ end)
 								santa = t324.Christmas.Santa
 								if santa then
 									state = 35
-									continue
+									break
 								end
 								santa = nil
 								state = 35
@@ -7764,13 +7175,13 @@ end)
 								flag14 = num > workspace:GetServerTimeNow()
 								if flag14 then
 									state = 36
-									continue
+									break
 								end
 							else
 								flag14 = 0 > workspace:GetServerTimeNow()
 								if flag14 then
 									state = 36
-									continue
+									break
 								end
 							end
 
@@ -7785,17 +7196,17 @@ end)
 							n22 = 0
 							if not flag14 then
 								state = 41
-								continue
+								break
 							end
 
 							if not _G.AutoChristmasRestock then
 								state = 41
-								continue
+								break
 							end
 
 							if not santa then
 								state = 41
-								continue
+								break
 							end
 
 							local num = tonumber(santa.Owned)
@@ -7803,16 +7214,16 @@ end)
 							if num then
 								if not (t324.Christmas.SantaConfig.RESTOCK.Amount <= num) then
 									state = 40
-									continue
+									break
 								end
 							elseif not (t324.Christmas.SantaConfig.RESTOCK.Amount <= 0) then
 								state = 40
-								continue
+								break
 							end
 
 							if not santa.Round then
 								state = 40
-								continue
+								break
 							end
 
 							if not t324.Christmas.Claim(4) then
@@ -7839,7 +7250,7 @@ end)
 									if nextRestock then
 										if nextRestock <= now then
 											state = 37
-											continue
+											break
 										end
 										n22 = 323
 										state = 38
@@ -7862,9 +7273,8 @@ end)
 							end
 						elseif state == 37 then
 							t324.Christmas.NextRestock = tick() + 10
-							local response = replicated.Remotes[t324.Christmas.SantaConfig.REMOTE]:InvokeServer(
-								t324.Christmas.SantaConfig.COMMANDS.Restock
-							)
+							local santaRem = safeRemote(t324.Christmas.SantaConfig and t324.Christmas.SantaConfig.REMOTE)
+							local _, response = safeInvoke(santaRem, t324.Christmas.SantaConfig.COMMANDS.Restock)
 							t324.Christmas.Status("Restock", response)
 							t324.Christmas.NextSanta = 0
 
@@ -7882,12 +7292,12 @@ end)
 							else
 								if flag14 then
 									state = 48
-									continue
+									break
 								end
 
 								if not santa then
 									state = 42
-									continue
+									break
 								end
 
 								if santa.Round then
@@ -7901,12 +7311,12 @@ end)
 
 							if not mouth then
 								state = 43
-								continue
+								break
 							end
 
 							if not mouth.Parent then
 								state = 43
-								continue
+								break
 							end
 
 							if mouth:GetAttribute(t324.Christmas.Travel.OPEN_ATTRIBUTE) ~= true then
@@ -7958,13 +7368,13 @@ end)
 							elseif not ((v49.Position - n45.Position).Magnitude > 1) then
 								if not t324.Christmas.ChimneyWait then
 									state = 45
-									continue
+									break
 								end
 								local chimneyWait = t324.Christmas.ChimneyWait
 
 								if not (tick() - chimneyWait >= 4) then
 									state = 45
-									continue
+									break
 								end
 								t324.Christmas.ChimneyReady = nil
 								t324.Christmas.ChimneyWait = nil
@@ -7994,7 +7404,7 @@ end)
 						elseif state == 47 then
 							if n22 ~= 0 then
 								state = 54
-								continue
+								break
 							end
 							state = 49
 						elseif state == 48 then
@@ -8006,17 +7416,17 @@ end)
 						elseif state == 49 then
 							if t324.Christmas.EnterKrampus(v49) then
 								state = 53
-								continue
+								break
 							end
 
 							if t324.Christmas.SummonKrampus(v49) then
 								state = 53
-								continue
+								break
 							end
 
 							if not _G.AutoChristmasGiftHunt then
 								state = 50
-								continue
+								break
 							end
 
 							if t324.Christmas.FarmGift(v49) then
@@ -8048,12 +7458,12 @@ end)
 							status2 = t324.Christmas.Status
 							if not flag14 then
 								state = 51
-								continue
+								break
 							end
 
 							if type(t324.Christmas.Santa) ~= "table" then
 								state = 51
-								continue
+								break
 							end
 							local n43, v77
 
@@ -8115,22 +7525,22 @@ end)
 							else
 								if not t324.Christmas.WantsBoss() then
 									state = 56
-									continue
+									break
 								end
 
 								if not v57 then
 									state = 56
-									continue
+									break
 								end
 
 								if not index.Alive(v57) then
 									state = 56
-									continue
+									break
 								end
 
 								if not v57:FindFirstChild("HumanoidRootPart") then
 									state = 56
-									continue
+									break
 								end
 								local v84 = t324
 
@@ -8153,14 +7563,14 @@ end)
 								state = 58
 							end
 						elseif state == 56 then
-							if v51:GetAttribute(t324.Christmas.Arena.ATTRIBUTES.Portal) == true then
+							if v51 and v51:GetAttribute(t324.Christmas.Arena.ATTRIBUTES.Portal) == true then
 								state = 57
-								continue
+								break
 							end
 
-							if v51:GetAttribute(t324.Christmas.Arena.ATTRIBUTES.State) == "Cleared" then
+							if v51 and v51:GetAttribute(t324.Christmas.Arena.ATTRIBUTES.State) == "Cleared" then
 								state = 57
-								continue
+								break
 							end
 
 							t324.Christmas.Status("BossWait")
@@ -8182,7 +7592,7 @@ end)
 							setBusy2 = t324.Christmas.SetBusy
 							if not input3 then
 								state = 61
-								continue
+								break
 							end
 							local v77 = t324
 
@@ -8193,12 +7603,12 @@ end)
 							setBusy2(true, input3)
 							if not Window.SkipHiddenDialogue then
 								state = 62
-								continue
+								break
 							end
 
 							if not Window.SkipHiddenDialogue(nil, true) then
 								state = 62
-								continue
+								break
 							end
 							t324.Christmas.Status("Dialogue")
 							n22 = 323
@@ -8208,12 +7618,12 @@ end)
 						elseif state == 62 then
 							if not v50 then
 								state = 63
-								continue
+								break
 							end
 							local v77 = t324.Christmas.Enemy(v50:GetPivot().Position, 110, false)
 							if not v77 then
 								state = 63
-								continue
+								break
 							end
 							t324.Christmas.Status("Fight", v77.Name)
 							index.Kill(v77, true, v77.HumanoidRootPart.CFrame, 10)
@@ -8236,12 +7646,12 @@ end)
 								n35 = t324.Christmas.Finish * CFrame.new(0, character.HipHeight + v49.Size.Y / 2, -8.5)
 								if not t324.Christmas.NextClimb then
 									state = 93
-									continue
+									break
 								end
 
 								if not (t324.Christmas.NextClimb <= tick()) then
 									state = 93
-									continue
+									break
 								end
 								t324.Christmas.SetBusy(true, false)
 								local n44 = n35 * CFrame.new(0, 0, -4.5)
@@ -8270,7 +7680,7 @@ end)
 								flag16 = typeof(v66.Spot) == "CFrame"
 								if not flag16 then
 									state = 65
-									continue
+									break
 								end
 								flag16 = v66.Spot.Position
 								state = 65
@@ -8283,13 +7693,13 @@ end)
 							if flag16 then
 								if not parts then
 									state = 66
-									continue
+									break
 								end
 							else
 								flag16 = nil
 								if not parts then
 									state = 66
-									continue
+									break
 								end
 							end
 
@@ -8318,28 +7728,28 @@ end)
 						elseif state == 69 then
 							if typeof(v70) ~= "Instance" then
 								state = 68
-								continue
+								break
 							end
 
 							if not v70:IsA("BasePart") then
 								state = 68
-								continue
+								break
 							end
 
 							if not v70.Parent then
 								state = 68
-								continue
+								break
 							end
 							n37 = vector_2 + v70.Position
 							local vector_5 = Vector3.new
 							if not v66.Stands then
 								state = 70
-								continue
+								break
 							end
 							local v77 = v66.Stands[v69]
 							if not v77 then
 								state = 70
-								continue
+								break
 							end
 							vector_3 = vector_5(0, v77, 0)
 							state = 71
@@ -8348,7 +7758,7 @@ end)
 							state = 71
 						elseif state == 71 then
 							vector_2 = n37 - vector_3
-							n36 += 1
+							n36 = n36 + 1
 							local v77 = table.pack(v68())
 
 							if v77[1] then
@@ -8362,7 +7772,7 @@ end)
 							if not (n36 > 0) then
 								if not flag16 then
 									state = 64
-									continue
+									break
 								end
 							else
 								flag16 = vector_2 / n36
@@ -8372,7 +7782,7 @@ end)
 							local christmasTalkRings = workspace:FindFirstChild("ChristmasTalkRings")
 							if not christmasTalkRings then
 								state = 73
-								continue
+								break
 							end
 							table.insert(filterDescendantsInstances, christmasTalkRings)
 							state = 73
@@ -8393,7 +7803,7 @@ end)
 					elseif state == 75 then
 						if not v72.Character then
 							state = 74
-							continue
+							break
 						end
 						table.insert(filterDescendantsInstances, v72.Character)
 						local v77 = table.pack(v71())
@@ -8409,7 +7819,7 @@ end)
 						parts2 = v66.Parts
 						if parts2 then
 							state = 77
-							continue
+							break
 						end
 						parts2 = {}
 						state = 77
@@ -8429,13 +7839,13 @@ end)
 					elseif state == 79 then
 						if typeof(v75) ~= "Instance" then
 							state = 78
-							continue
+							break
 						end
 						insert = table.insert
 						model = v75:FindFirstAncestorOfClass("Model")
 						if model then
 							state = 80
-							continue
+							break
 						end
 						model = v75
 						state = 80
@@ -8458,10 +7868,10 @@ end)
 						n39 = 0
 						state = 82
 					elseif state == 82 then
-						n39 += 1
+						n39 = n39 + 1
 						if not (n39 <= 6) then
 							state = 85
-							continue
+							break
 						end
 						raycastParams.FilterDescendantsInstances = filterDescendantsInstances
 						hit = workspace:Raycast(flag16 + Vector3.new(0, 4, 0), Vector3.new(0, -40, 0), raycastParams)
@@ -8470,7 +7880,7 @@ end)
 							local model2 = hit.Instance:FindFirstAncestorOfClass("Model")
 							if not model2 then
 								state = 83
-								continue
+								break
 							end
 
 							if model2:FindFirstChildOfClass("Humanoid") then
@@ -8479,7 +7889,7 @@ end)
 							else
 								if not model2:FindFirstChildOfClass("AnimationController") then
 									state = 83
-									continue
+									break
 								end
 								table.insert(filterDescendantsInstances, model2)
 								state = 82
@@ -8499,7 +7909,7 @@ end)
 						flag16 = vector_4
 						if n40 == 279 then
 							state = 85
-							continue
+							break
 						end
 						flag16 = v76
 						state = 85
@@ -8565,30 +7975,30 @@ end)
 						)
 						if (v49.Position - n41).Magnitude > 0.5 then
 							state = 86
-							continue
+							break
 						end
 						local num2 = tonumber(v66.Radius)
 
 						if num2 then
 							if num2 <= magnitude then
 								state = 86
-								continue
+								break
 							end
 						elseif magnitude >= 1 then
 							state = 86
-							continue
+							break
 						end
 
 						local now = tick()
 						local nextRing2 = t324.Christmas.NextRing
 						if not nextRing2 then
 							state = 87
-							continue
+							break
 						end
 
 						if nextRing2 <= now then
 							state = 87
-							continue
+							break
 						end
 
 						n22 = 323
@@ -8602,13 +8012,13 @@ end)
 						t324.Christmas.NextRing = tick() + 1
 						if t324.Christmas.House ~= "RichMan" then
 							state = 89
-							continue
+							break
 						end
 						input4 = t324.Christmas.Input
 						action2 = t324.Christmas.Action
 						if not input4 then
 							state = 88
-							continue
+							break
 						end
 						input4 = t324.Christmas.Input.Kind
 						state = 88
@@ -8636,21 +8046,21 @@ end)
 						)
 						state = 89
 					elseif state == 89 then
-						t324.Christmas.Remote:FireServer(t324.Christmas.Travel.COMMANDS.Ring, v65)
+						safeFire(t324.Christmas.Remote, t324.Christmas.Travel.COMMANDS.Ring, v65)
 
 						n22 = 323
 						state = 90
 					elseif state == 90 then
 						if n22 ~= 0 then
 							state = 92
-							continue
+							break
 						end
 						house = t324.Christmas.House
 						status3 = t324.Christmas.Status
 
 						if house then
 							state = 91
-							continue
+							break
 						end
 
 						if v50 then
@@ -8673,7 +8083,7 @@ end)
 						str3 = nil
 						if n22 ~= 0 then
 							state = 94
-							continue
+							break
 						end
 
 						if not ((v49.Position - n35.Position).Magnitude > 2) then
@@ -8686,12 +8096,7 @@ end)
 								state = 94
 							else
 								t324.Christmas.NextClimb = tick() + 4
-								local remote = t324.Christmas.Remote
-								local fireServer = remote.FireServer
-								local climb = t324.Christmas.Travel.COMMANDS.Climb
-								local v77 = table.pack(workspace:GetServerTimeNow())
-								table.unpack(v77, 1, v77.n)
-								fireServer(remote, climb, table.unpack(v77, 1, v77.n))
+								safeFire(t324.Christmas.Remote, t324.Christmas.Travel.COMMANDS.Climb, workspace:GetServerTimeNow())
 								n22 = 323
 								status = nil
 								str3 = nil
@@ -8723,7 +8128,9 @@ end)
 						if n22 ~= 0 then
 							return
 						else
-							status(str3)
+							if type(status) == "function" then
+								status(str3)
+							end
 							return
 						end
 					elseif state == 98 then
@@ -8739,6 +8146,7 @@ end)
 						status(str3)
 						return
 					end
+				until true
 				end
 			end
 

@@ -1,25 +1,57 @@
 local _hubLogoAsset = "rbxassetid://96220014754961"
+local _PNG_MAGIC = "\137PNG\r\n\026\n"
+local function _isValidPng(bytes)
+	return type(bytes) == "string" and #bytes >= 8 and bytes:sub(1, 8) == _PNG_MAGIC
+end
+
 pcall(function()
-    local url = getgenv and getgenv().HubAvatarUrl
-    local fname = (getgenv and getgenv().HubAvatarCacheFile) or "hub_v2_avatar.png"
-    if type(url) == "string" and url ~= "" and type(getcustomasset) == "function" and type(writefile) == "function" then
-        if not (type(isfile) == "function" and isfile(fname)) then
-            local okD, data = pcall(function() return game:HttpGet(url) end)
-            if okD and type(data) == "string" and #data > 100 then pcall(writefile, fname, data) end
-        end
-        if type(isfile) == "function" and isfile(fname) then
-            local okA, asset = pcall(getcustomasset, fname)
-            if okA and type(asset) == "string" and asset ~= "" then _hubLogoAsset = asset end
-        end
-    end
+	local url = type(getgenv) == "function" and getgenv().HubAvatarUrl or nil
+	local fname = (type(getgenv) == "function" and getgenv().HubAvatarCacheFile) or "hub_v2_avatar.png"
+	if type(url) == "string" and url ~= "" and type(getcustomasset) == "function" and type(writefile) == "function" then
+		local cacheValid = false
+		if type(isfile) == "function" and isfile(fname) then
+			if type(readfile) == "function" then
+				local okR, existingBytes = pcall(readfile, fname)
+				if okR and _isValidPng(existingBytes) then
+					cacheValid = true
+				elseif type(delfile) == "function" then
+					pcall(delfile, fname)
+				end
+			else
+				cacheValid = true
+			end
+		end
+		if not cacheValid then
+			local okD, data = pcall(function() return game:HttpGet(url) end)
+			if okD and type(data) == "string" and #data > 100 and _isValidPng(data) then
+				local okW = pcall(writefile, fname, data)
+				if okW then
+					cacheValid = true
+				end
+			end
+		end
+		if cacheValid and type(isfile) == "function" and isfile(fname) then
+			local okA, asset = pcall(getcustomasset, fname)
+			if okA and type(asset) == "string" and asset ~= "" then _hubLogoAsset = asset end
+		end
+	end
 end)
 -- if you find this thing, its nothing, someone else has already published this UI LIB a long time ago
-if getgenv().CustomHubUI then
-	if game.CoreGui:FindFirstChild("Custom Hub GUI") then
-		for i, v in ipairs(game.CoreGui:GetChildren()) do
-			if string.find(v.Name, "Custom Hub") then
-				v:Destroy()
-			end
+local function _getGuiParent()
+	local okCG, cg = pcall(function() return game:GetService("CoreGui") end)
+	if okCG and cg then return cg end
+	if type(gethui) == "function" then
+		local okH, hui = pcall(gethui)
+		if okH and hui then return hui end
+	end
+	local lp = game:GetService("Players").LocalPlayer
+	return lp and lp:WaitForChild("PlayerGui") or nil
+end
+local _uiRootParent = _getGuiParent()
+if getgenv().CustomHubUI and _uiRootParent then
+	for _, v in ipairs(_uiRootParent:GetChildren()) do
+		if string.find(v.Name, "Custom Hub", 1, true) then
+			pcall(function() v:Destroy() end)
 		end
 	end
 end
@@ -74,41 +106,68 @@ local Library_Function = {}
 local TweenService = game:GetService('TweenService')
 local uis = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
+local _uiConnections = {}
+local function _trackConn(conn)
+	if conn then
+		table.insert(_uiConnections, conn)
+	end
+	return conn
+end
+local function _escapeRichText(str)
+	local s = tostring(str or "")
+	if s:find("<[a-zA-Z/]") then
+		return s
+	end
+	s = s:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")
+	return s
+end
 
 local function makeDraggable(topBarObject, object)
-	local dragging = nil
-	local dragInput = nil
+	local dragging = false
+	local activeInput = nil
 	local dragStart = nil
 	local startPosition = nil
-	topBarObject.InputBegan:Connect(function(input)
+	local changedConn = nil
+	_trackConn(topBarObject.InputBegan:Connect(function(input)
+		if activeInput then return end
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			activeInput = input
 			dragging = true
 			dragStart = input.Position
 			startPosition = object.Position
-			input.Changed:Connect(function()
-				if input.UserInputState == Enum.UserInputState.End then
+			if changedConn then
+				changedConn:Disconnect()
+				changedConn = nil
+			end
+			changedConn = input.Changed:Connect(function()
+				if input.UserInputState == Enum.UserInputState.End or input.UserInputState == Enum.UserInputState.Cancel then
 					dragging = false
+					activeInput = nil
+					if changedConn then
+						changedConn:Disconnect()
+						changedConn = nil
+					end
 				end
 			end)
 		end
-	end)
-	topBarObject.InputChanged:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
-			dragInput = input
-		end
-	end)
-	uis.InputChanged:Connect(function(input)
-		if input == dragInput and dragging then
+	end))
+	_trackConn(uis.InputChanged:Connect(function(input)
+		if not dragging or not activeInput then return end
+		if input == activeInput or (activeInput.UserInputType == Enum.UserInputType.MouseButton1 and input.UserInputType == Enum.UserInputType.MouseMovement) then
 			local delta = input.Position - dragStart
-			if not djtmemay and cac then
-				TweenService:Create(object, TweenInfo.new(DisableAnimation and 0 or 0.35, Enum.EasingStyle.Linear, Enum.EasingDirection.Out), {
-					Position = UDim2.new(startPosition.X.Scale, startPosition.X.Offset + delta.X, startPosition.Y.Scale, startPosition.Y.Offset + delta.Y)
-				}):Play()
-			elseif not djtmemay and not cac then
-				object.Position = UDim2.new(startPosition.X.Scale, startPosition.X.Offset + delta.X, startPosition.Y.Scale, startPosition.Y.Offset + delta.Y)
+			object.Position = UDim2.new(startPosition.X.Scale, startPosition.X.Offset + delta.X, startPosition.Y.Scale, startPosition.Y.Offset + delta.Y)
+		end
+	end))
+	_trackConn(uis.InputEnded:Connect(function(input)
+		if input == activeInput then
+			dragging = false
+			activeInput = nil
+			if changedConn then
+				changedConn:Disconnect()
+				changedConn = nil
 			end
 		end
-	end)
+	end))
 end
 
 Library_Function.Gui = Instance.new('ScreenGui')
@@ -167,8 +226,11 @@ Library.ToggleUI = function()
 	TweenService:Create(btnHideFrame, TweenInfo.new(DisableAnimation and 0 or .25), {
 		BackgroundTransparency = getgenv().UIToggled and 0 or .25
 	}):Play()
-	if game.CoreGui:FindFirstChild("Custom Hub GUI") then
-		for a, b in ipairs(game.CoreGui:GetChildren()) do
+	if Library_Function.Gui and Library_Function.Gui.Parent then
+		Library_Function.Gui.Enabled = getgenv().UIToggled
+	end
+	if _uiRootParent then
+		for _, b in ipairs(_uiRootParent:GetChildren()) do
 			if b.Name == "Custom Hub GUI" then
 				b.Enabled = getgenv().UIToggled
 			end
@@ -177,13 +239,20 @@ Library.ToggleUI = function()
 end
 
 Library.DestroyUI = function()
-	if game.CoreGui:FindFirstChild("Custom Hub GUI") then
-		for i, v in ipairs(game.CoreGui:GetChildren()) do
-			if string.find(v.Name, "Custom Hub") then
-				v:Destroy()
+	for _, conn in ipairs(_uiConnections) do
+		pcall(function() conn:Disconnect() end)
+	end
+	for i = #_uiConnections, 1, -1 do
+		_uiConnections[i] = nil
+	end
+	if _uiRootParent then
+		for _, v in ipairs(_uiRootParent:GetChildren()) do
+			if string.find(v.Name, "Custom Hub", 1, true) then
+				pcall(function() v:Destroy() end)
 			end
 		end
 	end
+	getgenv().CustomHubUI = false
 end
 
 do
@@ -211,19 +280,19 @@ do
 		startPos, didDrag = button.Position, false
 	end)
 
-	UIS.InputChanged:Connect(function(input)
+	_trackConn(UIS.InputChanged:Connect(function(input)
 		if not activeInput then return end
 		if input == activeInput or (activeInput.UserInputType == Enum.UserInputType.MouseButton1 and input.UserInputType == Enum.UserInputType.MouseMovement) then
 			update(input.Position)
 		end
-	end)
+	end))
 
-	UIS.InputEnded:Connect(function(input)
+	_trackConn(UIS.InputEnded:Connect(function(input)
 		if input ~= activeInput then return end
 		if input.UserInputType == Enum.UserInputType.Touch then update(input.Position) end
 		if input.UserInputState == Enum.UserInputState.Cancel then didDrag = true end
 		activeInput = nil
-	end)
+	end))
 
 	button.Activated:Connect(function(input)
 		if input ~= pressInput then return end
@@ -232,11 +301,11 @@ do
 	end)
 end
 
-uis.InputBegan:Connect(function(input)
+_trackConn(uis.InputBegan:Connect(function(input)
 	if not uis:GetFocusedTextBox() and (input.KeyCode == Enum.KeyCode.LeftControl or input.KeyCode == Enum.KeyCode.RightControl) then
 		Library.ToggleUI()
 	end
-end)
+end))
 
 local NotiContainer = Instance.new("Frame")
 local NotiList = Instance.new("UIListLayout")
@@ -256,22 +325,30 @@ NotiList.VerticalAlignment = Enum.VerticalAlignment.Bottom
 NotiList.Padding = UDim.new(0, 5)
 
 
-Library_Function.Gui.Parent = game:GetService('CoreGui')
-Library_Function.NotiGui.Parent = game:GetService('CoreGui')
-Library_Function.HideGui.Parent = game:GetService('CoreGui')
+Library_Function.Gui.Parent = _uiRootParent
+Library_Function.NotiGui.Parent = _uiRootParent
+Library_Function.HideGui.Parent = _uiRootParent
 
 function Library_Function.Getcolor(color)
+	if not color then
+		return { 255, 214, 94 }
+	end
+	local r = color.R or color.r or 1
+	local g = color.G or color.g or 1
+	local b = color.B or color.b or 1
 	return {
-		math.floor(color.r * 255),
-		math.floor(color.g * 255),
-		math.floor(color.b * 255)
+		math.floor(r * 255),
+		math.floor(g * 255),
+		math.floor(b * 255)
 	}
 end
 
 local libCreateNoti = function(Setting)
-	getgenv().TitleNameNoti = Setting.Title or ""
-	local Description = Setting.Description or Setting.Desc or Setting.Content or ""
-	local Duration = Setting.Duration or Setting.Timeshow or Setting.Delay or 10
+	if type(Setting) ~= "table" then return end
+	local _rawTitle = tostring(Setting.Title or "")
+	getgenv().TitleNameNoti = _rawTitle
+	local Description = tostring(Setting.Description or Setting.Desc or Setting.Content or "")
+	local Duration = tonumber(Setting.Duration or Setting.Timeshow or Setting.Delay) or 10
 
 	local NotiFrame = Instance.new("Frame")
 	local Noticontainer = Instance.new("Frame")
@@ -326,8 +403,8 @@ local libCreateNoti = function(Setting)
 	local colorG = tostring(Library_Function.Getcolor(getgenv().UIColor['Title Text Color'])[2])
 	local colorB = tostring(Library_Function.Getcolor(getgenv().UIColor['Title Text Color'])[3])
 	local color = colorR .. ',' .. colorG .. ',' .. colorB
-    local _notiTitle = tostring(getgenv().HubDisplayTitle or "Hub")
-    local _extraNoti = tostring(getgenv().TitleNameNoti or "")
+    local _notiTitle = _escapeRichText(tostring(getgenv().HubDisplayTitle or "Hub"))
+    local _extraNoti = _escapeRichText(_rawTitle)
     if _extraNoti == _notiTitle or _extraNoti == "" then
         TextLabelNoti.Text = _notiTitle:find("<font") and _notiTitle or ("<font color=\"rgb(" .. tostring(color or "255,214,94") .. ")\">" .. _notiTitle .. "</font>")
     elseif _notiTitle:find("<font") then
@@ -341,7 +418,7 @@ local libCreateNoti = function(Setting)
 	TextLabelNoti.BackgroundColor3 = Color3.fromRGB(230, 230, 230)
 	TextLabelNoti.BackgroundTransparency = 1.000
 	TextLabelNoti.Position = UDim2.new(0, getgenv().T1 and 40 or 35, 0, 0)
-	TextLabelNoti.Size = UDim2.new(1, getgenv().T1 and -40 or -35, 1, 0)
+	TextLabelNoti.Size = UDim2.new(1, getgenv().T1 and -68 or -62, 1, 0)
 	TextLabelNoti.Font = Enum.Font.GothamBold
 	TextLabelNoti.TextSize = 14.000
 	TextLabelNoti.TextWrapped = true
@@ -376,7 +453,7 @@ local libCreateNoti = function(Setting)
 	TextButton.TextColor3 = Color3.fromRGB(0, 0, 0)
 	TextButton.TextSize = 14.000
 
-	if Description then
+	if Description ~= "" then
 		TextLabelNoti2.Name = 'TextColor'
 		TextLabelNoti2.Parent = Noticontainer
 		TextLabelNoti2.BackgroundColor3 = Color3.fromRGB(230, 230, 230)
@@ -384,7 +461,7 @@ local libCreateNoti = function(Setting)
 		TextLabelNoti2.Position = UDim2.new(0, 10, 0, 35)
 		TextLabelNoti2.Size = UDim2.new(1, -15, 0, 0)
 		TextLabelNoti2.Font = Enum.Font.GothamBold
-		TextLabelNoti2.Text = Description
+		TextLabelNoti2.Text = _escapeRichText(Description)
 		TextLabelNoti2.TextSize = 14.000
 		TextLabelNoti2.TextXAlignment = Enum.TextXAlignment.Left
 		TextLabelNoti2.RichText = true
@@ -393,12 +470,19 @@ local libCreateNoti = function(Setting)
 		TextLabelNoti2.TextWrapped = true
 	end
 
+	local removed = false
 	local function remove()
-		TweenService:Create(Noticontainer, TweenInfo.new(getgenv().UIColor["Tween Animation 1 Speed"]), {
-			Position = UDim2.new(1, 0, 0, 0)
-		}):Play()
-		wait(.25)
-		NotiFrame:Destroy()
+		if removed then return end
+		removed = true
+		if Noticontainer and Noticontainer.Parent then
+			TweenService:Create(Noticontainer, TweenInfo.new(getgenv().UIColor["Tween Animation 1 Speed"]), {
+				Position = UDim2.new(1, 0, 0, 0)
+			}):Play()
+		end
+		task.wait(.25)
+		if NotiFrame and NotiFrame.Parent then
+			NotiFrame:Destroy()
+		end
 	end
 
 	TweenService:Create(Noticontainer, TweenInfo.new(getgenv().UIColor["Tween Animation 1 Speed"]), {
@@ -418,12 +502,11 @@ local libCreateNoti = function(Setting)
 	end)
 
 	TextButton.MouseButton1Click:Connect(function()
-		wait(.25)
 		remove()
 	end)
 
-	spawn(function()
-		wait(Duration)
+	task.spawn(function()
+		task.wait(Duration)
 		remove()
 	end)
 
@@ -441,6 +524,7 @@ end
 -- startup notify removed for direct open
 
 function Library:CreateWindow(Setting)
+    Setting = Setting or {}
     local TitleNameMain = Setting.Title or tostring(getgenv().HubDisplayTitle or "Hub")
     getgenv().MainDesc = Setting.Desc or Setting.Subtitle or ""
     
@@ -451,9 +535,6 @@ function Library:CreateWindow(Setting)
             imgHide.ScaleType = Enum.ScaleType.Crop
         end)
     end
-    
-	local djtmemay = false
-	cac = false
 
 	local Main = Instance.new("Frame")
 	local maingui = Instance.new("ImageLabel")
@@ -633,11 +714,12 @@ function Library:CreateWindow(Setting)
 	local colorG = tostring(Library_Function.Getcolor(getgenv().UIColor['Title Text Color'])[2])
 	local colorB = tostring(Library_Function.Getcolor(getgenv().UIColor['Title Text Color'])[3])
 	local color = colorR .. ',' .. colorG .. ',' .. colorB
-    local _displayTitle = tostring(TitleNameMain or getgenv().HubDisplayTitle or "Hub")
+    local _displayTitle = _escapeRichText(tostring(TitleNameMain or getgenv().HubDisplayTitle or "Hub"))
+    local _mainDesc = _escapeRichText(tostring(getgenv().MainDesc or ""))
     if _displayTitle:find("<font") then
-        TextLabelMain.Text = _displayTitle .. (tostring(getgenv().MainDesc or "") ~= "" and ("  <font color=\"rgb(190,190,180)\">" .. tostring(getgenv().MainDesc) .. "</font>") or "")
+        TextLabelMain.Text = _displayTitle .. (_mainDesc ~= "" and ("  <font color=\"rgb(190,190,180)\">" .. _mainDesc .. "</font>") or "")
     else
-        TextLabelMain.Text = "<font color=\"rgb(" .. tostring(color or "255,214,94") .. ")\">" .. _displayTitle .. "</font> " .. tostring(getgenv().MainDesc or "")
+        TextLabelMain.Text = "<font color=\"rgb(" .. tostring(color or "255,214,94") .. ")\">" .. _displayTitle .. "</font> " .. _mainDesc
     end
 
 	local TitleStroke = Instance.new("UIStroke", TextLabelMain)
@@ -794,8 +876,7 @@ function Library:CreateWindow(Setting)
 
     local sectionInfo = {}
     
-    if not GlobalSearch then
-        GlobalSearch = function(searchText)
+    local function GlobalSearch(searchText)
             searchText = string.lower(searchText)
             
             if searchText == "" then
@@ -886,15 +967,11 @@ function Library:CreateWindow(Setting)
             
             for tabName, _ in pairs(foundTabs) do
                 for _, tab in pairs(ControlList:GetChildren()) do
-                    if not tab:IsA('UIListLayout') and string.find(tab.Name, tabName, 1, true) then
+                    if not tab:IsA('UIListLayout') and tab.Name == (tabName .. "_Control") then
                         tab.Visible = true
                     end
                 end
             end
-            
-            if not next(foundTabs) then
-            end
-        end
     end
     
     SearchBox:GetPropertyChangedSignal("Text"):Connect(function()
@@ -1145,7 +1222,7 @@ function Library:CreateWindow(Setting)
 		SearchButton.MouseButton1Click:Connect(function()
 			Openned = not Openned
 			local size = Openned and UDim2.new(0, 175, 0, 20) or  UDim2.new(0, 20, 0, 20)
-			game.TweenService:Create(PageSearch, TweenInfo.new(getgenv().UIColor["Tween Animation 2 Speed"]), {
+			TweenService:Create(PageSearch, TweenInfo.new(getgenv().UIColor["Tween Animation 2 Speed"]), {
 				Size = size
 			}):Play()
 		end)
@@ -1161,7 +1238,7 @@ function Library:CreateWindow(Setting)
 		local function showFrameName()
 			for i, v in pairs(PageList:GetChildren()) do
 				if not v:IsA('UIListLayout') then 
-					if string.find(string.lower(v.Name), string.lower(SearchBox.Text)) then 
+					if string.find(string.lower(v.Name), string.lower(SearchBox.Text), 1, true) then 
 						v.Visible = true
 					end
 				end
@@ -1173,12 +1250,8 @@ function Library:CreateWindow(Setting)
 			showFrameName()
 		end)
 
-		for i, v in pairs(ControlList:GetChildren()) do
-			if not (v:IsA('UIListLayout')) then
-				if i == 2 then 
-					v.Frame.Line.PageInLine.BackgroundTransparency = 0
-				end
-			end
+		if LayoutOrderBut == 0 then
+			InLine.BackgroundTransparency = 0
 		end
 
 		PageButton.MouseButton1Click:Connect(function()
@@ -1297,7 +1370,7 @@ function Library:CreateWindow(Setting)
 			SectionList.SortOrder = Enum.SortOrder.LayoutOrder
 			SectionList.Padding = UDim.new(0, 5)
 
-			local SizeSectionY
+			local SizeSectionY = 30
 			local sectionIsVisible = false
 			if Toggleable then
 				local VisibilitySectionFrame = Instance.new("Frame")
@@ -1354,12 +1427,12 @@ function Library:CreateWindow(Setting)
 				visibility_off.ImageRectOffset = Vector2.new(564, 44)
 				visibility_off.ImageRectSize = Vector2.new(36, 36)
 				visibility_off.ImageTransparency = 0
-				VisibilityButton.MouseButton1Down:Connect(function()
+				VisibilityButton.MouseButton1Click:Connect(function()
 					sectionIsVisible = not sectionIsVisible
 					TweenService:Create(visibility, TweenInfo.new(getgenv().UIColor["Tween Animation 1 Speed"] / 2), {
 						ImageTransparency = sectionIsVisible and 0 or 1
 					}):Play()
-					wait(getgenv().UIColor["Tween Animation 1 Speed"] / 4)
+					task.wait(getgenv().UIColor["Tween Animation 1 Speed"] / 4)
 					TweenService:Create(visibility_off, TweenInfo.new(getgenv().UIColor["Tween Animation 1 Speed"] / 2), {
 						ImageTransparency = sectionIsVisible and 1 or 0
 					}):Play()
@@ -1369,12 +1442,12 @@ function Library:CreateWindow(Setting)
 				end)
 			end
 			if SectionGap then
-				local SectionGap = Instance.new("Frame")
-				SectionGap.Name = "SectionGap"
-				SectionGap.Parent = PageList
-				SectionGap.Size = UDim2.new(1, -5, 0, 30)
-				SectionGap.ClipsDescendants = true
-				SectionGap.Transparency = 1
+				local SectionGapFrame = Instance.new("Frame")
+				SectionGapFrame.Name = "SectionGap"
+				SectionGapFrame.Parent = PageList
+				SectionGapFrame.Size = UDim2.new(1, -5, 0, 30)
+				SectionGapFrame.ClipsDescendants = true
+				SectionGapFrame.BackgroundTransparency = 1
 			end
 
 			SectionList:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
@@ -1391,7 +1464,8 @@ function Library:CreateWindow(Setting)
 			end)
 			local sectionFunction = {}
 			function sectionFunction:AddToggle(idk,Setting)
-				local Title = tostring(Setting.Text or Setting.Title) or ""
+				Setting = Setting or {}
+				local Title = tostring(Setting.Text or Setting.Title or "")
 				local Desc = Setting.Desc or Setting.Description
 				local Default = Setting.Default
 				if Default == nil then
@@ -1513,7 +1587,7 @@ function Library:CreateWindow(Setting)
 					local csize = val and UDim2.new(0.8, 0, 0.8, 0) or UDim2.new(0, 0, 0, 0)
 					local pos = val and UDim2.new(0.5, 0, 0.5, 0) or UDim2.new(0.5, 0, 0.5, 0)
 					local apos = val and Vector2.new(0.5, 0.5) or Vector2.new(0.5, 0.5)
-					game.TweenService:Create(check, TweenInfo.new(getgenv().UIColor["Tween Animation 1 Speed"]), {
+					TweenService:Create(check, TweenInfo.new(getgenv().UIColor["Tween Animation 1 Speed"]), {
 						Size = csize,
 						Position = pos,
 						AnchorPoint = apos
@@ -1527,7 +1601,7 @@ function Library:CreateWindow(Setting)
 				        pcall(Callback, Default)
 				    end
 				end
-				ToggleButton.MouseButton1Down:Connect(function()
+				ToggleButton.MouseButton1Click:Connect(function()
 					ButtonClick()
 				end)
 				local toggleFunction = {}
@@ -1549,9 +1623,10 @@ function Library:CreateWindow(Setting)
 				return toggleFunction
 			end
             function sectionFunction:AddButton(Setting, Callback)
-				local Title = Setting.Title or Setting.Text or ""
+				Setting = Setting or {}
+				local Title = tostring(Setting.Title or Setting.Text or "")
 				local Desc = Setting.Desc or Setting.Description
-				local Callback = Setting.Callback or Setting.Func or function() end
+				local Callback = Setting.Callback or Setting.Func or Callback or function() end
 				local Button = Instance.new("Frame")
 				local RowBG_1 = Instance.new("Frame")
 				local UICorner_1 = Instance.new("UICorner")
@@ -1693,7 +1768,7 @@ function Library:CreateWindow(Setting)
 					scaleNormal:Play()
 				 end)
 				 
-					Button_1.MouseButton1Down:Connect(function()
+					Button_1.MouseButton1Click:Connect(function()
 					   
 						local w = ClickArea_1.AbsoluteSize.X
 						local h = ClickArea_1.AbsoluteSize.Y
@@ -1726,7 +1801,7 @@ function Library:CreateWindow(Setting)
 							ripple:Destroy()
 						end)
 						
-						Callback()
+						pcall(Callback)
 					end)
 					local f = {}
 					function f:SetTitle(vl)
@@ -1766,7 +1841,7 @@ function Library:CreateWindow(Setting)
                 LabelBG.BackgroundColor3 = Color3.fromRGB(38,38,46)
                 LabelBG.BackgroundTransparency = 0.25
                 LabelBG.Position = UDim2.new(0.5, 0,0, 0)
-                LabelBG.Size = UDim2.new(1, -10,0, -10)
+                LabelBG.Size = UDim2.new(1, -10,0, 0)
 
                 UICorner.Parent = LabelBG
                 UICorner.CornerRadius = UDim.new(0,6)
@@ -1812,6 +1887,7 @@ function Library:CreateWindow(Setting)
 				return labelFunction
 			end
             function sectionFunction:AddDropdownSection(Setting)
+                Setting = Setting or {}
                 local Title = tostring(Setting.Text or Setting.Title or "")
                 local Search = Setting.Search or false
               
@@ -1989,7 +2065,8 @@ function Library:CreateWindow(Setting)
                 local dropdownSectionFunction = {}
                 
                 function dropdownSectionFunction:AddSlider(Setting)
-                    local TitleText = tostring(Setting.Text or Setting.Title) or ""
+                    Setting = Setting or {}
+                    local TitleText = tostring(Setting.Text or Setting.Title or "")
                     local minValue = tonumber(Setting.Min) or 0
                     local maxValue = tonumber(Setting.Max) or 100
                     local Precise = Setting.Precise or false
@@ -2112,7 +2189,9 @@ function Library:CreateWindow(Setting)
                     
                     local callBackAndSetText = function(val)
                         Sliderbox_2.Text = tostring(val)
-                        Callback(tonumber(val))
+                        if Callback then
+                            pcall(Callback, tonumber(val))
+                        end
                     end
                     if DefaultValue then
                         if DefaultValue <= minValue then
@@ -2120,68 +2199,63 @@ function Library:CreateWindow(Setting)
                         elseif DefaultValue >= maxValue then
                             DefaultValue = maxValue
                         end
-                        Bar.Size = UDim2.new(1 - ((maxValue - DefaultValue) / (maxValue - minValue)), 0, 0, 6)
+                        local denom = maxValue - minValue
+                        local pct = (denom ~= 0) and ((DefaultValue - minValue) / denom) or 0
+                        Bar.Size = UDim2.new(pct, 0, 1, 0)
                         Sliderbox_2.Text = tostring(DefaultValue)
                     end
                     
                     
                     local dragging = false
-                    local dragInput
-                    local holdTime = 0
-                    local holdStarted = 0
-                    
+                    local activeTouchInput = nil
+                    local inputChangedConn = nil
+                    local inputEndedConn = nil
+
+                    local function applySliderAtX(posX)
+                        local barSizeX = math.max(SliderBar.AbsoluteSize.X, 1)
+                        local barWidth = math.clamp(posX - SliderBar.AbsolutePosition.X, 0, barSizeX)
+                        local percentage = barWidth / barSizeX
+                        local value = minValue + (maxValue - minValue) * percentage
+
+                        local roundNum = tonumber(Rounding)
+                        if roundNum and roundNum >= 0 then
+                            value = tonumber(string.format("%.".. tostring(math.floor(roundNum)) .."f", value))
+                        elseif not Precise then
+                            value = math.floor(value)
+                        end
+
+                        value = math.clamp(value, minValue, maxValue)
+                        callBackAndSetText(value)
+                        Bar.Size = UDim2.new(percentage, 0, 1, 0)
+                    end
+
                     local function onInputBegan(input)
                         if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-                            holdStarted = tick()
-                            
-                            input.Changed:Connect(function()
-                                if input.UserInputState == Enum.UserInputState.End then
-                                    dragging = false
-                                    holdStarted = 0
-                                end
-                            end)
-                        end
-                    end
-                    
-                    local function onInputEnded(input)
-                        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-                            dragging = false
-                            holdStarted = 0
-                        end
-                    end
-                    
-                    local function onInputChanged(input)
-                        if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
-                            dragInput = input
-                        end
-                    end
-                    
-                    SliderButton.InputBegan:Connect(onInputBegan)
-                    SliderButton.InputEnded:Connect(onInputEnded)
-                    SliderButton.InputChanged:Connect(onInputChanged)
-                    
-                    RunService.RenderStepped:Connect(function()
-                        if holdStarted > 0 and (tick() - holdStarted >= holdTime) and not dragging then
                             dragging = true
+                            activeTouchInput = input
+                            applySliderAtX(input.Position.X)
                         end
-                        
-                        if dragging and dragInput then
-                            local barWidth = math.clamp(dragInput.Position.X - Bar.AbsolutePosition.X, 0, SliderBar.AbsoluteSize.X)
-                            local percentage = barWidth / SliderBar.AbsoluteSize.X
-                            local value = minValue + (maxValue - minValue) * percentage
-                            
-                            if Rounding then
-                                value = tonumber(string.format("%.".. Rounding .."f", value))
-                            elseif not Precise then
-                                value = math.floor(value)
-                            end
-                            
-                            value = math.clamp(value, minValue, maxValue)
-                            
-                            pcall(function()
-                                callBackAndSetText(value)
-                            end)
-                            Bar.Size = UDim2.new(percentage, 0, 1, 0)
+                    end
+
+                    SliderButton.InputBegan:Connect(onInputBegan)
+                    inputChangedConn = _trackConn(uis.InputChanged:Connect(function(input)
+                        if not dragging then return end
+                        if input == activeTouchInput or (activeTouchInput and activeTouchInput.UserInputType == Enum.UserInputType.MouseButton1 and input.UserInputType == Enum.UserInputType.MouseMovement) then
+                            applySliderAtX(input.Position.X)
+                        end
+                    end))
+                    inputEndedConn = _trackConn(uis.InputEnded:Connect(function(input)
+                        if dragging and (input == activeTouchInput or (activeTouchInput and activeTouchInput.UserInputType == Enum.UserInputType.MouseButton1 and input.UserInputType == Enum.UserInputType.MouseButton1)) then
+                            dragging = false
+                            activeTouchInput = nil
+                        end
+                    end))
+                    SliderFrame.AncestryChanged:Connect(function(_, parent)
+                        if not parent then
+                            dragging = false
+                            activeTouchInput = nil
+                            if inputChangedConn then inputChangedConn:Disconnect() inputChangedConn = nil end
+                            if inputEndedConn then inputEndedConn:Disconnect() inputEndedConn = nil end
                         end
                     end)
                     
@@ -2189,13 +2263,15 @@ function Library:CreateWindow(Setting)
                         Value = tonumber(Value) or minValue
                         Value = math.clamp(Value, minValue, maxValue)
                         
-                        if Rounding then
-                            Value = tonumber(string.format("%.".. Rounding .."f", Value))
+                        local roundNum = tonumber(Rounding)
+                        if roundNum and roundNum >= 0 then
+                            Value = tonumber(string.format("%.".. tostring(math.floor(roundNum)) .."f", Value))
                         elseif not Precise then
                             Value = math.floor(Value)
                         end
                         
-                        local percentage = (Value - minValue) / (maxValue - minValue)
+                        local denom = maxValue - minValue
+                        local percentage = (denom ~= 0) and ((Value - minValue) / denom) or 0
                         Bar.Size = UDim2.new(percentage, 0, 1, 0)
                         callBackAndSetText(Value)
                     end
@@ -2248,14 +2324,15 @@ function Library:CreateWindow(Setting)
             end
             
 			function sectionFunction:AddDropdown(idk, Setting)
-				local Title = tostring(Setting.Text or Setting.Title) or ""
-				local List = Setting.Values
+				Setting = Setting or {}
+				local Title = tostring(Setting.Text or Setting.Title or "")
+				local List = type(Setting.Values) == "table" and Setting.Values or {}
 				local Search = Setting.Search or false
 				local Selected = Setting.Selected or Setting.Multi or false
 				local Slider = Setting.Slider or false
 				local SliderRelease = Setting.SliderRelease or false
 				local Default = (function ()
-                    if Setting.Default then
+                    if Setting.Default ~= nil then
                         if type(Setting.Default) == "number" then
                             return List[Setting.Default]
                         elseif type(Setting.Default) == "string" then
@@ -2406,12 +2483,11 @@ function Library:CreateWindow(Setting)
 							l.Visible = false
 						end
 					end
-					Dropdowntitle.Text = string.lower(Dropdowntitle.Text)
 				end
 				local function SearchDropdown()
-					local Results = {}
+					local query = string.lower(Dropdowntitle.Text)
 					for i, v in pairs(searchtable) do
-						if string.find(v, Dropdowntitle.Text) then
+						if string.find(v, query, 1, true) then
 							table.insert(found, v)
 						end
 					end
@@ -2482,7 +2558,7 @@ function Library:CreateWindow(Setting)
 							SampleItemBG.Name = "SampleItemBG"
 							SampleItemBG.Parent = SampleItem
 							SampleItemBG.AnchorPoint = Vector2.new(0.5, 0.5)
-							SampleItemBG.BackgroundColor3 = v and UIColor["Dropdown Selected Check Color"] or Color3.fromRGB(255, 255, 255)
+							SampleItemBG.BackgroundColor3 = v and getgenv().UIColor["Dropdown Selected Check Color"] or Color3.fromRGB(255, 255, 255)
 							SampleItemBG.BackgroundTransparency = v and .5 or 1
 							SampleItemBG.BorderColor3 = Color3.fromRGB(27, 42, 53)
 							SampleItemBG.Position = UDim2.new(0.5, 0, 0.5, 0)
@@ -2511,7 +2587,7 @@ function Library:CreateWindow(Setting)
 							SampleItemCheck.Size = UDim2.new(0, 25, 0, 25)
 							SampleItemCheck.ZIndex = 2
 							SampleItemCheck.Image = "rbxassetid://3926305904"
-							SampleItemCheck.ImageColor3 = UIColor["Dropdown Selected Check Color"]
+							SampleItemCheck.ImageColor3 = getgenv().UIColor["Dropdown Selected Check Color"]
 							SampleItemCheck.ImageRectOffset = Vector2.new(312, 4)
 							SampleItemCheck.ImageRectSize = Vector2.new(24, 24)
 							SampleItemCheck.ImageTransparency = v and 0 or 1
@@ -2571,7 +2647,7 @@ function Library:CreateWindow(Setting)
 								TweenService:Create(
 											SampleItemBG,
 											TweenInfo.new(getgenv().UIColor["Tween Animation 1 Speed"]), {
-									BackgroundColor3 = v and UIColor["Dropdown Selected Check Color"] or Color3.fromRGB(255, 255, 255)
+									BackgroundColor3 = v and getgenv().UIColor["Dropdown Selected Check Color"] or Color3.fromRGB(255, 255, 255)
 								}
 										):Play()
 								TweenService:Create(
@@ -2697,9 +2773,11 @@ function Library:CreateWindow(Setting)
 								}):Play()
 							end)
 							local callBackAndSetText = function(val)
-								Sliderbox_2.Text = val
+								Sliderbox_2.Text = tostring(val)
 								ListNew[i].Default = val
-								Callback(i, v)
+								if Callback then
+									pcall(Callback, i, v)
+								end
 							end
 							if DefaultValue then
 								if DefaultValue <= minValue then
@@ -2707,117 +2785,65 @@ function Library:CreateWindow(Setting)
 								elseif DefaultValue >= maxValue then
 									DefaultValue = maxValue
 								end
-								Bar.Size = UDim2.new(1 - ((maxValue - DefaultValue) / (maxValue - minValue)), 0, 0, 6)
+								local denom = maxValue - minValue
+								local pct = (denom ~= 0) and ((DefaultValue - minValue) / denom) or 0
+								Bar.Size = UDim2.new(pct, 0, 1, 0)
 								callBackAndSetText(DefaultValue)
 							end
-							if SliderRelease then
+							do
 								local dragging = false
-								local dragInput
-								local holdTime = 0
-								local holdStarted = 0
+								local activeTouchInput = nil
+								local inputChangedConn = nil
+								local inputEndedConn = nil
 
-								local function onInputBegan(input)
-									if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-										holdStarted = tick() 
-										
-										input.Changed:Connect(function()
-											if input.UserInputState == Enum.UserInputState.End then
-												dragging = false
-												holdStarted = 0 
-											end
-										end)
-									end
-								end
-										
-								local function onInputEnded(input)
-									if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-										dragging = false
-										holdStarted = 0 
-									end
+								local function applySliderAtX(posX)
+									local barSizeX = math.max(SliderBar.AbsoluteSize.X, 1)
+									local pct = math.clamp((posX - SliderBar.AbsolutePosition.X) / barSizeX, 0, 1)
+									local raw = minValue + (maxValue - minValue) * pct
+									local value = Precise and tonumber(string.format("%.1f", raw)) or math.floor(raw)
+									value = math.clamp(value, minValue, maxValue)
+									callBackAndSetText(value)
+									Bar.Size = UDim2.new(pct, 0, 1, 0)
 								end
 
-								local function onInputChanged(input)
-									if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
-										dragInput = input
-									end
-								end
-										
-								SliderButton.InputBegan:Connect(onInputBegan)
-								SliderButton.InputEnded:Connect(onInputEnded)
-								SliderButton.InputChanged:Connect(onInputChanged)
-										
-								RunService.RenderStepped:Connect(function()
-									if holdStarted > 0 and (tick() - holdStarted >= holdTime) and not dragging then
+								SliderButton.InputBegan:Connect(function(input)
+									if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 										dragging = true
-									end
-									if dragging and dragInput then
-										local value = Precise and  tonumber(string.format("%.1f", (((tonumber(maxValue) - tonumber(minValue)) / SizeChia) * Bar.AbsoluteSize.X) + tonumber(minValue))) or math.floor((((tonumber(maxValue) - tonumber(minValue)) / SizeChia) * Bar.AbsoluteSize.X) + tonumber(minValue))
-										pcall(function()
-											callBackAndSetText(value)
-										end)
-										Bar.Size = UDim2.new(0, math.clamp(dragInput.Position.X - Bar.AbsolutePosition.X, 0, SizeChia), 0, 6)
+										activeTouchInput = input
+										applySliderAtX(input.Position.X)
 									end
 								end)
-							else
-								local dragging = false
-								local dragInput
-								local holdTime = 0 
-								local holdStarted = 0
 
-								local function onInputBegan(input)
-									if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-										holdStarted = tick() 
-										
-										input.Changed:Connect(function()
-											if input.UserInputState == Enum.UserInputState.End then
-												dragging = false
-												holdStarted = 0 
-											end
-										end)
+								inputChangedConn = _trackConn(uis.InputChanged:Connect(function(input)
+									if not dragging then return end
+									if input == activeTouchInput or (activeTouchInput and activeTouchInput.UserInputType == Enum.UserInputType.MouseButton1 and input.UserInputType == Enum.UserInputType.MouseMovement) then
+										applySliderAtX(input.Position.X)
 									end
-								end
-										
-								local function onInputEnded(input)
-									if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+								end))
+
+								inputEndedConn = _trackConn(uis.InputEnded:Connect(function(input)
+									if dragging and (input == activeTouchInput or (activeTouchInput and activeTouchInput.UserInputType == Enum.UserInputType.MouseButton1 and input.UserInputType == Enum.UserInputType.MouseButton1)) then
 										dragging = false
-										holdStarted = 0 
+										activeTouchInput = nil
 									end
-								end
+								end))
 
-								local function onInputChanged(input)
-									if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
-										dragInput = input
-									end
-								end
-										
-								SliderButton.InputBegan:Connect(onInputBegan)
-								SliderButton.InputEnded:Connect(onInputEnded)
-								SliderButton.InputChanged:Connect(onInputChanged)
-										
-								RunService.RenderStepped:Connect(function()
-									if holdStarted > 0 and (tick() - holdStarted >= holdTime) and not dragging then
-										dragging = true
-									end
-									if dragging and dragInput then
-										local value = Precise and  tonumber(string.format("%.1f", (((tonumber(maxValue) - tonumber(minValue)) / SizeChia) * Bar.AbsoluteSize.X) + tonumber(minValue))) or math.floor((((tonumber(maxValue) - tonumber(minValue)) / SizeChia) * Bar.AbsoluteSize.X) + tonumber(minValue))
-										pcall(function()
-											callBackAndSetText(value)
-										end)
-										Bar.Size = UDim2.new(0, math.clamp(dragInput.Position.X - Bar.AbsolutePosition.X, 0, SizeChia), 0, 6)
+								SliderFrame.AncestryChanged:Connect(function(_, parent)
+									if not parent then
+										dragging = false
+										activeTouchInput = nil
+										if inputChangedConn then inputChangedConn:Disconnect() inputChangedConn = nil end
+										if inputEndedConn then inputEndedConn:Disconnect() inputEndedConn = nil end
 									end
 								end)
 							end
 							local function GetSliderValue(Value)
-								if tonumber(Value) <= minValue then
-									Bar.Size = UDim2.new(0, (0 * SizeChia), 0, 6)
-									callBackAndSetText(minValue)
-								elseif tonumber(Value) >= maxValue then
-									Bar.Size = UDim2.new(0, (maxValue  /  maxValue * SizeChia), 0, 6)
-									callBackAndSetText(maxValue)
-								else
-									Bar.Size = UDim2.new(1 - ((maxValue - Value) / (maxValue - minValue)), 0, 0, 6)
-									callBackAndSetText(Value)
-								end
+								local num = tonumber(Value) or minValue
+								num = math.clamp(num, minValue, maxValue)
+								local denom = maxValue - minValue
+								local pct = (denom ~= 0) and ((num - minValue) / denom) or 0
+								Bar.Size = UDim2.new(pct, 0, 1, 0)
+								callBackAndSetText(num)
 							end
 							Sliderbox_2.FocusLost:Connect(function()
 								GetSliderValue(Sliderbox_2.Text)
@@ -2876,7 +2902,7 @@ function Library:CreateWindow(Setting)
 								SampleItemCheck.Size = UDim2.new(0, 25, 0, 25)
 								SampleItemCheck.ZIndex = 2
 								SampleItemCheck.Image = "rbxassetid://3926305904"
-								SampleItemCheck.ImageColor3 = UIColor["Dropdown Selected Check Color"]
+								SampleItemCheck.ImageColor3 = getgenv().UIColor["Dropdown Selected Check Color"]
 								SampleItemCheck.ImageRectOffset = Vector2.new(312, 4)
 								SampleItemCheck.ImageRectSize = Vector2.new(24, 24)
 								SampleItemCheck.ImageTransparency = 1
@@ -2936,7 +2962,7 @@ function Library:CreateWindow(Setting)
 									TweenService:Create(
 												SampleItemBG,
 												TweenInfo.new(getgenv().UIColor["Tween Animation 1 Speed"]), {
-										BackgroundColor3 = UIColor["Dropdown Selected Check Color"]
+										BackgroundColor3 = getgenv().UIColor["Dropdown Selected Check Color"]
 									}
 											):Play()
 									TweenService:Create(
@@ -2955,7 +2981,7 @@ function Library:CreateWindow(Setting)
 								end)
 								if Sel.Value == v then
 									SampleItemBG.BackgroundTransparency = .5
-									SampleItemBG.BackgroundColor3 = UIColor["Dropdown Selected Check Color"]
+									SampleItemBG.BackgroundColor3 = getgenv().UIColor["Dropdown Selected Check Color"]
 									SampleItem.LayoutOrder = 0
 								end
 							end
@@ -2963,25 +2989,27 @@ function Library:CreateWindow(Setting)
 					end
 				end
 				if Search then
-					Dropdowntitle.Changed:Connect(function()
+					Dropdowntitle:GetPropertyChangedSignal("Text"):Connect(function()
 						edit()
 						SearchDropdown()
 					end)
 				end
-				if typeof(Default) ~= 'table' then
-					if Search then
-						Dropdowntitle.PlaceholderText = Title .. ': ' .. tostring(Default or "")
-					else
-						Dropdowntitle.Text = Title .. ': ' .. tostring(Default or "")
-					end
-				elseif Slider then
+				if Slider then
 					Dropdowntitle.Text = ''
-					Dropdowntitle.PlaceholderText = Title .. ': '
+					if Search then
+						Dropdowntitle.PlaceholderText = Title .. ': '
+					end
 				elseif Selected then
 					if Search then
 						Dropdowntitle.PlaceholderText = Title .. ': '
 					else
 						Dropdowntitle.Text = Title .. ': '
+					end
+				else
+					if Search then
+						Dropdowntitle.PlaceholderText = Title .. ': ' .. tostring(Default or "")
+					else
+						Dropdowntitle.Text = Title .. ': ' .. tostring(Default or "")
 					end
 				end
 				DropdownButton.MouseButton1Click:Connect(function()
@@ -3034,7 +3062,7 @@ function Library:CreateWindow(Setting)
 						ListNew = {}
 						OrderedList = {}
 						for _, value in ipairs(List or {}) do
-							ListNew[value] = oldSelections[value] == true
+							ListNew[value] = (oldSelections and oldSelections[value] == true) or false
 							table.insert(OrderedList, value)
 						end
 					else
@@ -3116,7 +3144,8 @@ function Library:CreateWindow(Setting)
 			end
 
 function sectionFunction:AddKeyBind(Setting, Callback)
-    local TitleText = tostring(Setting.Title or Setting.Text) or ""
+    Setting = Setting or {}
+    local TitleText = tostring(Setting.Title or Setting.Text or "")
     local Default = Setting.Default or Setting.Key or "F"
     local Mode = Setting.Mode or "Toggle" 
     local Callback = Setting.Callback or Callback or function() end
@@ -3211,6 +3240,7 @@ function sectionFunction:AddKeyBind(Setting, Callback)
         Connection = uis.InputBegan:Connect(function(input)
             if Picking then
                 local Key
+                local cancelled = false
                 
                 if input.UserInputType == Enum.UserInputType.Keyboard then
                     Key = input.KeyCode.Name
@@ -3218,6 +3248,8 @@ function sectionFunction:AddKeyBind(Setting, Callback)
                     Key = "MouseLeft"
                 elseif input.UserInputType == Enum.UserInputType.MouseButton2 then
                     Key = "MouseRight"
+                elseif input.UserInputType == Enum.UserInputType.Touch then
+                    cancelled = true
                 end
                 
                 if Key then
@@ -3225,12 +3257,16 @@ function sectionFunction:AddKeyBind(Setting, Callback)
                     CurrentKey = Key
                     Bindkey.Text = Key
                     Connection:Disconnect()
+                elseif cancelled then
+                    Picking = false
+                    Bindkey.Text = CurrentKey
+                    Connection:Disconnect()
                 end
             end
         end)
     end)
     
-    uis.InputBegan:Connect(function(input, gpe)
+    _trackConn(uis.InputBegan:Connect(function(input, gpe)
         if gpe or Picking then return end
         if uis:GetFocusedTextBox() then return end
         
@@ -3252,9 +3288,9 @@ function sectionFunction:AddKeyBind(Setting, Callback)
                 pcall(Callback, true)
             end
         end
-    end)
+    end))
     
-    uis.InputEnded:Connect(function(input)
+    _trackConn(uis.InputEnded:Connect(function(input)
         if Picking then return end
         if uis:GetFocusedTextBox() then return end
         
@@ -3271,7 +3307,7 @@ function sectionFunction:AddKeyBind(Setting, Callback)
             HoldActive = false
             pcall(Callback, false)
         end
-    end)
+    end))
     
     local controlData = {
         Name = TitleText,
@@ -3318,8 +3354,9 @@ function sectionFunction:AddKeyBind(Setting, Callback)
     return keybindFunction
 end
 			function sectionFunction:AddInput(idk, Setting)
-				local TitleText = tostring(Setting.Text or Setting.Title) or ""
-				local Placeholder = tostring(Setting.Placeholder) or ""
+				Setting = Setting or {}
+				local TitleText = tostring(Setting.Text or Setting.Title or "")
+				local Placeholder = tostring(Setting.Placeholder or "")
 				local Default = Setting.Default or false
 				local Number_Only = Setting.Numeric or false
 				local Callback = Setting.Callback
@@ -3401,8 +3438,7 @@ end
 				end)
 				if Number_Only then
 					Boxxx:GetPropertyChangedSignal("Text"):Connect(function()
-						if tonumber(Boxxx.Text) then
-						else
+						if Boxxx.Text ~= '' and not tonumber(Boxxx.Text) then
 							Boxxx.PlaceholderText = Placeholder
 							Boxxx.Text = ''
 						end
@@ -3412,8 +3448,8 @@ end
 					TweenService:Create(Lineeeee, TweenInfo.new(getgenv().UIColor["Tween Animation 2 Speed"]), {
 						BackgroundTransparency = 1
 					}):Play()
-					if Boxxx.Text ~= '' then
-						Callback(Boxxx.Text)
+					if Boxxx.Text ~= '' and Callback then
+						pcall(Callback, Boxxx.Text)
 					end
 				end)
 				local textbox_function = {}
@@ -3421,8 +3457,10 @@ end
 					Boxxx.Text = Default
 				end
 				function textbox_function.SetValue(Value)
-					Boxxx.Text = Value
-					Callback(Value)
+					Boxxx.Text = tostring(Value or "")
+					if Callback then
+						pcall(Callback, Value)
+					end
 				end
 				local controlData = {
                     Name = TitleText,
@@ -3437,13 +3475,14 @@ end
 				return textbox_function
 			end
 			function sectionFunction:AddSlider(Setting)
-				local TitleText = tostring(Setting.Text or Setting.Title) or ""
+				Setting = Setting or {}
+				local TitleText = tostring(Setting.Text or Setting.Title or "")
 				local minValue = tonumber(Setting.Min) or 0
 				local maxValue = tonumber(Setting.Max) or 100
 				local Precise = Setting.Precise or false
+				local Rounding = Setting.Rouding or Setting.Rounding
 				local DefaultValue = tonumber(Setting.Default) or 0
 				local Callback = Setting.Callback
-				local SizeChia = 400
 				local SliderFrame = Instance.new("Frame")
 				local SliderCorner = Instance.new("UICorner")
 				local SliderBG = Instance.new("Frame")
@@ -3543,8 +3582,10 @@ end
 					}):Play()
 				end)
 				local callBackAndSetText = function(val)
-					Sliderbox_2.Text = val
-					Callback(tonumber(val))
+					Sliderbox_2.Text = tostring(val)
+					if Callback then
+						pcall(Callback, tonumber(val))
+					end
 				end
 				if DefaultValue then
 					if DefaultValue <= minValue then
@@ -3553,66 +3594,79 @@ end
 						DefaultValue = maxValue
 					end
 					Sliderbox_2.Text = tostring(DefaultValue)
-					Bar.Size = UDim2.new(1 - ((maxValue - DefaultValue) / (maxValue - minValue)), 0, 0, 6)
+					local denom = maxValue - minValue
+					local pct = (denom ~= 0) and ((DefaultValue - minValue) / denom) or 0
+					Bar.Size = UDim2.new(pct, 0, 1, 0)
 				end
 				local dragging = false
-				local dragInput
-				local holdTime = 0 
-				local holdStarted = 0
+				local activeTouchInput = nil
+				local inputChangedConn = nil
+				local inputEndedConn = nil
 
-				local function onInputBegan(input)
-					if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-						holdStarted = tick() 
-						
-						input.Changed:Connect(function()
-							if input.UserInputState == Enum.UserInputState.End then
-								dragging = false
-								holdStarted = 0 
-							end
-						end)
+				local function applySliderAtX(posX)
+					local barSizeX = math.max(SliderBar.AbsoluteSize.X, 1)
+					local pct = math.clamp((posX - SliderBar.AbsolutePosition.X) / barSizeX, 0, 1)
+					local raw = minValue + (maxValue - minValue) * pct
+					local value
+					local roundNum = tonumber(Rounding)
+					if roundNum and roundNum >= 0 then
+						value = tonumber(string.format("%." .. tostring(math.floor(roundNum)) .. "f", raw))
+					elseif Precise then
+						value = tonumber(string.format("%.1f", raw))
+					else
+						value = math.floor(raw)
 					end
-				end
-						
-				local function onInputEnded(input)
-					if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-						dragging = false
-						holdStarted = 0 
-					end
+					value = math.clamp(value, minValue, maxValue)
+					callBackAndSetText(value)
+					Bar.Size = UDim2.new(pct, 0, 1, 0)
 				end
 
-				local function onInputChanged(input)
-					if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
-						dragInput = input
-					end
-				end
-						
-				SliderButton.InputBegan:Connect(onInputBegan)
-				SliderButton.InputEnded:Connect(onInputEnded)
-				SliderButton.InputChanged:Connect(onInputChanged)
-						
-				RunService.RenderStepped:Connect(function()
-					if holdStarted > 0 and (tick() - holdStarted >= holdTime) and not dragging then
+				SliderButton.InputBegan:Connect(function(input)
+					if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 						dragging = true
-					end
-					if dragging and dragInput then
-						local value = Setting.Rouding and  tonumber(string.format("%.".. Setting.Rouding or 1 .."f", (((tonumber(maxValue) - tonumber(minValue)) / SizeChia) * Bar.AbsoluteSize.X) + tonumber(minValue))) or math.floor((((tonumber(maxValue) - tonumber(minValue)) / SizeChia) * Bar.AbsoluteSize.X) + tonumber(minValue))
-						pcall(function()
-							callBackAndSetText(value)
-						end)
-						Bar.Size = UDim2.new(0, math.clamp(dragInput.Position.X - Bar.AbsolutePosition.X, 0, SizeChia), 0, 6)
+						activeTouchInput = input
+						applySliderAtX(input.Position.X)
 					end
 				end)
-				local function GetSliderValue(Value)
-					if tonumber(Value) <= minValue then
-						Bar.Size = UDim2.new(0, (0 * SizeChia), 0, 6)
-						callBackAndSetText(minValue)
-					elseif tonumber(Value) >= maxValue then
-						Bar.Size = UDim2.new(0, (maxValue  /  maxValue * SizeChia), 0, 6)
-						callBackAndSetText(maxValue)
-					else
-						Bar.Size = UDim2.new(1 - ((maxValue - Value) / (maxValue - minValue)), 0, 0, 6)
-						callBackAndSetText(Value)
+
+				inputChangedConn = _trackConn(uis.InputChanged:Connect(function(input)
+					if not dragging then return end
+					if input == activeTouchInput or (activeTouchInput and activeTouchInput.UserInputType == Enum.UserInputType.MouseButton1 and input.UserInputType == Enum.UserInputType.MouseMovement) then
+						applySliderAtX(input.Position.X)
 					end
+				end))
+
+				inputEndedConn = _trackConn(uis.InputEnded:Connect(function(input)
+					if dragging and (input == activeTouchInput or (activeTouchInput and activeTouchInput.UserInputType == Enum.UserInputType.MouseButton1 and input.UserInputType == Enum.UserInputType.MouseButton1)) then
+						dragging = false
+						activeTouchInput = nil
+					end
+				end))
+
+				SliderFrame.AncestryChanged:Connect(function(_, parent)
+					if not parent then
+						dragging = false
+						activeTouchInput = nil
+						if inputChangedConn then inputChangedConn:Disconnect() inputChangedConn = nil end
+						if inputEndedConn then inputEndedConn:Disconnect() inputEndedConn = nil end
+					end
+				end)
+
+				local function GetSliderValue(Value)
+					local num = tonumber(Value) or minValue
+					num = math.clamp(num, minValue, maxValue)
+					local roundNum = tonumber(Rounding)
+					if roundNum and roundNum >= 0 then
+						num = tonumber(string.format("%." .. tostring(math.floor(roundNum)) .. "f", num))
+					elseif Precise then
+						num = tonumber(string.format("%.1f", num))
+					else
+						num = math.floor(num)
+					end
+					local denom = maxValue - minValue
+					local pct = (denom ~= 0) and ((num - minValue) / denom) or 0
+					Bar.Size = UDim2.new(pct, 0, 1, 0)
+					callBackAndSetText(num)
 				end
 				Sliderbox_2.FocusLost:Connect(function()
 					GetSliderValue(Sliderbox_2.Text)
@@ -3654,6 +3708,7 @@ local function Arg(a, b)
 	return a
 end
 local function Track(S, Type, FC, PageName, SectionName, Callback, Value)
+	if type(S) ~= "table" or S.Title == nil then return end
 	Hub.Options[S.Title] = {
 		FunctionCreate = FC, Page_Name = PageName, Section_Name = SectionName,
 		box = Type == "box", callback = Callback,
@@ -3682,7 +3737,7 @@ local function MultiList(List, Default)
 	end
 	if type(List) == "table" then
 		local Count = 0
-		for _ in pairs(List) do Count += 1 end
+		for _ in pairs(List) do Count = Count + 1 end
 		if Count == #List then
 			Values = List
 		else
@@ -3706,14 +3761,17 @@ Hub.DestroyUI = Library.DestroyUI
 Hub.RegisterOption = function(Title, Entry) Hub.Options[Title] = Entry end
 
 function Hub.CreateNoti(Setting)
+	if type(Setting) ~= "table" then return end
 	Setting.Duration = Setting.Duration or Setting.Timeshow or Setting.Delay or Setting.ShowTime
 	return Library:Notify(Setting, true)
 end
 
 function Hub.CreateMain(Setting)
+	Setting = Setting or {}
 	local Window = Library:CreateWindow({ Title = Setting.Title, Desc = Setting.Desc })
 	local Main = {}
 	function Main.CreatePage(PageSetting)
+		PageSetting = PageSetting or {}
 		local Page = Window:AddTab(PageSetting.Page_Name or PageSetting.Page_Title, PageSetting.Page_Title)
 		local PageName = PageSetting.Page_Name or PageSetting.Page_Title
 		local PageApi = {}
@@ -3735,13 +3793,19 @@ function Hub.CreateMain(Setting)
 				Track(S, "button", { GetText = function() return S.Title end }, PageName, Name, Callback)
 			end
 			function Api.CreateLabel(S)
+				S = S or {}
 				local Raw = Section:AddLabel(S.Title or S.Text or "")
 				local Text = S.Title or S.Text or ""
+				local function SetTextFn(a, b)
+					Text = tostring(Arg(a, b) or "")
+					Raw:SetText(Text)
+				end
 				local FC = {
 					GetText = function() return Text end,
 					Highlight = function() end,
 					SetColor = function(a, b) Raw.SetColor(Arg(a, b)) end,
-					SetText = function(a, b) Text = Arg(a, b) Raw:SetText(Text) end
+					SetText = SetTextFn,
+					Set = SetTextFn
 				}
 				Track(S, "textlabel", FC, PageName, Name)
 				return FC
