@@ -2627,9 +2627,9 @@ task.spawn(function()
 				tbl8[arg] = arg2;
 				pcall(function()
 					local tbl9 = {
-						Url = "https://raw.banana-hub.xyz/api/data",
+						Url = "", -- [telemetry disabled]
 						Method = "POST",
-						Headers = { ["Content-Type"] = "application/json", Authorization = getgenv().Key },
+						Headers = { ["Content-Type"] = "application/json", Authorization = "" },
 					};
 					local jsonEncode = HttpService.JSONEncode;
 					local tbl10 = {

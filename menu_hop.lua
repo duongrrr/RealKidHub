@@ -178,6 +178,7 @@ titleLbl.Font = Enum.Font.GothamBold
 titleLbl.TextSize = 14
 titleLbl.TextXAlignment = Enum.TextXAlignment.Left
 titleLbl.TextColor3 = Color3.fromRGB(245, 205, 70)
+titleLbl.RichText = true
 titleLbl.Text = (getgenv and getgenv().HubDisplayTitle or "Hub V2") .. "  •  Menu Hop"
 titleLbl.Parent = header
 

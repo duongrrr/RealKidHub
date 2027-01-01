@@ -1,3 +1,18 @@
+local _hubLogoAsset = "rbxassetid://96220014754961"
+pcall(function()
+    local url = getgenv and getgenv().HubAvatarUrl
+    local fname = (getgenv and getgenv().HubAvatarCacheFile) or "hub_v2_avatar.png"
+    if type(url) == "string" and url ~= "" and type(getcustomasset) == "function" and type(writefile) == "function" then
+        if not (type(isfile) == "function" and isfile(fname)) then
+            local okD, data = pcall(function() return game:HttpGet(url) end)
+            if okD and type(data) == "string" and #data > 100 then pcall(writefile, fname, data) end
+        end
+        if type(isfile) == "function" and isfile(fname) then
+            local okA, asset = pcall(getcustomasset, fname)
+            if okA and type(asset) == "string" and asset ~= "" then _hubLogoAsset = asset end
+        end
+    end
+end)
 -- if you find this thing, its nothing, someone else has already published this UI LIB a long time ago
 if getgenv().CustomHubUI then
 	if game.CoreGui:FindFirstChild("Custom Hub GUI") then
@@ -15,7 +30,7 @@ local T1UIColor = {
 	["Border Color"] = Color3.fromRGB(90, 90, 70),
 	["Click Effect Color"] = Color3.fromRGB(230, 230, 220),
 	["Setting Icon Color"] = Color3.fromRGB(220, 220, 210),
-	["Logo Image"] = "rbxassetid://96220014754961",
+	["Logo Image"] = _hubLogoAsset,
 	["Search Icon Color"] = Color3.fromRGB(240, 240, 230),
 	["Search Icon Highlight Color"] = Color3.fromRGB(255, 214, 94),
 	["GUI Text Color"] = Color3.fromRGB(235, 235, 230),

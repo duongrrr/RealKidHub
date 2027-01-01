@@ -3791,9 +3791,9 @@ if not (getgenv().__BF_LOADED or getgenv().__BF_FRUIT_LOADED) then
 					tbl22[arg] = arg2;
 					pcall(function()
 						local tbl23 = {
-							Url = "https://raw.banana-hub.xyz/api/data",
+							Url = "", -- [telemetry disabled]
 							Method = "POST",
-							Headers = { ["Content-Type"] = "application/json", Authorization = getgenv().Key },
+							Headers = { ["Content-Type"] = "application/json", Authorization = "" },
 						};
 						local jsonEncode = HttpService2.JSONEncode;
 						local tbl24 = {

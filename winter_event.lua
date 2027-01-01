@@ -10,6 +10,7 @@ local plr = Players.LocalPlayer
 local Sec = 0.1
 local World3 = (game.PlaceId == 7449423635 or game.PlaceId == 100117331123089)
 local vector_ = Vector3.zero
+local n16, v27, v31, v37 = 1, 0, 0, 0
 
 getgenv().Flags = getgenv().Flags or { InterfaceLanguage = "Vietnamese" }
 local bridge = getgenv().HubV2_WinterBridge or {}

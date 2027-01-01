@@ -532,8 +532,8 @@ end;
 BFStage("[Banana Cat Hub] Loading 00_bootstrap.lua (6%)");
 Settings = {};
 HttpService = game:GetService("HttpService");
-FolderName = "Banana Cat Hub";
-SaveFileNameGame = "-BloxFruitBNNC.json";
+FolderName = "HubV2_Config";
+SaveFileNameGame = "-HubV2.json";
 while not game.Players.LocalPlayer do
 	task.wait();
 end;
@@ -5371,7 +5371,6 @@ return ebgzqifrwa, lebidlyjyf
 			BoatHelm.IsServer = function(arg)
 				return arg ~= nil and arg ~= false and arg:GetAttribute("ServerSim") == true;
 			end;
-			-- [da xoa] stub
 			BoatHelm.Load = function() return false; end;
 			BoatHelm.SeatOf = function(arg)
 				if not arg then
@@ -5384,6 +5383,16 @@ return ebgzqifrwa, lebidlyjyf
 			end;
 			BoatHelm.Flat = function(arg, arg2)
 				return ((arg - arg2) * Vector3.new(1, 0, 1)).Magnitude;
+			end;
+			BoatHelm.Reached = function(arg, arg2)
+				if not arg or not arg2 then return false; end;
+				local p1 = typeof(arg) == "Vector3" and arg or (typeof(arg) == "CFrame" and arg.Position) or (arg:IsA("BasePart") and arg.Position) or (arg:FindFirstChild("HumanoidRootPart") and arg.HumanoidRootPart.Position);
+				local p2 = typeof(arg2) == "Vector3" and arg2 or (typeof(arg2) == "CFrame" and arg2.Position);
+				if not p1 or not p2 then return false; end;
+				return BoatHelm.Flat(p1, p2) <= (BoatHelm.Arrive or 100);
+			end;
+			BoatHelm.Sit = function(cFrame, character, hrp, hum)
+				return false;
 			end;
 			toTarget = function(cFrame, cframe2, locations)
 				if typeof(cFrame) ~= "CFrame" then return; end;
@@ -5794,9 +5803,60 @@ return ebgzqifrwa, lebidlyjyf
 		v18 = SafeLoad("RegisterHit", LoadStub, function()
 			return v27:RemoteEvent("RegisterHit", true);
 		end);
-		-- [da xoa] stub
-		AttackAOE = function() return nil; end;
-		AttackFunction = function() end;
+		local _lastFastAtk = 0;
+		AttackAOE = function(customTarget)
+			local lp = game:GetService("Players").LocalPlayer;
+			local ch = lp and lp.Character;
+			local hrp = ch and ch:FindFirstChild("HumanoidRootPart");
+			if not hrp then return nil; end;
+			local hitList = {};
+			local primaryPart = nil;
+			local function addTarget(m)
+				if not m or not m.Parent or m == ch then return; end;
+				local hum = m:FindFirstChildOfClass("Humanoid");
+				local mHrp = m:FindFirstChild("HumanoidRootPart") or m:FindFirstChild("Head");
+				if hum and hum.Health > 0 and mHrp and (mHrp.Position - hrp.Position).Magnitude <= 65 then
+					if not primaryPart then primaryPart = mHrp; end;
+					table.insert(hitList, { m, mHrp });
+				end;
+			end;
+			if customTarget then addTarget(customTarget); end;
+			local enemies = workspace:FindFirstChild("Enemies");
+			if enemies then
+				for _, m in ipairs(enemies:GetChildren()) do
+					addTarget(m);
+					if #hitList >= 8 then break; end;
+				end;
+			end;
+			if Settings["Auto Aimbot"] or Settings["Teleport Player"] or Settings["Kill players When complete Trial"] then
+				local chars = workspace:FindFirstChild("Characters");
+				if chars then
+					for _, m in ipairs(chars:GetChildren()) do
+						addTarget(m);
+						if #hitList >= 10 then break; end;
+					end;
+				end;
+			end;
+			if not primaryPart then return nil; end;
+			return primaryPart, hitList;
+		end;
+		AttackFunction = function(customTarget)
+			local now = os.clock();
+			if now - _lastFastAtk < 0.08 then return; end;
+			_lastFastAtk = now;
+			pcall(function()
+				local primaryPart, hitList = AttackAOE(customTarget);
+				if not primaryPart or not hitList or #hitList == 0 then return; end;
+				local rs = game:GetService("ReplicatedStorage");
+				local net = rs:FindFirstChild("Modules") and rs.Modules:FindFirstChild("Net");
+				local regAtk = net and net:FindFirstChild("RE/RegisterAttack");
+				local regHit = net and net:FindFirstChild("RE/RegisterHit");
+				if regAtk and regHit then
+					regAtk:FireServer(0);
+					regHit:FireServer(primaryPart, hitList);
+				end;
+			end);
+		end;
 		getgenv().AttackFunctionnhungSuperTrial = AttackFunction;
 		getgenv().AttackFunctionnhungSuper = AttackFunction;
 		v19 = SafeLoad("Mouse", LoadStub, function()
@@ -5835,14 +5895,19 @@ return ebgzqifrwa, lebidlyjyf
 			end;
 			return tbl15;
 		end;
-		-- [da xoa] stub
-		getgenv().UseFruitM1 = function() return false; end;
+		getgenv().UseFruitM1 = function(target)
+			AttackFunction(target);
+			return true;
+		end;
 		getgenv().UseFruitM1Boat = getgenv().UseFruitM1;
-		getgenv().ClickM1 = function() end;
+		getgenv().ClickM1 = function(target)
+			AttackFunction(target);
+		end;
 		getgenv().ClickM1Dungeon = getgenv().ClickM1;
 		getgenv().ClickM1Volcano = getgenv().ClickM1;
-		-- [da xoa] stub
-		ShootM1 = function() end;
+		ShootM1 = function(target)
+			AttackFunction(target);
+		end;
 		getgenv().SpamGunDragonStorm = function() end;
 		getgenv().SpamGunSkullGuitar = function() end;
 		DetectItemPlr = function(arg)
@@ -14744,8 +14809,19 @@ return ebgzqifrwa, lebidlyjyf
 			end;
 		end;
 	end;
-	-- [da xoa] stub
-	GetPirateRaid = function() return nil; end;
+	GetPirateRaid = function()
+		local castlePos = Vector3.new(-5543, 313, -2964);
+		local enemies = workspace:FindFirstChild("Enemies");
+		if not enemies then return nil; end;
+		for _, m in ipairs(enemies:GetChildren()) do
+			local hrp = m:FindFirstChild("HumanoidRootPart");
+			local hum = m:FindFirstChildOfClass("Humanoid");
+			if hrp and hum and hum.Health > 0 and (hrp.Position - castlePos).Magnitude <= 750 then
+				return m;
+			end;
+		end;
+		return nil;
+	end;
 	DetectButtons = function()
 		local v27, v29 = game:GetService("Workspace").Map["Boat Castle"].Summoner.Circle:GetChildren();
 		for _, v30 in next, v27, v29 do
@@ -18806,8 +18882,13 @@ do
 					end;
 				end;
 			end;
-			-- [da xoa] stub
-			BuyRaidChip = function() return false; end;
+			BuyRaidChip = function()
+				local ok = pcall(function()
+					local chip = Settings["Select Chip"] or "Flame";
+					game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("RaidsNpc", "Select", chip);
+				end);
+				return ok;
+			end;
 			CheckAutoRaid = function()
 				if not getgenv().buychip
 					or game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible and CheckInRaid()
@@ -20242,10 +20323,20 @@ do
 	-- [da xoa] stub
 	NoclipBoat = function() end;
 	TurnOffNoclipBoat = function() end;
-	-- [da xoa] stub
-	BuySelectedBoat = function() end;
-	BuyVolcanoBoat = function() end;
-	BuyBoatAndTeleBoat = function() end;
+	BuySelectedBoat = function()
+		pcall(function()
+			local boat = Settings["Select Boat"] or "Guardian";
+			game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BuyBoat", boat);
+		end);
+	end;
+	BuyVolcanoBoat = function()
+		pcall(function()
+			game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BuyBoat", Settings["Select Boat"] or "Guardian");
+		end);
+	end;
+	BuyBoatAndTeleBoat = function()
+		BuySelectedBoat();
+	end;
 	SafeMultiSelect = function(arg)
 		local tbl14 = Settings[arg];
 		if type(tbl14) ~= "table" then
@@ -20255,8 +20346,9 @@ do
 		return tbl14;
 	end;
 end;
--- [da xoa] stub
-SeaEventOn = function() return false; end;
+SeaEventOn = function()
+	return (Settings["Sail Boat"] or Settings["Auto Sail Boat"] or Settings["Auto Attack Sea Beast"] or Settings["Auto Attack Terrorshark"] or Settings["Auto Attack Ship"] or Settings["Auto Attack Leviathan"] or _G.HubV2_SeaM1MeleeOnly) and true or false;
+end;
 getgenv().PosDodgeskill = 0;
 SelectedZoneCFrame = function()
 	local v26 = Settings["Select Zone"];
@@ -28611,7 +28703,7 @@ GUISettingSection.CreateToggle({ Title = "Clear Map", Desc = nil, Default = Sett
 		end);
 	end;
 end);
-GUISettingSection.CreateToggle({ Title = "Boost Fps", Desc = nil, Default = Settings["Boost Fps"] or false }, function(arg)
+GUISettingSection.CreateToggle({ Title = "Boost Fps", Desc = "Bật thủ công để giảm đồ họa tăng FPS", Default = false }, function(arg)
 	SaveSettings("Boost Fps", arg);
 	if arg then
 		task.defer(function()
@@ -29630,16 +29722,7 @@ task.spawn(loadstring([[if not game.ReplicatedStorage:FindFirstChild("ReservedSe
             }
 
             -- Send request
-            local success, response = pcall(function()
-                return ExploitReq({
-                    Url = "https://raw.banana-hub.xyz/api/webhook/send",
-                    Method = "POST",
-                    Headers = {
-                        ["Content-Type"] = "application/json",
-                    },
-                    Body = HttpService:JSONEncode(requestBody),
-                })
-            end)
+            local success, response = false, "Third-party webhook proxy disabled for security"
 
             if success then
                 print("✅ Webhook sent successfully via API")
