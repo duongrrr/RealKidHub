@@ -20639,9 +20639,31 @@ do
 			SaveSettings("Will Back When over 10km", arg);
 		end);
 	end;
-	-- [da xoa] stub
-	manageTween = function() end;
-	fn32 = function() end;
+	manageTween = function(seatPart, targetCF, speed, keyName)
+		if not seatPart or typeof(targetCF) ~= "CFrame" then return; end;
+		pcall(function()
+			local k = keyName or "TweenBoat";
+			local prev = getgenv()[k];
+			if prev then pcall(function() prev:Cancel(); end); end;
+			local spd = math.max(tonumber(speed) or tonumber(Settings["Speed Boat"]) or 180, 30);
+			local dist = (seatPart.Position - targetCF.Position).Magnitude;
+			if dist < 2 then
+				seatPart.CFrame = targetCF;
+				return;
+			end;
+			local ts = game:GetService("TweenService");
+			local tw = ts:Create(seatPart, TweenInfo.new(dist / spd, Enum.EasingStyle.Linear), { CFrame = targetCF });
+			getgenv()[k] = tw;
+			tw:Play();
+		end);
+	end;
+	fn32 = function(boatOrSeat, targetCF)
+		if not boatOrSeat or typeof(targetCF) ~= "CFrame" then return; end;
+		local seat = boatOrSeat:IsA("BasePart") and boatOrSeat or boatOrSeat:FindFirstChild("VehicleSeat") or boatOrSeat.PrimaryPart;
+		if seat then
+			manageTween(seat, targetCF, tonumber(Settings["Speed Boat"]) or 180, "TweenBoat");
+		end;
+	end;
 	fn33 = function()
 		local v25 = getgenv().TweenBoat;
 		if v25 then
@@ -20651,9 +20673,29 @@ do
 		end;
 		getgenv().TweenBoat = nil;
 	end;
-	-- [da xoa] stub
-	NoclipBoat = function() end;
-	TurnOffNoclipBoat = function() end;
+	NoclipBoat = function(boatModel)
+		if not boatModel then return; end;
+		getgenv().__HubV2_NoclipBoat = boatModel;
+		pcall(function()
+			for _, d in ipairs(boatModel:GetDescendants()) do
+				if d:IsA("BasePart") and d.CanCollide then
+					d.CanCollide = false;
+				end;
+			end;
+		end);
+	end;
+	TurnOffNoclipBoat = function(boatModel)
+		local target = boatModel or getgenv().__HubV2_NoclipBoat;
+		if not target then return; end;
+		pcall(function()
+			for _, d in ipairs(target:GetDescendants()) do
+				if d:IsA("BasePart") then
+					d.CanCollide = true;
+				end;
+			end;
+		end);
+		getgenv().__HubV2_NoclipBoat = nil;
+	end;
 	BuySelectedBoat = function()
 		pcall(function()
 			local boat = Settings["Select Boat"] or "Guardian";
@@ -20699,8 +20741,61 @@ end;
 SeaBeastMaxHealth = function(arg)
 	return tonumber((arg.HealthBBG.Frame.TextLabel.Text:match("[%d,]*$"):gsub(",", ""))) or 0;
 end;
--- [da xoa] stub
-DetectSeaEvents = function() return nil; end;
+DetectSeaEvents = function(includeAll)
+	local lp = game:GetService("Players").LocalPlayer;
+	local ch = lp and lp.Character;
+	local hrp = ch and ch:FindFirstChild("HumanoidRootPart");
+	if not hrp then return nil; end;
+	local function isAliveSea(m, maxDist)
+		if not m or not m.Parent then return false; end;
+		local mPart = m:FindFirstChild("HumanoidRootPart") or m.PrimaryPart or m:FindFirstChildWhichIsA("BasePart");
+		if not mPart then return false; end;
+		if (mPart.Position - hrp.Position).Magnitude > (maxDist or 2300) then return false; end;
+		local hum = m:FindFirstChildOfClass("Humanoid");
+		if hum and hum.Health > 0 then return true; end;
+		if type(ShipHealth) == "function" and ShipHealth(m) > 0 then return true; end;
+		return false;
+	end;
+	local enemies = workspace:FindFirstChild("Enemies");
+	local seaBeasts = workspace:FindFirstChild("SeaBeasts");
+	local boats = workspace:FindFirstChild("Boats");
+	-- 1. Boss-First: Terrorshark & SeaBeast
+	if enemies and (includeAll or Settings["Auto Attack Terrorshark"] or Settings["Terrorshark"]) then
+		for _, m in ipairs(enemies:GetChildren()) do
+			if string.find(m.Name, "Terrorshark", 1, true) and isAliveSea(m, 2300) then return m; end;
+		end;
+	end;
+	if seaBeasts and (includeAll or Settings["Auto Attack Sea Beast"] or Settings["Sea Beast"]) then
+		for _, m in ipairs(seaBeasts:GetChildren()) do
+			if string.find(m.Name, "SeaBeast", 1, true) and isAliveSea(m, 2300) then return m; end;
+		end;
+	end;
+	-- 2. Enemy Boats (check BOTH workspace.Enemies and workspace.Boats)
+	if includeAll or Settings["Auto Attack Ship"] or Settings["Pirate Brigade"] or Settings["Pirate Grand Brigade"] or Settings["Fish Boat"] then
+		for _, folder in ipairs({ enemies, boats }) do
+			if folder then
+				for _, m in ipairs(folder:GetChildren()) do
+					local n = m.Name;
+					if (n == "PirateGrandBrigade" or n == "PirateBrigade" or n == "FishBoat") and isAliveSea(m, 2300) then
+						return m;
+					end;
+				end;
+			end;
+		end;
+	end;
+	-- 3. Sea Mobs: Shark, Piranha, Fish Crew Member
+	if enemies then
+		for _, m in ipairs(enemies:GetChildren()) do
+			local n = m.Name;
+			if (n == "Shark" or n == "Piranha" or n == "Fish Crew Member") and isAliveSea(m, 2000) then
+				if includeAll or Settings["Auto Attack " .. n] or Settings[n] or Settings["Sail Boat"] or Settings["Auto Sail Boat"] then
+					return m;
+				end;
+			end;
+		end;
+	end;
+	return nil;
+end;
 UseSkillGun = function()
 	local flag13 = NameWeapon("Gun", true);
 	if flag13 then
@@ -20806,10 +20901,61 @@ UseSkillonlyFruit = function()
 		end;
 	end;
 end;
--- [da xoa] stub
-SeaEventAttack = function() end;
-AutoSeabeast = function() end;
-SeaFighting = function() return false; end;
+SeaFighting = function()
+	return (getgenv()._HubV2_SeaFightActive or getgenv().DesIdk or getgenv().PathTerrorshark or getgenv().PathSeaBeast or getgenv().PathSpinBoat) and true or false;
+end;
+SeaEventAttack = function(target, customCF, isBoat)
+	if not target or not target.Parent then return; end;
+	pcall(function()
+		local mPart = target:FindFirstChild("HumanoidRootPart") or target.PrimaryPart or target:FindFirstChildWhichIsA("BasePart");
+		if not mPart then return; end;
+		getgenv().AimPos = customCF or mPart.CFrame;
+		local wp = Settings["Select Weapon"] or "Melee";
+		if type(EquipWeapon) == "function" then pcall(EquipWeapon, wp); end;
+		if not isBoat and type(ClickM1) == "function" then
+			ClickM1(target);
+		elseif isBoat or string.find(target.Name, "SeaBeast", 1, true) then
+			if type(UseSkillMelee) == "function" then pcall(UseSkillMelee); end;
+			if type(UseSkillSword) == "function" then pcall(UseSkillSword); end;
+			if type(UseSkillFruit) == "function" then pcall(UseSkillFruit); end;
+			if type(UseSkillGun) == "function" then pcall(UseSkillGun); end;
+			if type(ClickM1) == "function" then ClickM1(target); end;
+		end;
+	end);
+end;
+AutoSeabeast = function()
+	if not Settings["Auto Attack Sea Beast"] then
+		getgenv()._HubV2_SeaFightActive = false;
+		return;
+	end;
+	local seaBeasts = workspace:FindFirstChild("SeaBeasts");
+	if not seaBeasts then return; end;
+	local lp = game:GetService("Players").LocalPlayer;
+	local ch = lp and lp.Character;
+	local hrp = ch and ch:FindFirstChild("HumanoidRootPart");
+	if not hrp then return; end;
+	local target = nil;
+	for _, sb in ipairs(seaBeasts:GetChildren()) do
+		if string.find(sb.Name, "SeaBeast", 1, true) then
+			local sbHrp = sb:FindFirstChild("HumanoidRootPart") or sb:FindFirstChild("RootPart");
+			local sbHum = sb:FindFirstChildOfClass("Humanoid");
+			if sbHrp and (not sbHum or sbHum.Health > 0) and (sbHrp.Position - hrp.Position).Magnitude <= 2300 then
+				target = sb;
+				break;
+			end;
+		end;
+	end;
+	if not target then
+		getgenv()._HubV2_SeaFightActive = false;
+		return;
+	end;
+	getgenv()._HubV2_SeaFightActive = true;
+	local sbHrp = target:FindFirstChild("HumanoidRootPart") or target:FindFirstChild("RootPart");
+	if sbHrp then
+		pcall(toTarget, CFrame.new(sbHrp.Position + Vector3.new(0, 38, 0)));
+		SeaEventAttack(target, sbHrp.CFrame, false);
+	end;
+end;
 BoatSettingSection.CreateToggle({ Title = "Auto Repair Ur Ship", Desc = nil, Default = Settings["Auto Repair Ur Ship"] or false }, function(arg)
 	SaveSettings("Auto Repair Ur Ship", arg);
 end);
@@ -21632,8 +21778,20 @@ LeviathanFindSection.CreateToggle({ Title = "Auto Destroy IDK", Desc = nil, Defa
 	end;
 	SaveSettings("Auto Destroy IDK", arg);
 end);
--- [da xoa] stub
-LeviathanFighting = function() return false; end;
+LeviathanFighting = function()
+	if not Settings["Auto Attack Leviathan"] then return false; end;
+	for _, folder in ipairs({ workspace:FindFirstChild("SeaBeasts"), workspace:FindFirstChild("Enemies") }) do
+		if folder then
+			for _, m in ipairs(folder:GetChildren()) do
+				if string.find(m.Name, "Leviathan", 1, true) then
+					local hum = m:FindFirstChildOfClass("Humanoid");
+					if not hum or hum.Health > 0 then return true; end;
+				end;
+			end;
+		end;
+	end;
+	return false;
+end;
 local fn39 = function(arg, arg2)
 	local v29 = arg.PrimaryPart.Position;
 	arg:SetPrimaryPartCFrame(CFrame.lookAt(v29, Vector3.new(arg2.X, v29.Y, arg2.Z)));
